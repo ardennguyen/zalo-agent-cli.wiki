@@ -7,7 +7,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 ## Cài đặt
 
 ```bash
-npm install -g zalo-agent-cli
+npm install -g @ardennguyen/zalo-agent-cli
 ```
 
 ## Bắt đầu nhanh
@@ -61,6 +61,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | `catalog` | Danh mục sản phẩm zBusiness Pro | [zBusiness](zBusiness) |
 | `listen` | Lắng nghe tin nhắn real-time, webhook, lưu JSONL | [Lắng nghe](Lắng-Nghe) |
 | `account` | Đa tài khoản & proxy | [Tài khoản](Tài-Khoản) |
+| **`oa`** | Zalo Official Account API v3.0 — OAuth, gửi tin nhắn, follower, tag, webhook | [Official Account](Official-Account-(VN)) |
 
 ## Hướng dẫn
 
@@ -74,6 +75,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 - Đăng nhập QR qua HTTP server tự động (browser + terminal)
 - Đa tài khoản với proxy riêng biệt (1:1)
 - 90+ lệnh phủ hết tính năng Zalo
+- **Zalo Official Account (OA) API v3.0** — OAuth login, gửi tin nhắn, quản lý follower, webhook
 - Thẻ chuyển khoản (55+ ngân hàng VN) & QR VietQR
 - Lắng nghe real-time với webhook & lưu JSONL local
 - Output `--json` cho mọi lệnh — scripting & AI agents

@@ -7,7 +7,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 ## Bắt Đầu Nhanh
 
 ```bash
-npm install -g zalo-agent-cli
+npm install -g @ardennguyen/zalo-agent-cli
 zalo-agent login                           # 1. Đăng nhập qua QR
 zalo-agent friend search "Tên"            # 2. Tìm bạn bè
 zalo-agent listen                          # 3. Lắng nghe để lấy threadId
@@ -31,6 +31,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 | [zBusiness](zBusiness) | 9 | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook |
 | [Tài khoản](Tài-Khoản) | 6 | Đa tài khoản & proxy |
+| [**`oa`** Official Account](Official-Account-(VN)) | 20+ | OAuth login, gửi tin nhắn, quản lý follower, tag, webhook |
 
 ## Hướng Dẫn
 
@@ -58,7 +59,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 ### Quick Start
 
 ```bash
-npm install -g zalo-agent-cli
+npm install -g @ardennguyen/zalo-agent-cli
 zalo-agent login                           # 1. Login via QR
 zalo-agent friend search "Name"            # 2. Find a friend
 zalo-agent listen                          # 3. Listen for threadId
@@ -82,6 +83,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Catalog](Catalog) | 9 | Zalo Shop catalogs & products |
 | [Listener](Listener) | 1 | Real-time listener with webhook |
 | [Accounts](Accounts) | 6 | Multi-account & proxy |
+| [**`oa`** Official Account](Official-Account) | 20+ | OAuth login, messaging, follower management, tags, webhook |
 
 ### Guides
 
