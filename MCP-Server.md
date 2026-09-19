@@ -1,6 +1,6 @@
 # MCP Server (AI Agent Integration)
 
-Connect Claude Code (or any MCP client) to your Zalo conversations. The MCP server exposes 4 tools that let AI agents read, reason about, and reply to Zalo messages in real-time.
+Connect Claude Code (or any MCP client) to your Zalo conversations. The MCP server exposes 7 tools that let AI agents read, search, reason about, and reply to Zalo messages (including history and media) in real-time.
 
 > **Added in v1.2.0** · Requires Node.js 18+
 
@@ -88,8 +88,11 @@ Filter noise — watch only DMs, or only specific groups:
 |------|-------------|------------|
 | `zalo_get_messages` | Get buffered messages (cursor-based polling) | `threadId?`, `since`, `limit` |
 | `zalo_send_message` | Send text to a thread | `threadId`, `text`, `threadType` (0=DM, 1=Group) |
-| `zalo_list_threads` | List active threads with unread counts | `type` (dm/group/all) |
-| `zalo_mark_read` | Discard messages up to cursor | `cursor` |
+| `zalo_list_threads` | List active (buffered) threads with unread counts | `type` (dm/group/all) |
+| `zalo_search_threads` | Fuzzy, Vietnamese-accent-insensitive search for a thread by name | `query`, `type` (dm/group/all), `limit` |
+| `zalo_mark_read` | Discard buffered messages up to cursor | `cursor` |
+| `zalo_get_history` | Fetch older messages from the Zalo server (not just the live buffer), up to ~2 weeks back, paginated | `threadId`, `threadType`, `limit`, `lastMsgId?` |
+| `zalo_view_media` | Open (auto-downloading if needed) an image/audio/video attachment from a buffered message | `messageId`, `threadId?`, `open` |
 
 ### Cursor-based Polling
 
@@ -98,6 +101,16 @@ Filter noise — watch only DMs, or only specific groups:
 2nd call:  zalo_get_messages(since: 5)   → only new messages after cursor 5
 Cleanup:   zalo_mark_read(cursor: 5)     → discard old messages from buffer
 ```
+
+### Finding a thread, then paging its history
+
+```
+zalo_search_threads(query: "shop a")            → { results: [{ threadId, name, threadType, ... }] }
+zalo_get_history(threadId: "...", threadType: 1) → { messages: [...], cursor: "<lastMsgId>", hasMore: true }
+zalo_get_history(threadId: "...", threadType: 1, lastMsgId: "<cursor>") → next page, older messages
+```
+
+`zalo_mark_read` is global, not per-thread: it discards every buffered message across all threads up to and including the given cursor, not just those for one thread.
 
 ---
 

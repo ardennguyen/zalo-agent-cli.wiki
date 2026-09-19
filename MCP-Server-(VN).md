@@ -1,6 +1,6 @@
 # MCP Server (Tích hợp AI Agent)
 
-Kết nối Claude Code (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 4 tools cho AI agent đọc, phân tích, và trả lời tin nhắn Zalo theo thời gian thực.
+Kết nối Claude Code (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 7 tools cho AI agent đọc, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử và media) theo thời gian thực.
 
 > **Từ v1.2.0** · Yêu cầu Node.js 18+
 
@@ -88,8 +88,11 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 |------|--------|---------------|
 | `zalo_get_messages` | Lấy tin nhắn từ buffer (polling theo cursor) | `threadId?`, `since`, `limit` |
 | `zalo_send_message` | Gửi tin nhắn text đến thread | `threadId`, `text`, `threadType` (0=DM, 1=Nhóm) |
-| `zalo_list_threads` | Liệt kê threads đang hoạt động + số tin chưa đọc | `type` (dm/group/all) |
-| `zalo_mark_read` | Xóa tin nhắn cũ đến cursor | `cursor` |
+| `zalo_list_threads` | Liệt kê threads đang có trong buffer + số tin chưa đọc | `type` (dm/group/all) |
+| `zalo_search_threads` | Tìm thread theo tên, fuzzy match không phân biệt dấu tiếng Việt | `query`, `type` (dm/group/all), `limit` |
+| `zalo_mark_read` | Xóa tin nhắn trong buffer đến cursor | `cursor` |
+| `zalo_get_history` | Lấy tin nhắn cũ hơn trực tiếp từ server Zalo (không chỉ buffer), tối đa ~2 tuần, có phân trang | `threadId`, `threadType`, `limit`, `lastMsgId?` |
+| `zalo_view_media` | Mở (tự tải nếu chưa có) file media (ảnh/audio/video) từ một tin nhắn trong buffer | `messageId`, `threadId?`, `open` |
 
 ### Cơ chế Cursor
 
@@ -98,6 +101,16 @@ Lần 1:  zalo_get_messages()           → { messages: [...], cursor: 5, hasMor
 Lần 2:  zalo_get_messages(since: 5)   → chỉ tin nhắn mới sau cursor 5
 Dọn:    zalo_mark_read(cursor: 5)     → xóa tin nhắn cũ khỏi buffer
 ```
+
+### Tìm thread rồi lấy lịch sử
+
+```
+zalo_search_threads(query: "shop a")            → { results: [{ threadId, name, threadType, ... }] }
+zalo_get_history(threadId: "...", threadType: 1) → { messages: [...], cursor: "<lastMsgId>", hasMore: true }
+zalo_get_history(threadId: "...", threadType: 1, lastMsgId: "<cursor>") → trang tiếp theo, tin nhắn cũ hơn
+```
+
+`zalo_mark_read` áp dụng toàn cục, không theo từng thread: nó xóa tất cả tin nhắn trong buffer (mọi thread) tính đến cursor đã cho, không chỉ của một thread.
 
 ---
 

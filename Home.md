@@ -18,9 +18,9 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
-| [Tin nhắn](Tin-Nhắn) | 16 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR |
+| [Tin nhắn](Tin-Nhắn) | 18 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR, thu hồi, lịch sử |
 | [Bạn bè](Bạn-Bè) | 22 | Danh sách, tìm, thêm, xóa, chặn, biệt danh, gợi ý |
-| [Nhóm](Nhóm) | 27 | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời |
+| [Nhóm](Nhóm) | 33 | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời |
 | [Hội thoại](Hội-Thoại) | 15 | Tắt thông báo, ghim, lưu trữ, ẩn, tự xóa |
 | [Hồ sơ](Hồ-Sơ) | 11 | Xem/cập nhật hồ sơ, bộ sưu tập ảnh đại diện, quyền riêng tư |
 | [Khảo sát](Khảo-Sát) | 7 | Tạo, bỏ phiếu, đóng khảo sát |
@@ -30,7 +30,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 | [Nhãn](Nhãn) | 2 | Nhãn hội thoại |
 | [zBusiness](zBusiness) | 9 | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook |
-| [Tài khoản](Tài-Khoản) | 6 | Đa tài khoản & proxy |
+| [Tài khoản](Tài-Khoản) | 7 | Đa tài khoản & proxy |
 | [**`oa`** Official Account](Official-Account-(VN)) | 20+ | OAuth login, gửi tin nhắn, quản lý follower, tag, webhook |
 
 ## Hướng Dẫn
@@ -70,9 +70,9 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 | Group | Commands | Description |
 |-------|----------|-------------|
-| [Messages](Messages) | 16 | Text, images, files, voice, video, stickers, links, bank cards, QR |
+| [Messages](Messages) | 18 | Text, images, files, voice, video, stickers, links, bank cards, QR, recall, history |
 | [Friends](Friends) | 22 | List, find, add, remove, block, alias, recommendations |
-| [Groups](Groups) | 27 | Create, rename, members, settings, links, notes, invites |
+| [Groups](Groups) | 33 | Create, rename, members, settings, links, notes, invites |
 | [Conversations](Conversations) | 15 | Mute, pin, archive, hidden, auto-delete |
 | [Profile](Profile) | 11 | View/update profile, avatar gallery, privacy |
 | [Polls](Polls) | 7 | Create, vote, lock polls |
@@ -82,7 +82,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Labels](Labels) | 2 | Conversation labels |
 | [Catalog](Catalog) | 9 | Zalo Shop catalogs & products |
 | [Listener](Listener) | 1 | Real-time listener with webhook |
-| [Accounts](Accounts) | 6 | Multi-account & proxy |
+| [Accounts](Accounts) | 7 | Multi-account & proxy |
 | [**`oa`** Official Account](Official-Account) | 20+ | OAuth login, messaging, follower management, tags, webhook |
 
 ### Guides
