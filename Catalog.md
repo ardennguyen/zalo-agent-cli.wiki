@@ -1,6 +1,9 @@
 # Catalog / Shop (`catalog`)
 
-> Requires a Zalo Business account.
+> Requires a **zBusiness Pro** account (business profile, Business badge, product catalogs, storefront page).
+
+> [!NOTE]
+> Catalogs count against a Zalo-side cap. If `catalog create` fails with `Lỗi không xác định`, you are probably at the limit — run `catalog list` and delete an unused one first.
 
 ## Catalogs
 

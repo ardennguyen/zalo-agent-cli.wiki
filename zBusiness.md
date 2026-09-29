@@ -2,6 +2,9 @@
 
 > Yêu cầu tài khoản có gói **zBusiness Pro** (hồ sơ kinh doanh, nhãn Business, danh mục sản phẩm, trang giới thiệu).
 
+> [!NOTE]
+> Số danh mục bị Zalo giới hạn. Nếu `catalog create` báo `Lỗi không xác định`, nhiều khả năng bạn đã chạm trần — chạy `catalog list` và xóa bớt danh mục không dùng.
+
 ## Danh Mục Sản Phẩm
 
 | Lệnh | Mô tả |
