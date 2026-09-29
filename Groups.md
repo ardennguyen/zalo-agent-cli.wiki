@@ -40,9 +40,26 @@
 
 `--block-name`, `--sign-admin`, `--msg-history`, `--join-appr`, `--lock-post`, `--lock-poll`, `--lock-msg`, `--lock-view-member`
 
-Prefix with `--no-` to disable (e.g. `--no-join-appr`).
+> [!WARNING]
+> **`group settings` rewrites every setting on every call — pass all the flags you want kept.**
+> There is no "leave this one alone". `src/commands/group.js` resolves each of the eight toggles
+> with `?? false`, so any flag you omit is sent as **off**. The example below would switch the
+> other six settings off, not just set the two named.
+>
+> It is worse than that below the CLI: zca-js's `updateGroupSettings` also hard-codes
+> `blocked_members: []`, `bannFeature: 0`, `dirtyMedia: 0`, `banDuration: 0` and zeroes
+> `setTopicOnly` on every call. Sending an empty blocked-members list on a group that has blocked
+> members is a real risk to that list — whether Zalo's server treats it as "clear the list" or
+> ignores it has not been confirmed, so treat the command as unsafe on any group whose block list
+> matters until it is.
+>
+> Until this is fixed, read the current state with `group info <groupId>` first and pass every
+> setting you want to preserve explicitly.
+
+Because omitting a flag already sends `false`, `--no-join-appr` produces a payload identical to
+passing nothing at all. The `--no-` forms exist for readability, not to express a third state.
 
 ```bash
-# Require approval + highlight admin messages
+# Sets these two ON and the other six OFF — this is the full-rewrite behavior described above
 zalo-agent group settings <groupId> --join-appr --sign-admin
 ```
