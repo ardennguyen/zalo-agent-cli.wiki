@@ -48,7 +48,8 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 
 | Nhóm lệnh | Mô tả | Docs |
 |------------|--------|------|
-| `msg` | Gửi tin nhắn, hình, file, voice, video, sticker, link, thẻ chuyển khoản, QR | [Tin nhắn](Tin-Nhắn) |
+| *(cấp cao nhất)* | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` | [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) |
+| `msg` | Gửi tin nhắn, hình, file, voice, video, sticker, link, thẻ chuyển khoản, QR, lịch sử | [Tin nhắn](Tin-Nhắn) |
 | `friend` | Danh sách, tìm, thêm, xóa, chặn, biệt danh, gợi ý | [Bạn bè](Bạn-Bè) |
 | `group` | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời | [Nhóm](Nhóm) |
 | `conv` | Tắt thông báo, ghim, lưu trữ, ẩn hội thoại, tự xóa | [Hội thoại](Hội-Thoại) |
@@ -59,30 +60,30 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | `quick-msg` | Tin nhắn nhanh đã lưu | [Tin nhắn nhanh](Tin-Nhắn-Nhanh) |
 | `label` | Nhãn hội thoại | [Nhãn](Nhãn) |
 | `catalog` | Danh mục sản phẩm zBusiness Pro | [zBusiness](zBusiness) |
-| `listen` | Lắng nghe tin nhắn real-time, webhook, lưu JSONL | [Lắng nghe](Lắng-Nghe) |
-| `account` | Đa tài khoản & proxy | [Tài khoản](Tài-Khoản) |
-| **`oa`** | Zalo Official Account API v3.0 — OAuth, gửi tin nhắn, follower, tag, webhook | [Official Account](Official-Account-(VN)) |
+| `listen` | Lắng nghe tin nhắn real-time, webhook, lưu JSONL, ghi vào cache cục bộ | [Lắng nghe](Lắng-Nghe) |
+| `account` | Đa tài khoản & proxy, thiết bị liên kết, xóa tài khoản | [Tài khoản](Tài-Khoản) |
+| `mcp` | MCP server (stdio/HTTP) — 7 tool cho AI agent | [MCP Server](MCP-Server-(VN)) |
+| **`oa`** | Zalo Official Account API v3.0 — OAuth, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook | [Official Account](Official-Account-(VN)) |
 
 ## Hướng dẫn
 
 - [Đa tài khoản & Proxy](Đa-Tài-Khoản-&-Proxy)
 - [Cài đặt trên VPS](Cài-Đặt-VPS)
 - [Thẻ chuyển khoản & QR](Thẻ-Chuyển-Khoản-&-QR)
+- [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ)
 - [Bảo mật](Bảo-Mật)
 
 ## Tính năng
 
-- Đăng nhập QR qua HTTP server tự động (browser + terminal)
-- Đa tài khoản với proxy riêng biệt (1:1)
-- 90+ lệnh phủ hết tính năng Zalo
-- **Zalo Official Account (OA) API v3.0** — OAuth login, gửi tin nhắn, quản lý follower, webhook
+- Đăng nhập QR qua HTTP server tự động (browser + terminal), báo ngay khi bị từ chối trên điện thoại
+- Đa tài khoản với proxy riêng biệt (1:1), device fingerprint riêng cho từng tài khoản
+- **184 lệnh** phủ hết tính năng Zalo cá nhân
+- **Zalo Official Account (OA) API v3.0** — OAuth login, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook
+- **MCP server** (stdio + HTTP) — 7 tool cho Claude Code và các MCP client
+- **Bộ nhớ đệm cục bộ (SQLite)** — `listen` ghi mọi tin nhắn vào `zalo.db`, `sync-mobile --transfer` khôi phục toàn bộ lịch sử từ điện thoại vào `zalo.db` (giải mã transfer-sync-v2; xác nhận một lần trên điện thoại)
+- Tự động tải media — `listen`/`msg` lưu vào `~/.zalo-agent-cli/accounts/<id>/media/`, MCP server lưu vào `~/.zalo-agent-cli/media/<tên-thread>/`
 - Thẻ chuyển khoản (55+ ngân hàng VN) & QR VietQR
 - Lắng nghe real-time với webhook & lưu JSONL local
+- `logout` hủy phiên phía server thật sự; `--purge` / `account remove` xóa sạch dữ liệu cục bộ
 - Output `--json` cho mọi lệnh — scripting & AI agents
-- Credentials mã hóa tại chỗ (quyền 0600)
-
-## Ủng hộ
-
-Nếu tool này giúp bạn tiết kiệm thời gian, hãy mua cho chúng tôi một ly cà phê!
-
-Quét QR tại [trang chính](https://github.com/ardennguyen/zalo-agent-cli#support-us) bằng app ngân hàng bất kỳ.
+- Credentials lưu cục bộ với quyền 0600
