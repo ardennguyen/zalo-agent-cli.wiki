@@ -1,6 +1,11 @@
 # Official Account (OA)
 
-Quản lý Zalo Official Account qua API v3.0 chính thức. Độc lập với tài khoản cá nhân (zca-js).
+Quản lý Zalo Official Account qua API v3.0 chính thức — **32 lệnh**. Hoàn toàn độc lập với tài khoản cá nhân (zca-js): auth khác, thư mục credentials khác, và không có rủi ro bị ban.
+
+- Mọi lệnh `oa` đều nhận `--oa-id <id>` (mặc định `default`) cho multi-OA, và `--json`.
+- Lệnh `oa` không in disclaimer API không chính thức và không auto-login tài khoản cá nhân.
+- Credentials lưu tại `~/.zalo-agent/oa-credentials.json` — **khác thư mục** với tài khoản cá nhân (`~/.zalo-agent-cli/`).
+- **Chưa có lệnh OA nào được expose thành [MCP tool](MCP-Server-(VN))** — AI agent phải gọi CLI, ví dụ `zalo-agent --json oa msg text <uid> "…"`.
 
 > **Lưu ý:** Một số API cần upgrade OA tier. Xem [zalo.cloud/oa/pricing](https://zalo.cloud/oa/pricing).
 
@@ -36,11 +41,26 @@ zalo-agent oa login --app-id <ID> --secret <KEY> --callback-host https://your-vp
 | Lệnh | Mô tả |
 |-------|--------|
 | `oa init` | Setup wizard (interactive + non-interactive) |
-| `oa login --app-id <id> --secret <key>` | OAuth login (mở browser) |
-| `oa login ... --callback-host <url>` | OAuth từ VPS (bind 0.0.0.0) |
-| `oa refresh` | Làm mới access token |
+| `oa login --app-id <id> --secret <key> [-p port]` | OAuth login (mở browser). Callback server ở `127.0.0.1:3456`, timeout 2 phút |
+| `oa login ... --callback-host <url>` | OAuth từ VPS (bind 0.0.0.0, in URL thay vì mở browser) |
+| `oa refresh` | Làm mới access token (hết hạn ~25h) |
 | `oa setup <token>` | Set token thủ công |
-| `oa whoami` | Xem thông tin OA |
+| `oa whoami` | Xem thông tin OA: tên, ID, mô tả, số follower |
+
+### Flag của `oa init`
+
+Wizard tự chuyển sang chế độ non-interactive (agent) ngay khi có `--app-id`.
+
+| Flag | Mặc định | Mô tả |
+|------|----------|-------|
+| `--app-id <id>` / `--secret <key>` | — | Credentials của app; `--app-id` kích hoạt chế độ non-interactive |
+| `--oa-id <id>` | `default` | Định danh OA cho multi-OA |
+| `--tunnel <type>` | `ngrok` (chế độ agent) | `ngrok` \| `cloudflared` \| `none` |
+| `--webhook-url <url>` | — | Dùng webhook URL có sẵn thay vì tạo tunnel |
+| `--verify-code <code>` | — | Mã xác thực domain của Zalo |
+| `-p, --port <port>` | `3000` | Port webhook listener cục bộ |
+| `--skip-webhook` | `false` | Bỏ qua hoàn toàn bước webhook |
+| `--skip-login` | `false` | Bỏ qua OAuth (dùng token đã lưu) |
 
 ## Tin nhắn
 
@@ -105,6 +125,9 @@ zalo-agent oa listen -p 3000 -s <SECRET>
 # Lọc events
 zalo-agent oa listen -e user_send_text,follow
 
+# Đổi đường dẫn webhook (mặc định /webhook)
+zalo-agent oa listen --path /zalo
+
 # Domain verification
 zalo-agent oa listen --verify-domain <CODE>
 
@@ -114,17 +137,51 @@ zalo-agent --json oa listen | while read -r event; do
 done
 ```
 
+| Flag | Mặc định | Mô tả |
+|------|----------|-------|
+| `-p, --port <port>` | `3000` | Port lắng nghe |
+| `-s, --secret <key>` | — | OA Secret Key để verify MAC (HMAC-SHA256, timing-safe). Không có thì in cảnh báo |
+| `--no-verify` | `false` | Tắt verify MAC dù đã có secret (chỉ dùng khi dev) |
+| `-e, --events <list>` | `all` | Lọc event, phân cách bằng dấu phẩy |
+| `--path <path>` | `/webhook` | Đường dẫn URL của webhook |
+| `--verify-domain <code>` | — | Phục vụ `/zalo_verifier<code>.html` để xác thực domain |
+
 **Events:** `follow`, `unfollow`, `user_send_text`, `user_send_image`, `user_send_file`, `user_send_location`, `user_send_sticker`, `user_send_gif`, `user_click_button`, `user_click_link`
 
-## Khác
+Listener tự trả lời `hub.challenge` (GET) của Zalo. Body tối đa 1MB.
+
+## Menu, Bài viết, Cửa hàng
 
 ```bash
-zalo-agent oa menu '{"buttons":[...]}'              # Cập nhật menu OA
-zalo-agent oa article create|list|detail             # Bài viết
-zalo-agent oa store product-create|product-list      # Sản phẩm
-zalo-agent oa store category-create|category-list    # Danh mục
-zalo-agent oa store order-create                     # Đơn hàng
+zalo-agent oa menu '{"buttons":[...]}'                      # Cập nhật menu OA
+
+zalo-agent oa article create '{"title":"..."}'               # Tạo bài viết (broadcast)
+zalo-agent oa article list [--offset 0] [--limit 10]         # Danh sách bài viết
+zalo-agent oa article detail <article-id>                    # Chi tiết bài viết
+
+zalo-agent oa store product-create '{"name":"..."}'          # Tạo sản phẩm
+zalo-agent oa store product-list [--offset 0] [--limit 10]   # Danh sách sản phẩm
+zalo-agent oa store product-info <product-id>                # Chi tiết sản phẩm
+zalo-agent oa store category-create '{"name":"..."}'         # Tạo danh mục
+zalo-agent oa store category-list                            # Danh mục
+zalo-agent oa store order-create '{"...":"..."}'             # Tạo đơn hàng
 ```
+
+## Mã lỗi thường gặp
+
+| Mã | Ý nghĩa | Cách xử lý |
+|------|---------|-----|
+| `-216` | Access token không hợp lệ / hết hạn | `zalo-agent oa refresh`, hoặc `oa login` lại |
+| `-224` | Gói OA chưa đủ tier cho API này | Nâng cấp tại [zalo.cloud/oa/pricing](https://zalo.cloud/oa/pricing) |
+| `-14029` | App chưa được duyệt | Xác minh app tại [developers.zalo.me](https://developers.zalo.me) |
+
+## Checklist tại developers.zalo.me
+
+1. **Official Account → Callback URL**: `http://localhost:3456/callback` (hoặc `<callback-host>/callback` khi login từ VPS)
+2. **Đăng ký sử dụng API → Official Account API**: bật ON
+3. **Official Account → Chọn quyền**: tick đủ quyền cần dùng → Lưu
+4. **Xác thực domain**: serve file verification hoặc meta tag (`oa listen --verify-domain <code>`)
+5. **Webhook**: đặt URL HTTPS và bật các event cần nhận
 
 ## Cách expose webhook
 

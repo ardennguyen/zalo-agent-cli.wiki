@@ -1,6 +1,11 @@
 # Official Account (OA)
 
-Manage Zalo Official Account via official API v3.0. Independent from personal account (zca-js).
+Manage Zalo Official Account via official API v3.0 — **32 commands**. Completely independent from the personal account (zca-js): different auth, different credential directory, and no ban risk.
+
+- Every `oa` command accepts `--oa-id <id>` (default `default`) for multi-OA, and `--json`.
+- `oa` commands skip the unofficial-API disclaimer and don't auto-login the personal account.
+- Credentials live in `~/.zalo-agent/oa-credentials.json` — note this is a **different** directory from the personal account's `~/.zalo-agent-cli/`.
+- **No OA command is exposed as an [MCP tool](MCP-Server)** — AI agents must call the CLI, e.g. `zalo-agent --json oa msg text <uid> "…"`.
 
 > **Note:** Some APIs require OA tier upgrade. See [zalo.cloud/oa/pricing](https://zalo.cloud/oa/pricing).
 
@@ -33,11 +38,26 @@ zalo-agent oa login --app-id <ID> --secret <KEY> --callback-host https://your-vp
 | Command | Description |
 |---------|-------------|
 | `oa init` | Guided setup wizard (interactive + non-interactive) |
-| `oa login --app-id <id> --secret <key>` | OAuth login (opens browser) |
-| `oa login ... --callback-host <url>` | OAuth from VPS (binds 0.0.0.0) |
-| `oa refresh` | Refresh expired access token |
+| `oa login --app-id <id> --secret <key> [-p port]` | OAuth login (opens browser). Callback server on `127.0.0.1:3456` by default; 2-minute timeout |
+| `oa login ... --callback-host <url>` | OAuth from VPS (binds 0.0.0.0, prints the auth URL instead of opening a browser) |
+| `oa refresh` | Refresh expired access token (~25h expiry) |
 | `oa setup <token>` | Manually set access token |
-| `oa whoami` | Show OA profile info |
+| `oa whoami` | Show OA profile info: name, ID, description, follower count |
+
+### `oa init` flags
+
+The wizard switches to non-interactive (agent) mode as soon as `--app-id` is present.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--app-id <id>` / `--secret <key>` | — | App credentials; `--app-id` triggers non-interactive mode |
+| `--oa-id <id>` | `default` | OA identifier for multi-OA |
+| `--tunnel <type>` | `ngrok` (agent mode) | `ngrok` \| `cloudflared` \| `none` |
+| `--webhook-url <url>` | — | Save an existing webhook URL instead of creating a tunnel |
+| `--verify-code <code>` | — | Zalo domain verification code |
+| `-p, --port <port>` | `3000` | Local webhook listener port |
+| `--skip-webhook` | `false` | Skip webhook setup entirely |
+| `--skip-login` | `false` | Skip OAuth (use an already-saved token) |
 
 ## Messaging
 
@@ -87,21 +107,56 @@ zalo-agent oa conv history <user-id> [--count 10]
 zalo-agent oa listen -p 3000                        # Basic
 zalo-agent oa listen -p 3000 -s <SECRET>            # With MAC verify
 zalo-agent oa listen -e user_send_text,follow        # Filter events
+zalo-agent oa listen --path /zalo                    # Change webhook path (default /webhook)
 zalo-agent oa listen --verify-domain <CODE>          # Domain verification
 zalo-agent --json oa listen | jq '.message.text'     # JSON pipe
 ```
 
+| Flag | Default | Description |
+|------|---------|-------------|
+| `-p, --port <port>` | `3000` | Listen port |
+| `-s, --secret <key>` | — | OA Secret Key for HMAC-SHA256 MAC verification (timing-safe). Warns if absent |
+| `--no-verify` | `false` | Disable MAC verification even with a secret set (dev only) |
+| `-e, --events <list>` | `all` | Comma-separated event filter |
+| `--path <path>` | `/webhook` | Webhook URL path |
+| `--verify-domain <code>` | — | Serve `/zalo_verifier<code>.html` for domain verification |
+
 **Events:** `follow`, `unfollow`, `user_send_text`, `user_send_image`, `user_send_file`, `user_send_location`, `user_send_sticker`, `user_send_gif`, `user_click_button`, `user_click_link`
 
-## Other
+Zalo's `hub.challenge` GET verification is answered automatically. Request bodies are capped at 1MB.
+
+## Menu, Articles, Store
 
 ```bash
-zalo-agent oa menu '{"buttons":[...]}'
-zalo-agent oa article create|list|detail
-zalo-agent oa store product-create|product-list|product-info
-zalo-agent oa store category-create|category-list
-zalo-agent oa store order-create
+zalo-agent oa menu '{"buttons":[...]}'                      # Update the OA chat menu
+
+zalo-agent oa article create '{"title":"..."}'               # Create/broadcast an article
+zalo-agent oa article list [--offset 0] [--limit 10]         # List articles
+zalo-agent oa article detail <article-id>                    # Article details/status
+
+zalo-agent oa store product-create '{"name":"..."}'          # Create a product
+zalo-agent oa store product-list [--offset 0] [--limit 10]   # List products
+zalo-agent oa store product-info <product-id>                # Product details
+zalo-agent oa store category-create '{"name":"..."}'         # Create a category
+zalo-agent oa store category-list                            # List categories
+zalo-agent oa store order-create '{"...":"..."}'             # Create an order
 ```
+
+## Common Errors
+
+| Code | Meaning | Fix |
+|------|---------|-----|
+| `-216` | Invalid or expired access token | `zalo-agent oa refresh`, or `oa login` again |
+| `-224` | OA tier too low for this API | Upgrade at [zalo.cloud/oa/pricing](https://zalo.cloud/oa/pricing) |
+| `-14029` | App not approved | Verify the app at [developers.zalo.me](https://developers.zalo.me) |
+
+## Setup checklist at developers.zalo.me
+
+1. **Official Account → Callback URL**: `http://localhost:3456/callback` (or `<callback-host>/callback` for VPS login)
+2. **Đăng ký sử dụng API → Official Account API**: toggle ON
+3. **Official Account → Chọn quyền**: tick the permissions you need → save
+4. **Xác thực domain**: serve the verification file or meta tag (`oa listen --verify-domain <code>`)
+5. **Webhook**: set the HTTPS URL and enable the events you want
 
 ## Webhook Setup Options
 

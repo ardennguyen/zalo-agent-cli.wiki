@@ -2,7 +2,7 @@
 
 | Lệnh | Mô tả |
 |------|-------|
-| `group list` | Danh sách tất cả nhóm |
+| `group list [-q text]` | Danh sách tất cả nhóm; `-q/--query` lọc theo tên (không phân biệt hoa/thường và dấu) |
 | `group create <name> <memberIds...>` | Tạo nhóm |
 | `group history <groupId> [-n count]` | Xem lịch sử trò chuyện |
 | `group info <groupId>` | Thông tin chi tiết nhóm |

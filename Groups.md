@@ -2,7 +2,7 @@
 
 | Command | Description |
 |---------|-------------|
-| `group list` | List all groups |
+| `group list [-q text]` | List all groups; `-q/--query` filters by name (case- and accent-insensitive) |
 | `group create <name> <memberIds...>` | Create group |
 | `group history <groupId> [-n count]` | Get chat history |
 | `group info <groupId>` | Group details |
