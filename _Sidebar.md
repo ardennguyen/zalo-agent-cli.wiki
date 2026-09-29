@@ -1,5 +1,6 @@
 **Bắt đầu**
 - [[Trang chủ|Home]]
+- [[Đăng nhập & Đăng xuất|Đăng-Nhập-&-Đăng-Xuất]]
 - [[Cài đặt VPS|Cài-Đặt-VPS]]
 - [[Bảo mật|Bảo-Mật]]
 
@@ -8,6 +9,7 @@
 - [[Bạn bè|Bạn-Bè]]
 - [[Nhóm|Nhóm]]
 - [[Hội thoại|Hội-Thoại]]
+- [[Tài khoản|Tài-Khoản]]
 - [[Hồ sơ|Hồ-Sơ]]
 - [[Khảo sát|Khảo-Sát]]
 - [[Nhắc nhở|Nhắc-Nhở]]
@@ -16,7 +18,6 @@
 - [[Nhãn|Nhãn]]
 - [[zBusiness|zBusiness]]
 - [[Lắng nghe|Lắng-Nghe]]
-- [[Tài khoản|Tài-Khoản]]
 
 **Official Account (OA)**
 - [[Official Account (VN)|Official-Account-(VN)]]
@@ -27,21 +28,24 @@
 **Hướng dẫn**
 - [[Đa tài khoản & Proxy|Đa-Tài-Khoản-&-Proxy]]
 - [[Thẻ chuyển khoản & QR|Thẻ-Chuyển-Khoản-&-QR]]
+- [[Bộ nhớ đệm & Đồng bộ|Bộ-Nhớ-Đệm-&-Đồng-Bộ]]
 
 ---
 
 **English**
+- [[Login & Logout]]
 - [[Messages]]
 - [[Friends]]
 - [[Groups]]
 - [[Conversations]]
-- [[Profile]]
+- [[Accounts]] · [[Profile]]
 - [[Polls]] · [[Reminders]]
 - [[Auto-Reply]] · [[Quick Messages]]
 - [[Labels]] · [[Catalog]]
-- [[Listener]] · [[Accounts]]
+- [[Listener]]
 - [[Multi-Account & Proxy]]
 - [[VPS Setup]] · [[Security]]
 - [[Bank Card & QR Payments]]
+- [[Local Cache & Sync]]
 - [[Official Account]]
 - [[MCP Server]]
