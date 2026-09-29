@@ -25,3 +25,60 @@ scp ./creds.json user@server:~/
 # On server (no QR needed)
 zalo-agent login --credentials ~/creds.json
 ```
+
+Set `chmod 600 creds.json`, never commit it, and delete it from the server once the login succeeds — it contains live session tokens.
+
+## Running services on a VPS
+
+### Listener (webhook forwarding)
+
+```bash
+npm install -g pm2
+pm2 start "zalo-agent listen --webhook https://your-n8n/webhook/zalo --no-self" --name zalo-listener
+pm2 startup && pm2 save
+```
+
+### MCP server (remote AI agents)
+
+```bash
+zalo-agent mcp start --http 3847 --auth "$(openssl rand -hex 32)" --host 0.0.0.0
+```
+
+> `listen` and `mcp start` **cannot run at the same time on one account** — Zalo allows only one WebSocket per account. Use two accounts, or pick one.
+> Never bind `--host 0.0.0.0` without `--auth`. See [MCP Server](MCP-Server) and [Security](Security).
+
+### OA webhook listener
+
+```bash
+pm2 start "zalo-agent oa listen -p 3000 -s <OA_SECRET>" --name zalo-oa
+```
+
+OA webhooks need an HTTPS URL on a verified domain — put a reverse proxy (nginx, Caddy, Cloudflare) in front. See [Official Account](Official-Account).
+
+> [!IMPORTANT]
+> **OA access tokens expire in ~25 hours.** A long-running listener will start failing with error `-216` about a day after you start it. Refresh on a cron:
+> ```bash
+> 0 */12 * * * zalo-agent oa refresh --oa-id default >/dev/null 2>&1
+> ```
+
+## Restoring history on a headless box
+
+[`zalo-agent sync`](Local-Cache-&-Sync) populates `zalo.db` with messages that predate the listener. It needs someone to tap a confirmation **on the phone** that owns the account, so it works over SSH but is not unattended: run it when the phone's owner is expecting the prompt.
+
+**Leave the daemon running.** A `listen` (or `mcp start`) daemon publishes a sync channel, and `sync` performs the restore on that daemon's own socket — it keeps capturing live messages throughout.
+
+```bash
+zalo-agent sync --from 2026-09-01   # confirm "ĐỒNG BỘ NGAY" on the phone
+```
+
+> [!WARNING]
+> Do **not** stop the listener around a sync. The old `pm2 stop` → sync → `pm2 start` recipe is actively harmful: the daemon's downtime opens a fresh coverage gap, which is the very thing the sync was meant to close.
+
+## Firewall
+
+| Port | Used by |
+|------|---------|
+| 18927 / 8080 / 3000 / 9000 | QR login HTTP server (first free one wins; override with `--qr-port`) |
+| 3847 | MCP HTTP transport (default) |
+| 3456 | OA OAuth callback server |
+| 3000 | OA webhook listener (default) |

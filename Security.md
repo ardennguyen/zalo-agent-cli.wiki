@@ -3,24 +3,34 @@
 - Credentials stored at `~/.zalo-agent-cli/credentials/` with **0600** permissions (owner-only)
 - Proxy config stored separately from credentials
 - Proxy passwords **never** shown in output — always masked
-- QR HTTP server binds to `127.0.0.1` only
+- QR HTTP server binds to `127.0.0.1` by default — but `zalo-agent login --qr-url` binds `0.0.0.0` so the QR is reachable from another machine. That page serves a **live login token**: anyone who can reach the port and scan it takes over the session. Only pass `--qr-url` on a network you trust, and only for the seconds you need it
 - Exported credential files created with **0600** permissions
 - `account remove` (and `logout --purge`) invalidate the server-side session first (when removing the active/logged-in account, via the same reverse-engineered `logoutV2()` call `logout` uses), then wipe that account's entire local data directory — refusing if a `listen` daemon still holds its lock, so a running process's files are never deleted out from under it
+- Official Account credentials are stored separately at `~/.zalo-agent/oa-credentials.json` (also **0600**) — a different directory from the personal account's `~/.zalo-agent-cli/`
+- OA webhook MAC verification uses HMAC-SHA256 with a timing-safe comparison; request bodies are capped at 1MB
+- MCP HTTP transport **does not require authentication** — `--auth` is opt-in. Started without it, `POST /mcp` is wide open at whatever address `--host` gave it, and anyone who reaches the port can read and send messages as you. When `--auth <token>` *is* given, the bearer token is compared timing-safe and `/health` stays the only unauthenticated endpoint. The server binds `127.0.0.1` unless `--host` says otherwise — **never bind a non-loopback address without `--auth`**
+- `zalo.db` and downloaded media hold real message content in plaintext; the **per-account** copies are wiped by `logout --delete-history`, `logout --purge`, and `account remove`
+
+> [!NOTE]
+> Every downloader now writes under the **same per-account** directory, `~/.zalo-agent-cli/accounts/<ownId>/media/<threadId>/` — `listen`, `msg`, `sync-media` and the MCP server's `zalo_view_media` all go through one code path. So a purge does remove downloaded attachments. If you point `media.downloadDir` (in `mcp-config.json`) somewhere else, that location is outside the account directory and a purge will **not** clear it.
 
 ## Storage Layout
 
 ```
 ~/.zalo-agent-cli/
 ├── accounts.json              # Account registry
+├── mcp-config.json            # Optional MCP server config
 ├── credentials/
 │   ├── cred_<ownId1>.json     # Per-account credentials (0600)
 │   └── cred_<ownId2>.json
 ├── accounts/
 │   ├── <ownId1>/
 │   │   ├── zalo.db            # Message cache / sync DB
-│   │   ├── media/             # Downloaded media
+│   │   ├── media/<threadId>/  # All downloaded media — wiped by purge
 │   │   ├── sync/              # RSA sync keys + legacy sync dumps
 │   │   └── daemon.lock        # Held while a `listen` daemon is running
 │   └── <ownId2>/
 └── qr.png                     # Last generated QR
 ```
+
+Official Account credentials live entirely outside this tree, at `~/.zalo-agent/oa-credentials.json` — note the missing `-cli`. Nothing in the personal-account purge path touches them.

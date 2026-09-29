@@ -3,24 +3,34 @@
 - Thông tin xác thực lưu tại `~/.zalo-agent-cli/credentials/` với quyền **0600** (chỉ chủ sở hữu)
 - Cấu hình proxy lưu riêng biệt với thông tin xác thực
 - Mật khẩu proxy **không bao giờ** hiển thị trong output — luôn được ẩn
-- HTTP server QR chỉ lắng nghe trên `127.0.0.1`
+- HTTP server QR mặc định chỉ lắng nghe trên `127.0.0.1` — nhưng `zalo-agent login --qr-url` sẽ bind `0.0.0.0` để máy khác xem được mã QR. Trang đó phục vụ một **token đăng nhập còn hiệu lực**: ai truy cập được port và quét mã sẽ chiếm được phiên. Chỉ dùng `--qr-url` trên mạng bạn tin tưởng, và chỉ trong vài giây bạn thực sự cần
 - File thông tin xác thực xuất ra được tạo với quyền **0600**
 - `account remove` (và `logout --purge`) hủy phiên phía server trước (khi xóa tài khoản đang active/đăng nhập, dùng cùng lệnh `logoutV2()` mà `logout` dùng), sau đó xóa toàn bộ thư mục dữ liệu cục bộ của tài khoản đó — sẽ từ chối nếu một daemon `listen` vẫn đang giữ lock, để không xóa file của một process đang chạy
+- Credentials của Official Account lưu riêng tại `~/.zalo-agent/oa-credentials.json` (cũng quyền **0600**) — khác thư mục với tài khoản cá nhân (`~/.zalo-agent-cli/`)
+- Webhook OA verify MAC bằng HMAC-SHA256, so sánh timing-safe; body request giới hạn 1MB
+- MCP HTTP transport **không bắt buộc xác thực** — `--auth` là tùy chọn. Nếu khởi động mà không có nó, `POST /mcp` hoàn toàn mở tại địa chỉ mà `--host` chỉ định, và bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn. Khi *có* `--auth <token>`, bearer token được so sánh timing-safe. `/health` là endpoint duy nhất không cần auth. Server bind `127.0.0.1` trừ khi đổi bằng `--host` — **không bao giờ bind ra ngoài loopback mà thiếu `--auth`**
+- `zalo.db` và media tải về chứa nội dung tin nhắn thật ở dạng plaintext; bản **theo từng tài khoản** bị xóa bởi `logout --delete-history`, `logout --purge`, và `account remove`
+
+> [!NOTE]
+> Hiện mọi bộ tải media đều ghi vào **cùng một** thư mục theo tài khoản, `~/.zalo-agent-cli/accounts/<ownId>/media/<threadId>/` — `listen`, `msg`, `sync-media` và `zalo_view_media` của MCP server dùng chung một code path. Vì vậy purge có xóa file đính kèm đã tải. Nếu bạn trỏ `media.downloadDir` (trong `mcp-config.json`) sang nơi khác thì nơi đó nằm ngoài thư mục tài khoản và purge sẽ **không** dọn.
 
 ## Cấu Trúc Lưu Trữ
 
 ```
 ~/.zalo-agent-cli/
 ├── accounts.json              # Danh sách tài khoản
+├── mcp-config.json            # Cấu hình MCP server (tùy chọn)
 ├── credentials/
 │   ├── cred_<ownId1>.json     # Thông tin xác thực từng tài khoản (0600)
 │   └── cred_<ownId2>.json
 ├── accounts/
 │   ├── <ownId1>/
 │   │   ├── zalo.db            # Cache tin nhắn / DB đồng bộ
-│   │   ├── media/              # Media đã tải về
-│   │   ├── sync/                # RSA sync keys + dữ liệu sync cũ
-│   │   └── daemon.lock          # Giữ trong khi daemon `listen` đang chạy
+│   │   ├── media/<threadId>/  # Toàn bộ media đã tải — bị purge xóa
+│   │   ├── sync/              # RSA sync keys + dữ liệu sync cũ
+│   │   └── daemon.lock        # Giữ trong khi daemon `listen` đang chạy
 │   └── <ownId2>/
 └── qr.png                     # QR code được tạo gần nhất
 ```
+
+Credentials của Official Account nằm hoàn toàn ngoài cây thư mục này, tại `~/.zalo-agent/oa-credentials.json` — chú ý không có `-cli`. Không lệnh purge nào của tài khoản cá nhân đụng tới chúng.
