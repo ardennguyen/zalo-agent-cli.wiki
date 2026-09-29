@@ -55,6 +55,11 @@
 >
 > Until this is fixed, read the current state with `group info <groupId>` first and pass every
 > setting you want to preserve explicitly.
+>
+> **Fixed in the next release.** `group settings` now reads the group's current settings and
+> changes only the flags you pass, sending the rest back as Zalo reported them (merged to
+> `v2.0-dev` as `9ff976f`, not yet published). Everything above still applies to the released
+> version — check `zalo-agent --version` against the release notes before trusting it.
 
 Because omitting a flag already sends `false`, `--no-join-appr` produces a payload identical to
 passing nothing at all. The `--no-` forms exist for readability, not to express a third state.

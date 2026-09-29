@@ -55,6 +55,11 @@
 >
 > Trong lúc chờ sửa, hãy đọc trạng thái hiện tại bằng `group info <groupId>` trước, rồi truyền
 > tường minh mọi cài đặt bạn muốn giữ.
+>
+> **Đã sửa trong bản phát hành kế tiếp.** `group settings` giờ đọc cài đặt hiện tại của nhóm và
+> chỉ thay đổi những flag bạn truyền vào, gửi lại phần còn lại đúng như Zalo báo cáo (đã merge
+> vào `v2.0-dev` ở `9ff976f`, chưa phát hành). Mọi điều nói trên vẫn đúng với bản đã phát hành —
+> hãy đối chiếu `zalo-agent --version` với release notes trước khi tin tưởng.
 
 Vì bỏ qua một flag vốn đã gửi `false`, nên `--no-join-appr` tạo ra payload giống hệt việc không
 truyền gì cả. Các dạng `--no-` tồn tại để dễ đọc, không phải để diễn đạt trạng thái thứ ba.
