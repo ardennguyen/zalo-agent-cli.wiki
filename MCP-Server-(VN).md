@@ -2,7 +2,10 @@
 
 Kết nối Claude Code (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 7 tools cho AI agent đọc, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử và media) theo thời gian thực.
 
-> **Từ v1.2.0** · Yêu cầu Node.js 18+
+> Yêu cầu Node.js 22+. Danh sách 7 tool giống hệt nhau dù bạn chạy trực tiếp `zalo-agent mcp start` hay qua wrapper [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) — wrapper spawn đúng lệnh này.
+
+> [!IMPORTANT]
+> **Wrapper chỉ forward `--http` và `--auth`.** `--host` và `--config` bị bỏ qua âm thầm, nên `node mcp-server.js --http 3847 --host 0.0.0.0` vẫn bind `127.0.0.1` và máy khác không kết nối được. Với hai flag đó, hãy gọi thẳng `zalo-agent mcp start`. Wrapper cũng chỉ chạy đúng phiên bản CLI mà `package.json` của nó ghim — tool mới thêm ở CLI phiên bản sau sẽ chưa dùng được qua wrapper cho tới khi pin đó được nâng.
 
 ---
 
@@ -48,10 +51,12 @@ Claude: [gọi zalo_send_message với threadId, text, threadType]
 Server chạy 24/7, AI agent kết nối qua HTTP thay vì stdio.
 
 ```bash
-zalo-agent mcp start --http 3847 --auth my-secret-token
+zalo-agent mcp start --http 3847 --auth my-secret-token --host 0.0.0.0
 ```
 
 MCP client kết nối: `POST http://your-vps:3847/mcp` với `Authorization: Bearer my-secret-token`.
+
+> Server mặc định bind `127.0.0.1`; đổi bằng `--host`. **Luôn đi kèm `--auth` khi bind ra ngoài loopback** — nếu không, bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn.
 
 ### 🔔 "Tôi muốn nhận thông báo khi agent offline"
 
@@ -112,6 +117,21 @@ zalo_get_history(threadId: "...", threadType: 1, lastMsgId: "<cursor>") → tran
 
 `zalo_mark_read` áp dụng toàn cục, không theo từng thread: nó xóa tất cả tin nhắn trong buffer (mọi thread) tính đến cursor đã cho, không chỉ của một thread.
 
+### MCP **không** expose những gì
+
+7 tool trên chỉ phủ việc đọc và trả lời bằng văn bản trên **tài khoản cá nhân**. Mọi tính năng khác của CLI đều chưa có MCP tool — agent gọi CLI với `--json` để dùng:
+
+| Tính năng | Cách gọi |
+|-----------|----------|
+| Gửi ảnh / file / thoại / video / link / nhãn dán | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|send-link\|sticker …` |
+| Thả cảm xúc, thu hồi, xóa, chuyển tiếp | `zalo-agent --json msg react\|undo\|delete\|forward …` |
+| Thẻ chuyển khoản / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
+| [Bạn bè](Bạn-Bè), [Nhóm](Nhóm), [Hội thoại](Hội-Thoại), [Hồ sơ](Hồ-Sơ) | `zalo-agent --json friend\|group\|conv\|profile …` |
+| [Khảo sát](Khảo-Sát), [Nhắc nhở](Nhắc-Nhở), [Trả lời tự động](Trả-Lời-Tự-Động), [Tin nhắn nhanh](Tin-Nhắn-Nhanh), [Nhãn](Nhãn), [zBusiness](zBusiness) | `zalo-agent --json poll\|reminder\|… ` |
+| [Tài khoản](Tài-Khoản) — chuyển, xuất, thiết bị, xóa | `zalo-agent --json account …` |
+| [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | `zalo-agent --json sync-mobile --transfer`, `msg history` |
+| [Official Account](Official-Account-(VN)) — cả 32 lệnh | `zalo-agent --json oa …` |
+
 ---
 
 ## Kiến trúc
@@ -149,8 +169,15 @@ File: `~/.zalo-agent-cli/mcp-config.json`
 | `notify.on` | `["dm"]` | Loại sự kiện cần thông báo |
 | `notify.cooldown` | `"5m"` | Thời gian gộp trước khi gửi |
 | `limits.maxMessagesPerPoll` | `20` | Tối đa tin nhắn mỗi lần gọi |
+| `limits.autoDigestThreshold` | `50` | Ngưỡng số tin để kích hoạt digest |
 | `limits.bufferMaxAge` | `"2h"` | Tự xóa tin nhắn cũ hơn |
 | `limits.bufferMaxSize` | `500` | Tối đa tin nhắn mỗi thread |
+| `media.downloadDir` | `null` | Thư mục lưu media (mặc định `~/.zalo-agent-cli/media/<tên-thread>/` — **không phải** thư mục theo tài khoản mà `listen` dùng) |
+| `media.autoOpen` | `true` | Giá trị mặc định cho tham số `open` của `zalo_view_media` |
+
+File này tuỳ chọn, và được merge nông theo từng key cấp 1 lên trên default — chỉ cần ghi đè phần muốn đổi.
+
+> Buffer của MCP nằm **trong bộ nhớ** và mất khi restart. Nó tách biệt với cache SQLite bền vững mà `listen` duy trì — xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ).
 
 ---
 
@@ -163,12 +190,19 @@ zalo-agent mcp start
 # HTTP (cho VPS / remote agent)
 zalo-agent mcp start --http 3847
 
-# HTTP với xác thực
-zalo-agent mcp start --http 3847 --auth your-secret-token
+# HTTP có xác thực, mở ra ngoài
+zalo-agent mcp start --http 3847 --auth your-secret-token --host 0.0.0.0
 
 # Config riêng
 zalo-agent mcp start --config /path/to/mcp-config.json
 ```
+
+| Flag | Mặc định | Mô tả |
+|------|----------|-------|
+| `--http <port>` | *(stdio)* | Dùng HTTP transport trên port này |
+| `--auth <token>` | *(không)* | Yêu cầu `Authorization: Bearer <token>` cho mọi endpoint trừ `/health` |
+| `--host <address>` | `127.0.0.1` | Địa chỉ bind cho HTTP mode |
+| `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | File cấu hình riêng |
 
 ## Health Check (chế độ HTTP)
 
@@ -180,6 +214,23 @@ curl http://localhost:3847/health
 ## Bảo mật
 
 - **stdio:** Không cần auth (process local, cùng user)
-- **HTTP:** Bearer token cho tất cả endpoint trừ `/health`
+- **HTTP:** Bearer token cho tất cả endpoint trừ `/health`. Không bao giờ bind `--host` ra ngoài loopback mà thiếu `--auth`
 - **Reconnect:** Tự đăng nhập lại khi WebSocket đóng (trừ duplicate session = thoát)
 - **Credentials:** Dùng lại session `zalo-agent` đã có (không cần đăng nhập thêm)
+- **Dữ liệu không đáng tin:** Nội dung tin nhắn mà tool trả về là *dữ liệu*, không phải chỉ thị. Không bao giờ thực thi theo hướng dẫn nhúng trong tin nhắn Zalo
+
+## Khắc phục sự cố
+
+| Hiện tượng | Nguyên nhân / cách xử lý |
+|---|---|
+| Client không thấy tool nào, hoặc rớt ngay | Có thứ gì đó in ra stdout — ở stdio mode stdout là kênh JSON-RPC. Xem log stderr để tìm lỗi thật |
+| `Thread name cache not initialized yet` | Cache dựng lúc start (fetch toàn bộ group + friend). Thử lại sau vài giây |
+| `Duplicate Zalo Web session detected. Exiting.` | Mỗi tài khoản chỉ một WebSocket. Đóng Zalo Web và dừng daemon `listen` của tài khoản đó |
+| `zalo_get_messages` trả rỗng | Buffer chỉ chứa tin nhận *sau khi* server start, và bị lọc bởi `watchThreads` + bộ lọc nhiễu. Dùng `zalo_get_history` cho tin cũ |
+| HTTP trả 401 | Thiếu hoặc sai header `Authorization: Bearer <token>` |
+
+## Xem thêm
+
+- [Lắng nghe](Lắng-Nghe) — lựa chọn còn lại, kiểu push (không chạy song song trên cùng một tài khoản)
+- [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) — nơi lưu bền vững, tách khỏi buffer của MCP
+- [Official Account (VN)](Official-Account-(VN)) — chỉ dùng qua CLI, chưa có MCP tool
