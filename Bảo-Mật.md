@@ -5,7 +5,8 @@
 - Mật khẩu proxy **không bao giờ** hiển thị trong output — luôn được ẩn
 - HTTP server QR mặc định chỉ lắng nghe trên `127.0.0.1` — nhưng `zalo-agent login --qr-url` sẽ bind `0.0.0.0` để máy khác xem được mã QR. Trang đó phục vụ một **token đăng nhập còn hiệu lực**: ai truy cập được port và quét mã sẽ chiếm được phiên. Chỉ dùng `--qr-url` trên mạng bạn tin tưởng, và chỉ trong vài giây bạn thực sự cần
 - File thông tin xác thực xuất ra được tạo với quyền **0600**
-- `account remove` (và `logout --purge`) hủy phiên phía server trước (khi xóa tài khoản đang active/đăng nhập, dùng cùng lệnh `logoutV2()` mà `logout` dùng), sau đó xóa toàn bộ thư mục dữ liệu cục bộ của tài khoản đó — sẽ từ chối nếu một daemon `listen` vẫn đang giữ lock, để không xóa file của một process đang chạy
+- Mọi lần `logout` đều xóa credentials đã lưu, còn `logout --purge` / `account remove` xóa thêm toàn bộ thư mục dữ liệu cục bộ của tài khoản đó — tất cả đều từ chối và không thay đổi gì nếu một daemon `listen`/`mcp` vẫn đang giữ lock, để không xóa file của một process đang chạy
+- **Đăng xuất không thu hồi lần đăng nhập ở phía Zalo.** Các lệnh đăng xuất của Zalo (`GET /api/login/logOut` của bản production, rồi `logoutV2`) chỉ hủy khóa phiên của máy này. Đo thực tế ngày 2026-09-30, thông tin đăng nhập đã lưu vẫn tự đăng nhập lại được ngay sau đó, nên mọi bản sao credentials — file `creds.json` đã xuất, bản sao lưu — vẫn dùng được cho tới khi phiên bị gỡ khỏi danh sách thiết bị đang đăng nhập trên điện thoại; thao tác đó thu hồi nó ngay lập tức. Hãy làm vậy mỗi khi credentials có thể đã bị lộ
 - Credentials của Official Account lưu riêng tại `~/.zalo-agent/oa-credentials.json` (cũng quyền **0600**) — khác thư mục với tài khoản cá nhân (`~/.zalo-agent-cli/`)
 - Webhook OA verify MAC bằng HMAC-SHA256, so sánh timing-safe; body request giới hạn 1MB
 - MCP HTTP transport **không bắt buộc xác thực** — `--auth` là tùy chọn. Nếu khởi động mà không có nó, `POST /mcp` hoàn toàn mở tại địa chỉ mà `--host` chỉ định, và bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn. Khi *có* `--auth <token>`, bearer token được so sánh timing-safe. `/health` là endpoint duy nhất không cần auth. Server bind `127.0.0.1` trừ khi đổi bằng `--host` — **không bao giờ bind ra ngoài loopback mà thiếu `--auth`**
@@ -28,7 +29,7 @@
 │   │   ├── zalo.db            # Cache tin nhắn / DB đồng bộ
 │   │   ├── media/<threadId>/  # Toàn bộ media đã tải — bị purge xóa
 │   │   ├── sync/              # RSA sync keys + dữ liệu sync cũ
-│   │   └── daemon.lock        # Giữ trong khi daemon `listen` đang chạy
+│   │   └── daemon.lock        # Giữ trong khi daemon `listen`/`mcp` đang chạy
 │   └── <ownId2>/
 └── qr.png                     # QR code được tạo gần nhất
 ```
