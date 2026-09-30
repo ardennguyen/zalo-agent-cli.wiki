@@ -17,20 +17,25 @@ zalo-agent --json listen --save ./zalo-logs -w https://webhook.url
 
 # Tự động chấp nhận lời mời kết bạn
 zalo-agent listen --auto-accept
+
+# In thêm những lượt đã đọc mà các thiết bị khác báo về
+zalo-agent listen -e message,read
 ```
 
 ## Flag
 
 | Flag | Mặc định | Mô tả |
 |----|----------|-------|
-| `-e, --events <types>` | `message,friend` | Loại sự kiện: `message`, `friend`, `group`, `reaction` |
+| `-e, --events <types>` | `message,friend` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Lọc: `user` (cá nhân), `group` (nhóm), `all` |
 | `-w, --webhook <url>` | — | POST mỗi sự kiện dạng JSON tới URL này |
 | `--save <dir>` | — | Lưu JSONL cục bộ (mỗi thread một file) |
-| `--no-self` | `false` | Bỏ qua tin nhắn của chính mình |
+| `--no-self` | `false` | Ẩn tin nhắn của chính mình khỏi output (vẫn được ghi vào cache) |
 | `--auto-accept` | `false` | Tự động chấp nhận lời mời kết bạn |
+| `--no-delivered-receipts` | `false` | Không báo "đã nhận" cho tin nhắn đến |
+| `--no-self-heal` | `false` | Không tự lấy lại những tin bị lỡ khi mất kết nối |
 
-> Mặc định của `-e` là `message,friend` — **sự kiện `group` và `reaction` chỉ được phát khi bạn yêu cầu rõ ràng.**
+> Mặc định của `-e` là `message,friend` — **sự kiện `group`, `reaction` và `read` chỉ được phát khi bạn yêu cầu rõ ràng.** `--events`, `--filter` và `--no-self` chỉ quyết định cái gì được in ra và chuyển tiếp, không bao giờ quyết định cái gì được lưu.
 
 ## Ngoài việc in ra màn hình
 
@@ -38,8 +43,10 @@ zalo-agent listen --auto-accept
 
 - **Ghi vào cache SQLite cục bộ** — mọi tin nhắn nhận được đều vào `~/.zalo-agent-cli/accounts/<ownId>/zalo.db`. Đây là thứ giúp [`msg history`](Tin-Nhắn) trả về nhiều hơn hẳn ~20 tin mà API Zalo cho. Xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ).
 - **Tự tải media** — ảnh, audio, video về `accounts/<ownId>/media/`, sắp xếp theo thread, tên file có ngày và người gửi.
-- **Giữ lock độc quyền** — `daemon.lock`. Chạy `listen` lần hai cho cùng tài khoản sẽ bị từ chối; `account remove` / `logout --purge` dừng lại khi lock còn giữ (báo kèm PID). Lock cũ do tiến trình bị kill để lại sẽ tự được thu hồi.
-- **Báo cáo khoảng trống** — ghi lại thời điểm kết nối/mất kết nối; lúc khởi động hoặc sau reconnect, khoảng thời gian không kết nối được ghi nhận và in ra kèm đúng lệnh khắc phục: `zalo-agent sync --from <YYYY-MM-DD>`, lấy mốc từ chính đầu khoảng trống đó. Daemon **cố ý không** tự lấp: bản khôi phục cần bạn bấm "ĐỒNG BỘ NGAY" trên điện thoại, và không lần khởi động lại nào của daemon nên làm phiền bạn. **Bạn không cần dừng daemon để chạy lệnh đó** — [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) thực hiện khôi phục ngay trên socket của daemon, nên nó vẫn tiếp tục lắng nghe. Khoảng trống vẫn ở trạng thái chờ cho tới khi một lần chạy như vậy hoàn tất.
+- **Giữ lock độc quyền** — `daemon.lock`, dùng chung với `mcp start`. Chạy `listen` lần hai (hoặc `mcp start`) cho cùng tài khoản sẽ bị từ chối; `logout` (mọi dạng) và `account remove` từ chối chạy khi lock còn giữ (báo kèm PID). Lock cũ do tiến trình bị kill để lại sẽ tự được thu hồi.
+- **Báo "đã nhận" cho tin nhắn đến** — mọi tin nhắn đến mà Zalo nhận diện được, kể cả bản sao tin của chính bạn, đều được báo đã nhận (`deliveredv2`) giống Zalo Web, gộp theo từng hội thoại. Nếu gửi thất bại, lỗi chỉ được in ra stderr và không bao giờ ảnh hưởng tới việc lưu hay output. Tắt bằng `--no-delivered-receipts`. **Xác nhận "đã xem" không bao giờ được gửi tự động** — chỉ [`conv read`](Hội-Thoại) mới gửi.
+- **Cập nhật những gì bạn đã đọc ở nơi khác** — khi tài khoản đọc một hội thoại ở bất kỳ đâu (điện thoại, Zalo Web, `conv read`), Zalo báo về qua socket và listener lưu lại hội thoại đó đã được đọc tới đâu. Mốc này chỉ tiến chứ không lùi: cùng một lượt đọc được báo nhiều lần, và một báo cáo đến muộn không được ghi đè lên báo cáo mới hơn. Dấu "chưa đọc" được bật hay tắt trên thiết bị khác cũng được lưu. [`conv recent`](Hội-Thoại) hiển thị thông tin này ở cột READ, còn [MCP server](MCP-Server-(VN)) trả về dưới dạng `readState` / `readOnZalo`. `--events read` in mỗi báo cáo thành một sự kiện `read` hoặc `unread_mark`, kèm `cmd` — lệnh socket đã mang báo cáo đó tới (ví dụ 504, 524 hoặc 601); lượt đọc trên điện thoại đến qua cmd nào thì chưa được đo thực tế.
+- **Ghi nhận khoảng trống rồi tự lấp** — ghi lại thời điểm kết nối/mất kết nối; lúc khởi động hoặc sau reconnect, khoảng thời gian không kết nối được ghi nhận. Sau đó, giống Zalo Web ở mỗi lần kết nối, nó hỏi hàng đợi tin nhắn offline của Zalo ngay trên socket của mình để lấy mọi tin đến sau tin mới nhất đã lưu, và ghi phần lấy về mà không đụng tới tin đã có trong cache (in ra với nhãn `[catch-up]`). Không cần bấm gì trên điện thoại, và tin mới vẫn tiếp tục đến trong lúc đó — đo thực tế ngày 2026-09-30, một lần mất kết nối 75 phút được lấy lại đầy đủ mà điện thoại không hiện lời nhắc nào. Khoảng trống chỉ được đóng đúng phần mà lần lấy bù đó phủ được; hàng đợi nào Zalo báo là đã bị bỏ hoặc đặt lại thì được ghi thành một khoảng trống riêng. Phần còn chờ được in ra kèm đúng lệnh khôi phục: `zalo-agent sync --from <YYYY-MM-DD>`, lấy mốc từ chính đầu khoảng trống đó. Lệnh đó là bản khôi phục từ điện thoại — cần bạn bấm "ĐỒNG BỘ NGAY" — nên daemon không bao giờ tự chạy nó. **Bạn không cần dừng daemon để chạy lệnh đó** — [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) thực hiện khôi phục ngay trên socket của daemon, nên nó vẫn tiếp tục lắng nghe, và chạy xong thì khoảng trống được đóng. `--no-self-heal` tắt việc lấy bù; khi đó khoảng trống chỉ được ghi nhận và báo cáo.
 
 ## Lưu Trữ JSONL
 
@@ -55,6 +62,8 @@ Cả hai đều mở WebSocket duy nhất của tài khoản, nên **không th�
 |---|---|---|
 | Bên tiêu thụ | Webhook, file JSONL, pipeline shell | MCP client (Claude Code, Cursor…) |
 | Cách nhận | Push — mỗi sự kiện một POST/dòng | Pull — agent gọi `zalo_get_messages` kèm cursor |
-| Lưu trữ | Ghi mọi tin vào `zalo.db` + JSONL | Chỉ ring buffer trong bộ nhớ (mất khi restart) |
-| Lọc | `-f/--filter`, `--no-self` | Glob `watchThreads` + bộ lọc nhiễu trong `mcp-config.json` |
+| Lưu trữ | Ghi mọi tin vào `zalo.db` (+ JSONL khi có `--save`) | Ghi mọi tin vào cùng `zalo.db` đó, cộng thêm một buffer trong bộ nhớ để polling |
+| Lọc | `-f/--filter`, `--no-self` | Glob `watchThreads` + bộ lọc nhiễu trong `mcp-config.json` — chỉ lọc buffer, không lọc cache |
+| Tự lấp khoảng trống, báo "đã nhận" | Bật mặc định (`--no-self-heal`, `--no-delivered-receipts`) | Giống hệt, cùng các flag đó |
+| Lock | Giữ `daemon.lock` | Cũng giữ `daemon.lock` |
 | Gửi tin | Lệnh `msg send` riêng | Tool `zalo_send_message` |
