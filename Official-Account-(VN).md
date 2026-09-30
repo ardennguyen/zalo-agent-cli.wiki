@@ -45,7 +45,7 @@ zalo-agent oa login --app-id <ID> --secret <KEY> --callback-host https://your-vp
 | `oa login ... --callback-host <url>` | OAuth từ VPS (bind 0.0.0.0, in URL thay vì mở browser) |
 | `oa refresh` | Làm mới access token (hết hạn ~25h) |
 | `oa setup <token>` | Set token thủ công |
-| `oa whoami` | Xem thông tin OA: tên, ID, mô tả, số follower |
+| `oa whoami` | Xem thông tin OA: tên, ID, mô tả, số follower, và — khi Zalo trả về — loại OA, gói dịch vụ (kèm hạn dùng) và liên kết ZCA |
 
 ### Flag của `oa init`
 
@@ -142,13 +142,26 @@ done
 | `-p, --port <port>` | `3000` | Port lắng nghe |
 | `-s, --secret <key>` | — | OA Secret Key để verify MAC (HMAC-SHA256, timing-safe). Không có thì in cảnh báo |
 | `--no-verify` | `false` | Tắt verify MAC dù đã có secret (chỉ dùng khi dev) |
-| `-e, --events <list>` | `all` | Lọc event, phân cách bằng dấu phẩy |
+| `-e, --events <list>` | `all` | Lọc event, phân cách bằng dấu phẩy. Tên nào Zalo không công bố thì listener cảnh báo ngay khi khởi động, vì bộ lọc đó không bao giờ khớp |
 | `--path <path>` | `/webhook` | Đường dẫn URL của webhook |
 | `--verify-domain <code>` | — | Phục vụ `/zalo_verifier<code>.html` để xác thực domain |
 
-**Events:** `follow`, `unfollow`, `user_send_text`, `user_send_image`, `user_send_file`, `user_send_location`, `user_send_sticker`, `user_send_gif`, `user_click_button`, `user_click_link`
+**Events** — mọi event Zalo công bố:
 
-Listener tự trả lời `hub.challenge` (GET) của Zalo. Body tối đa 1MB.
+- Theo dõi và tin đến: `follow`, `unfollow`, `user_send_text`, `user_send_image`, `user_send_file`, `user_send_audio`, `user_send_video`, `user_send_sticker`, `user_send_link`, `user_send_business_card`, `user_send_location`, `user_click_chatnow` (người dùng bấm nút "Nhắn tin" của OA)
+- Vòng đời tin nhắn: `user_seen_message`, `user_received_message`, `user_reacted_message`, `oa_reacted_message`
+- Tin OA gửi đi: `oa_send_text`, `oa_send_image`, `oa_send_file`, `oa_send_sticker`, `oa_send_gif`, `oa_send_list`
+- Người dùng ẩn danh: `anonymous_send_text`, `anonymous_send_image`, `anonymous_send_file`, `anonymous_send_sticker`, `oa_send_anonymous_text`
+- Quản lý người dùng: `update_user_info`, `user_submit_info`, `add_user_to_tag`, `remove_user_from_tag`, `remove_tag`, `user_withdraw`
+- Widget: `widget_interaction_accepted`, `widget_failed_to_sync_user_external_id`
+- Nhóm GMF: `create_group`, `delete_group`, `update_group_info`, `add_group_admin`, `remove_group_admin`, `user_join_group`, `user_out_group`, `user_request_join_group`, `accept_request_join_group`, `reject_request_join_group`, `user_send_group_text`
+- Gọi thoại: `oa_send_consent`, `user_reply_consent`, `user_call_oa`
+- Tiện ích mở rộng: `extension_purchased`
+- ZBS: `change_template_status`, `change_template_quality`, `change_oa_daily_quota`, `user_feedback`, `user_click_response_button`, `event_journey_acknowledged`, `event_journey_time_out`
+
+`user_send_gif`, `user_click_button` và `user_click_link` — từng được liệt kê ở đây trước bản 2.0.0 — không phải event của Zalo.
+
+Listener tự trả lời `hub.challenge` (GET) của Zalo. Body tối đa 1MB. Listener **trả 200 ngay khi nhận** event rồi mới in ra, vì Zalo đòi 200 trong vòng 2 giây; quá hạn thì Zalo gửi lại sau 30 giây, 5, 15, 30 phút và 1 giờ, và cuối cùng tắt webhook, huỷ đăng ký app. Khi Zalo gửi lại một event (header `num_retry`), kết quả JSON có `_num_retry` và dòng in ra ghi rõ đó là lần gửi lại, để không xử lý nhầm thành event mới.
 
 ## Menu, Bài viết, Cửa hàng
 
@@ -172,7 +185,7 @@ zalo-agent oa store order-create '{"...":"..."}'             # Tạo đơn hàng
 | Mã | Ý nghĩa | Cách xử lý |
 |------|---------|-----|
 | `-216` | Access token không hợp lệ / hết hạn | `zalo-agent oa refresh`, hoặc `oa login` lại |
-| `-224` | Gói OA chưa đủ tier cho API này | Nâng cấp tại [zalo.cloud/oa/pricing](https://zalo.cloud/oa/pricing) |
+| `-224` | Gói OA chưa đủ tier cho API này | Nâng cấp tại [zalo.cloud/oa/pricing](https://zalo.cloud/oa/pricing) — `oa whoami` cho biết gói hiện tại |
 | `-14029` | App chưa được duyệt | Xác minh app tại [developers.zalo.me](https://developers.zalo.me) |
 
 ## Checklist tại developers.zalo.me
@@ -196,7 +209,7 @@ zalo-agent oa store order-create '{"...":"..."}'             # Tạo đơn hàng
 - Domain phải được xác thực (Xác thực domain)
 - Webhook URL phải HTTPS
 - IP Việt Nam để nhận đầy đủ thông tin user
-- Phải trả về 200 OK trong 5 giây
+- Phải trả về 200 OK trong vòng 2 giây (`oa listen` tự trả ngay khi nhận event). Quá hạn thì Zalo gửi lại nhiều lần, và nếu vẫn lỗi thì tắt webhook, huỷ đăng ký app — khi đó phải đăng ký lại trong phần cài đặt app
 
 ## Credentials
 

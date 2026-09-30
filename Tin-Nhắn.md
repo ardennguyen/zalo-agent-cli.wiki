@@ -2,7 +2,7 @@
 
 | Lệnh | Mô tả |
 |------|-------|
-| `msg send <threadId> <text> [-t 0\|1] [--md] [--style specs...] [--mention specs...] [--react icon]` | Gửi tin nhắn văn bản |
+| `msg send <threadId> <text> [-t 0\|1] [--md] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Gửi tin nhắn văn bản |
 | `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption]` | Gửi hình ảnh |
 | `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption]` | Gửi file |
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Gửi danh thiếp liên hệ |
@@ -15,11 +15,15 @@
 | `msg sticker-list <keyword>` | Tìm nhãn dán (trả về danh sách ID) |
 | `msg sticker-detail <stickerIds...>` | Xem chi tiết nhãn dán |
 | `msg sticker-category <categoryId>` | Xem danh mục nhãn dán |
-| `msg react <msgId> <threadId> <emoji> [-t 0\|1] [-c cliMsgId]` | Thả cảm xúc tin nhắn (cần `-c` để cảm xúc thực sự hiển thị) |
-| `msg delete <msgId> <threadId> [-t 0\|1]` | Xóa tin nhắn (chỉ phía mình gửi) |
-| `msg undo <msgId> <threadId> -c cliMsgId [-t 0\|1]` | Thu hồi tin nhắn cho cả hai phía (giống thu hồi trên app Zalo); bắt buộc có `-c` |
-| `msg forward <msgId> <threadId> [-t 0\|1]` | Chuyển tiếp tin nhắn |
-| `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Lấy lịch sử tin nhắn (REST + fallback WebSocket cho nhóm, WebSocket cho DM; dùng cache cục bộ trừ khi có `--no-cache`) |
+| `msg react <msgId> <threadId> <emoji> [-t 0\|1] [-c cliMsgId]` | Thả cảm xúc tin nhắn (không có `-c` thì `cliMsgId` được lấy từ cache cục bộ; cả hai đều không có thì bị từ chối) |
+| `msg delete <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [--everyone]` | Xóa tin nhắn chỉ ở phía mình; `--everyone` xóa tin của người khác trong nhóm bằng quyền quản trị |
+| `msg undo <msgId> <threadId> [-t 0\|1] [-c cliMsgId]` | Thu hồi tin nhắn cho cả hai phía (giống thu hồi trên app Zalo); không có `-c` thì `cliMsgId` được lấy từ cache cục bộ |
+| `msg forward <msgId> <threadId> [-t 0\|1]` | Chuyển tiếp một tin **đã có trong cache** (xem bên dưới) |
+| `msg pin <msgId> [threadId] [-t 0\|1]` | Ghim một tin văn bản đã có trong cache lên đầu hội thoại |
+| `msg unpin <msgId> [threadId] [-t 0\|1]` | Bỏ ghim tin nhắn |
+| `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Lấy lịch sử tin nhắn (đọc cache cục bộ trước; nếu không thì lấy trực tiếp — nhóm hỏi kho tin nhắn đám mây của Zalo rồi fallback sang WebSocket, DM dùng WebSocket) |
+
+Mọi lệnh con `msg` nhận thread đều chấp nhận **`me`** cho My Documents ("Cloud của tôi"), khung chat lưu trữ của riêng bạn. `me` được chuyển thành id riêng của khung chat đó, dạng thread 1-1; truyền uid của chính bạn cũng có tác dụng tương tự, kèm một thông báo. `me` đi cùng `-t 1` sẽ bị từ chối.
 
 ## Lịch Sử Tin Nhắn
 
@@ -30,9 +34,17 @@
 | `--scan <n>` | `2000` | Số tin thô tối đa được quét (chỉ đường WebSocket) |
 | `--from-msg-id <id>` | — | ID tin làm mốc để quét ngược về trước |
 | `--timeout <ms>` | `15000` | Thời gian chờ phản hồi |
-| `--no-cache` | `false` | Bỏ qua cache, lấy trực tiếp và ghi phần mới vào `zalo.db` |
+| `--no-cache` | `false` | Bỏ qua cache, lấy trực tiếp và thêm những tin `zalo.db` chưa có (không bao giờ sửa dòng đã lưu) |
 
-Lịch sử được đọc từ cache SQLite riêng của tài khoản, do [`listen`](Lắng-Nghe) ghi vào — xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ). Nếu thiếu tin do listener đã tắt, hãy chạy [`sync-mobile --transfer`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) trước và xác nhận thông báo trên điện thoại — đó là cách khôi phục lịch sử mà cache chưa từng thấy.
+Lịch sử được đọc từ cache SQLite riêng của tài khoản, do [`listen`](Lắng-Nghe) và `mcp start` ghi vào — xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ). Daemon đang chạy tự lấy bù những gì bị lỡ trong lúc mất kết nối; với phần nó không lấy lại được, và với lịch sử cũ hơn, hãy chạy [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) và xác nhận thông báo trên điện thoại — đó là cách khôi phục lịch sử mà cache chưa từng thấy. Phần lấy trực tiếp chỉ đi được tới lần đăng nhập này (với nhóm, `filtered: true` trong `--json` cho biết Zalo đã giữ lại các tin cũ hơn). Những tin lấy về mà cache chưa có sẽ được thêm vào — do chính daemon ghi khi có daemon đang chạy, vì nó là tiến trình duy nhất được ghi vào cache của tài khoản.
+
+## Mức độ khẩn (`--urgency`)
+
+`--urgency important|urgent` đánh dấu tin nhắn giống tuỳ chọn Quan trọng/Khẩn cấp trong app. Không phân biệt hoa/thường và chỉ áp dụng cho `send`; giá trị khác bị từ chối trước khi gửi bất cứ thứ gì.
+
+```bash
+zalo-agent msg send <threadId> "Server đang sập" -t 1 --urgency urgent
+```
 
 ## Định Dạng Văn Bản
 
@@ -73,9 +85,10 @@ zalo-agent msg send <threadId> "nhờ @[USER_ID] xem giúp" -t 1
 ```
 
 Tên được lấy từ bộ nhớ đệm cục bộ (bảng `contacts`, rồi đến tên người gửi gần nhất
-mà `listen` đã lưu). Thành viên nhóm chưa từng nhắn tin sẽ được tra cứu một lần từ
-Zalo rồi ghi nhớ lại, nên lần gửi sau không cần gọi nữa. Nếu không tra cứu được thì
-mention dùng chính userId — vẫn hợp lệ, chỉ là không có tên.
+mà `listen` đã lưu). Thành viên nhóm chưa từng nhắn tin sẽ được tra cứu từ Zalo cho
+lần gửi đó. `msg send` không ghi gì vào cache, nên mỗi lần gửi lại phải tra cứu, cho
+tới khi listener hoặc một lần sync biết được tên. Nếu không tra cứu được thì mention
+dùng chính userId — vẫn hợp lệ, chỉ là không có tên.
 
 Mention chỉ áp dụng cho nhóm (`-t 1`); với tin nhắn 1-1 chúng bị bỏ qua và lệnh sẽ
 cảnh báo.
@@ -120,9 +133,27 @@ zalo-agent msg history <threadId> -t 1 -n 50    # rồi --quote một trong các
 > sẽ thất bại khi không có `listen`/`mcp` — không có gì bổ sung tin đó vào cache
 > được. Hãy trích dẫn một tin cũ hơn, hoặc giữ daemon chạy.
 
-Tin được khôi phục bằng `sync-mobile --transfer` mang id người gửi dạng mã hoá, nên
+Tin được khôi phục bằng `sync` / `sync-mobile` mang id người gửi dạng mã hoá, nên
 phần trích dẫn có thể không hiện tên tác giả; hãy tải lại hội thoại đó bằng
 `msg history` trước.
+
+## Chuyển Tiếp
+
+`msg forward` chỉ làm việc với tin **đã có trong cache**. Tin văn bản được chuyển tiếp
+thật sự, kèm nhãn "đã chuyển tiếp" của Zalo. Danh thiếp, sticker, link, video và tin
+thoại được dựng lại từ dữ liệu đã lưu; còn ảnh, file, GIF và hình vẽ tay được tải lên
+lại từ bản sao cục bộ, nên sẽ bị từ chối nếu `sync-media` chưa tải file đính kèm đó
+về. Chú thích của tin gốc bị bỏ đi, và tin nào không thể dựng lại đúng thì bị từ chối
+thay vì gửi dưới dạng văn bản thường. `<threadId>` có thể là `me`.
+
+## Ghim Tin Nhắn
+
+`msg pin <msgId> [threadId]` ghim một tin văn bản lên đầu hội thoại, giống trong app.
+Tin phải có sẵn trong cache — lệnh ghim mang theo `cliMsgId`, người gửi và nội dung
+của tin — và `[threadId]` mặc định là hội thoại mà tin được lưu trong đó. `msg unpin`
+tìm tin ghim trong danh sách ghim trực tiếp của hội thoại, nên tin không cần có trong
+cache, nhưng khi đó bắt buộc phải có `[threadId]`; lệnh từ chối nếu tin đó thật ra
+không được ghim.
 
 ## Cảm Xúc
 
@@ -136,10 +167,10 @@ phần trích dẫn có thể không hiện tên tác giả; hãy tải lại h�
 | `:-h` | Tức giận | | |
 
 ```bash
-zalo-agent msg react <msgId> <threadId> "/-heart" -c <cliMsgId>
+zalo-agent msg react <msgId> <threadId> "/-heart"
 ```
 
-`-c/--cli-msg-id` rất quan trọng: không có nó thì API được gọi với `cliMsgId` mặc định bằng `msgId`, và cảm xúc thường không hiện ra. Lấy giá trị thật từ output của `listen --json` hoặc `send --json` — `msg send --json` trả về đúng clientId đã được gửi lên, còn `msg delete`/`msg undo` tự tra cứu giá trị này trong bộ nhớ đệm cục bộ.
+`-c/--cli-msg-id` là cliMsgId của tin nhắn. Nếu bỏ trống, `msg react` tra cứu nó trong bộ nhớ đệm cục bộ theo msgId — dòng đã lưu phải thuộc đúng `<threadId>`. Nếu cả hai đều không có, **cảm xúc bị từ chối (mã thoát 1) và không có gì được gửi**: Zalo vẫn nhận một cảm xúc chỉ kèm msgId nhưng không bao giờ hiển thị nó. Daemon `listen`/`mcp` đang chạy sẽ lưu tin ngay khi chúng đến, còn `sync` khôi phục các tin cũ hơn; `msg send --json` cũng trả về đúng clientId đã được gửi lên, và `msg delete`/`msg undo` tra cứu giá trị này trong cache theo cùng cách.
 
 > **Git Bash / MSYS trên Windows:** hãy export `MSYS2_ARG_CONV_EXCL="*"` trước. Nếu
 > không, mọi mã cảm xúc bắt đầu bằng `/` sẽ bị đổi thành đường dẫn Windows trước khi

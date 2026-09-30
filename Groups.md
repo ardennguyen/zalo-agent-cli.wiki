@@ -4,7 +4,7 @@
 |---------|-------------|
 | `group list [-q text]` | List all groups; `-q/--query` filters by name (case- and accent-insensitive) |
 | `group create <name> <memberIds...>` | Create group |
-| `group history <groupId> [-n count]` | Get chat history |
+| `group history <groupId> [-n count]` | Recent messages, newest first — only those since this login (see below) |
 | `group info <groupId>` | Group details |
 | `group members <groupId>` | List members |
 | `group members-info <userIds...>` | Detailed member info |
@@ -18,7 +18,7 @@
 | `group block-member <groupId> <userIds...>` | Block members |
 | `group unblock-member <groupId> <userIds...>` | Unblock members |
 | `group blocked <groupId> [-c count] [-p page]` | List blocked |
-| `group settings <groupId> [flags]` | Update settings |
+| `group settings <groupId> [flags]` | Change the settings you name; the rest keep their values |
 | `group pending <groupId>` | List pending requests (admin) |
 | `group approve <groupId> <userIds...>` | Approve pending (admin) |
 | `group reject-member <groupId> <userIds...>` | Reject pending (admin) |
@@ -36,35 +36,37 @@
 | `group join <link>` | Join via link |
 | `group disperse <groupId>` | Disperse group (irreversible!) |
 
+## Group history
+
+`group history <groupId>` reads Zalo's cloud-message store, as Zalo Web does when a group is opened, and prints the newest messages first (default 20; `-n` for more). **It reaches back only to this login** (measured 2026-09-30): Zalo withholds anything older, and the output then says so — `filtered: true` and `hasMore: false` in `--json`. What is withheld cannot be fetched here: [`zalo-agent sync`](Local-Cache-&-Sync) restores older history from the phone, and `msg history <groupId> -t 1` reads it from the cache. `group history` itself neither reads nor writes the local cache.
+
 ## Settings Flags
 
-`--block-name`, `--sign-admin`, `--msg-history`, `--join-appr`, `--lock-post`, `--lock-poll`, `--lock-msg`, `--lock-view-member`
+Each flag has a `--no-` form that turns the setting off.
 
-> [!WARNING]
-> **`group settings` rewrites every setting on every call — pass all the flags you want kept.**
-> There is no "leave this one alone". `src/commands/group.js` resolves each of the eight toggles
-> with `?? false`, so any flag you omit is sent as **off**. The example below would switch the
-> other six settings off, not just set the two named.
->
-> It is worse than that below the CLI: zca-js's `updateGroupSettings` also hard-codes
-> `blocked_members: []`, `bannFeature: 0`, `dirtyMedia: 0`, `banDuration: 0` and zeroes
-> `setTopicOnly` on every call. Sending an empty blocked-members list on a group that has blocked
-> members is a real risk to that list — whether Zalo's server treats it as "clear the list" or
-> ignores it has not been confirmed, so treat the command as unsafe on any group whose block list
-> matters until it is.
->
-> Until this is fixed, read the current state with `group info <groupId>` first and pass every
-> setting you want to preserve explicitly.
->
-> **Fixed in the next release.** `group settings` now reads the group's current settings and
-> changes only the flags you pass, sending the rest back as Zalo reported them (merged to
-> `v2.0-dev` as `9ff976f`, not yet published). Everything above still applies to the released
-> version — check `zalo-agent --version` against the release notes before trusting it.
+| Flag | When on |
+|------|---------|
+| `--block-name` | Members cannot change the group name or avatar |
+| `--sign-admin` | Admin messages are highlighted |
+| `--msg-history` | New members can read the message history |
+| `--join-appr` | Joining needs approval |
+| `--lock-post` | Members cannot create notes or reminders |
+| `--lock-poll` | Members cannot create polls |
+| `--lock-msg` | Members cannot send messages |
+| `--lock-view-member` | The full member list is hidden (community only) |
+| `--topic-only` | Only the owner and admins can pin messages, notes and polls |
 
-Because omitting a flag already sends `false`, `--no-join-appr` produces a payload identical to
-passing nothing at all. The `--no-` forms exist for readability, not to express a third state.
+**Only the flags you pass change.** `group settings` reads the group's current settings first and sends everything you did not name back exactly as Zalo reported it, including Zalo's own media-ban fields. A flag already at the requested value is reported instead of sent, and when nothing would change no request is made at all. It refuses, sending nothing, when no flag is given or when the current settings cannot be read.
+
+After a change it **reads the group back** and reports what Zalo actually holds. A setting Zalo changed on its own is listed as a side effect — measured 2026-09-30, turning join approval on also set `addMemberOnly`, and turning it off cleared both — and a requested change that did not stick is a warning and exit 1. `--json` reports `changed`, `unchanged`, `sideEffects` and `notApplied`.
 
 ```bash
-# Sets these two ON and the other six OFF — this is the full-rewrite behavior described above
+# Turns these two on; every other setting stays as it is
 zalo-agent group settings <groupId> --join-appr --sign-admin
 ```
+
+> [!WARNING]
+> **Before 2.0.0, `group settings` rewrote every setting on every call.** Each toggle you left out
+> was sent as **off**, and the request also carried an empty blocked-members list, a real risk to
+> a group's block list. On an older version (`zalo-agent --version`), read the current state with
+> `group info <groupId>` first and pass every setting you want kept — or upgrade.

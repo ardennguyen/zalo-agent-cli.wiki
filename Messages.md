@@ -2,7 +2,7 @@
 
 | Command | Description |
 |---------|-------------|
-| `msg send <threadId> <text> [-t 0\|1] [--md] [--style specs...] [--mention specs...] [--react icon]` | Send text message |
+| `msg send <threadId> <text> [-t 0\|1] [--md] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Send text message |
 | `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption]` | Send images |
 | `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption]` | Send files |
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Send contact card |
@@ -15,11 +15,15 @@
 | `msg sticker-list <keyword>` | Search stickers (returns IDs) |
 | `msg sticker-detail <stickerIds...>` | Get sticker details |
 | `msg sticker-category <categoryId>` | Get sticker category |
-| `msg react <msgId> <threadId> <emoji> [-t 0\|1] [-c cliMsgId]` | React to a message (`-c` needed for the reaction to actually appear) |
-| `msg delete <msgId> <threadId> [-t 0\|1]` | Delete a message you sent (self-side only) |
-| `msg undo <msgId> <threadId> -c cliMsgId [-t 0\|1]` | Recall/undo a message for both sides (Zalo-app-style recall); `-c` is required |
-| `msg forward <msgId> <threadId> [-t 0\|1]` | Forward a message |
-| `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Fetch message history (REST + WebSocket fallback for groups, WebSocket for DMs; uses local cache unless `--no-cache`) |
+| `msg react <msgId> <threadId> <emoji> [-t 0\|1] [-c cliMsgId]` | React to a message (the `cliMsgId` comes from the local cache when `-c` is omitted; refused when neither has it) |
+| `msg delete <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [--everyone]` | Delete a message from your own view only; `--everyone` is a moderator delete of someone else's message in a group |
+| `msg undo <msgId> <threadId> [-t 0\|1] [-c cliMsgId]` | Recall/undo a message for both sides (Zalo-app-style recall); the `cliMsgId` comes from the local cache when `-c` is omitted |
+| `msg forward <msgId> <threadId> [-t 0\|1]` | Forward a **cached** message (see below) |
+| `msg pin <msgId> [threadId] [-t 0\|1]` | Pin a cached text message to the top of its conversation |
+| `msg unpin <msgId> [threadId] [-t 0\|1]` | Unpin a message |
+| `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Fetch message history (from the local cache first; otherwise live — groups ask Zalo's cloud-message store and fall back to WebSocket, DMs use WebSocket) |
+
+Every `msg` subcommand that takes a thread accepts **`me`** for My Documents ("Cloud của tôi"), your own cloud chat. It resolves to that chat's own id as a 1-1 thread; passing your own uid does the same, with a notice. `me` with `-t 1` is refused.
 
 ## Message History
 
@@ -30,9 +34,17 @@
 | `--scan <n>` | `2000` | Max raw global messages to scan (WebSocket path only) |
 | `--from-msg-id <id>` | — | Anchor message ID to scan older messages from |
 | `--timeout <ms>` | `15000` | How long to wait for a response |
-| `--no-cache` | `false` | Skip the cache, fetch live, and write anything new back to `zalo.db` |
+| `--no-cache` | `false` | Skip the cache, fetch live, and add anything `zalo.db` lacked (a cached row is never changed) |
 
-History is served from the per-account SQLite cache that [`listen`](Listener) populates — see [Local Cache & Sync](Local-Cache-&-Sync). If messages are missing because the listener was offline, run [`sync-mobile --transfer`](Local-Cache-&-Sync) first and confirm the prompt on your phone — that restores history the cache never saw.
+History is served from the per-account SQLite cache that [`listen`](Listener) and `mcp start` populate — see [Local Cache & Sync](Local-Cache-&-Sync). A running daemon catches up by itself on what it missed while disconnected; for what it cannot reach, and for older history, run [`zalo-agent sync`](Local-Cache-&-Sync) and confirm the prompt on your phone — that restores history the cache never saw. The live fetch reaches back only to this login (for a group, `filtered: true` in `--json` says Zalo withheld older messages). Whatever it fetches that the cache lacks is added — by the daemon itself when one is running, since it is the account's one writer.
+
+## Urgency
+
+`--urgency important|urgent` marks the message the way the apps' Important/Urgent option does. It is case-insensitive and applies to `send` only; any other value is refused before anything is sent.
+
+```bash
+zalo-agent msg send <threadId> "Server is down" -t 1 --urgency urgent
+```
 
 ## Text Formatting
 
@@ -74,7 +86,8 @@ zalo-agent msg send <threadId> "nhờ @[USER_ID] xem giúp" -t 1
 
 The name comes from the local cache (`contacts`, then the most recent sender name
 the listener stored). A group member the cache has never seen speak is looked up
-once against Zalo and remembered, so the next send costs nothing. If that lookup
+against Zalo for that send. `msg send` writes nothing to the cache, so the lookup
+repeats on every send until the listener or a sync learns the name. If the lookup
 can't run, the mention falls back to the userId — still valid, just untranslated.
 
 Mentions only apply to groups (`-t 1`); on a DM they are dropped and the command
@@ -120,8 +133,26 @@ zalo-agent msg history <threadId> -t 1 -n 50    # then --quote one of these msgI
 > `send --quote <that msgId>` fails with no `listen`/`mcp` up — nothing can
 > backfill it. Quote an older message, or keep a daemon running.
 
-A message restored by `sync-mobile --transfer` carries an opaque sender id, so its
+A message restored by `sync` / `sync-mobile` carries an opaque sender id, so its
 quote may show no author; re-fetch that thread with `msg history` first.
+
+## Forwarding
+
+`msg forward` works on **cached** messages. Text goes out as a real forward, with
+Zalo's "forwarded" badge. Cards, stickers, links, videos and voice notes are rebuilt
+from the cached payload; photos, files, GIFs and doodles are re-uploaded from the
+local copy, so they are refused unless `sync-media` has downloaded that attachment.
+A caption on the original is dropped, and a forward that cannot be built faithfully
+is refused rather than sent as plain text. `<threadId>` may be `me`.
+
+## Pinning messages
+
+`msg pin <msgId> [threadId]` pins a text message to the top of its conversation, as
+the apps do. The message must be cached — the pin carries its `cliMsgId`, sender and
+text — and `[threadId]` defaults to the conversation it was cached under. `msg unpin`
+finds the pin in the conversation's live pin list, so the message need not be
+cached, but `[threadId]` is then required; it refuses when the message is not
+actually pinned.
 
 ## Reactions
 
@@ -135,10 +166,10 @@ quote may show no author; re-fetch that thread with `msg history` first.
 | `:-h` | Angry | | |
 
 ```bash
-zalo-agent msg react <msgId> <threadId> "/-heart" -c <cliMsgId>
+zalo-agent msg react <msgId> <threadId> "/-heart"
 ```
 
-`-c/--cli-msg-id` matters: without it the API is called with `cliMsgId` defaulted to `msgId`, which often doesn't register visibly. Get the real one from `listen --json` or `send --json` output — `msg send --json` reports the clientId that actually went on the wire, and `msg delete`/`msg undo` look it up in the local cache on their own.
+`-c/--cli-msg-id` is the message's cliMsgId. Leave it off and `msg react` looks it up in the local cache by msgId — the cached row must belong to `<threadId>`. If neither has it, **the reaction is refused (exit 1) and nothing is sent**: Zalo accepts a reaction keyed on the msgId alone but never shows it. A running `listen`/`mcp` daemon caches messages as they arrive and `sync` restores older ones; `msg send --json` also reports the clientId that actually went on the wire, and `msg delete`/`msg undo` look it up in the cache the same way.
 
 > **Git Bash / MSYS on Windows:** export `MSYS2_ARG_CONV_EXCL="*"` first. Every
 > `/`-prefixed reaction code is otherwise rewritten into a Windows path before the

@@ -4,7 +4,7 @@
 |------|-------|
 | `group list [-q text]` | Danh sách tất cả nhóm; `-q/--query` lọc theo tên (không phân biệt hoa/thường và dấu) |
 | `group create <name> <memberIds...>` | Tạo nhóm |
-| `group history <groupId> [-n count]` | Xem lịch sử trò chuyện |
+| `group history <groupId> [-n count]` | Tin nhắn gần đây, mới nhất trước — chỉ các tin kể từ lần đăng nhập này (xem bên dưới) |
 | `group info <groupId>` | Thông tin chi tiết nhóm |
 | `group members <groupId>` | Danh sách thành viên |
 | `group members-info <userIds...>` | Thông tin chi tiết thành viên |
@@ -18,7 +18,7 @@
 | `group block-member <groupId> <userIds...>` | Chặn thành viên |
 | `group unblock-member <groupId> <userIds...>` | Bỏ chặn thành viên |
 | `group blocked <groupId> [-c count] [-p page]` | Danh sách bị chặn |
-| `group settings <groupId> [flags]` | Cập nhật cài đặt nhóm |
+| `group settings <groupId> [flags]` | Thay đổi những cài đặt bạn chỉ định; các cài đặt khác giữ nguyên |
 | `group pending <groupId>` | Danh sách chờ duyệt (quản trị viên) |
 | `group approve <groupId> <userIds...>` | Duyệt yêu cầu tham gia (quản trị viên) |
 | `group reject-member <groupId> <userIds...>` | Từ chối yêu cầu tham gia (quản trị viên) |
@@ -36,35 +36,37 @@
 | `group join <link>` | Tham gia qua link |
 | `group disperse <groupId>` | Giải tán nhóm (không thể hoàn tác!) |
 
+## Lịch sử nhóm
+
+`group history <groupId>` đọc kho tin nhắn đám mây của Zalo, giống Zalo Web khi mở một nhóm, và in các tin mới nhất trước (mặc định 20; dùng `-n` để lấy nhiều hơn). **Lệnh chỉ lấy được tới lần đăng nhập này** (đo thực tế ngày 2026-09-30): Zalo giữ lại mọi tin cũ hơn, và khi đó output sẽ nói rõ — `filtered: true` và `hasMore: false` trong `--json`. Phần bị giữ lại không thể lấy bằng lệnh này: [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) khôi phục lịch sử cũ hơn từ điện thoại, rồi `msg history <groupId> -t 1` đọc nó từ cache. Bản thân `group history` không đọc cũng không ghi gì vào cache cục bộ.
+
 ## Flag cài đặt
 
-`--block-name`, `--sign-admin`, `--msg-history`, `--join-appr`, `--lock-post`, `--lock-poll`, `--lock-msg`, `--lock-view-member`
+Mỗi flag đều có dạng `--no-` để tắt cài đặt đó.
 
-> [!WARNING]
-> **`group settings` ghi đè TOÀN BỘ cài đặt ở mỗi lần gọi — hãy truyền mọi flag bạn muốn giữ.**
-> Không có khái niệm "để nguyên cái này". `src/commands/group.js` tính cả tám toggle bằng
-> `?? false`, nên flag nào bạn bỏ qua sẽ được gửi là **tắt**. Ví dụ bên dưới sẽ tắt sáu cài đặt
-> còn lại, chứ không chỉ bật hai cái được nêu.
->
-> Tệ hơn nữa ở tầng dưới CLI: `updateGroupSettings` của zca-js còn hard-code
-> `blocked_members: []`, `bannFeature: 0`, `dirtyMedia: 0`, `banDuration: 0` và đưa
-> `setTopicOnly` về 0 ở mỗi lần gọi. Gửi danh sách chặn rỗng tới một nhóm đang có thành viên bị
-> chặn là rủi ro thật cho danh sách đó — chưa xác nhận được server Zalo coi đó là "xoá danh sách"
-> hay bỏ qua, nên hãy xem lệnh này là không an toàn với nhóm mà danh sách chặn còn quan trọng,
-> cho tới khi có kết luận.
->
-> Trong lúc chờ sửa, hãy đọc trạng thái hiện tại bằng `group info <groupId>` trước, rồi truyền
-> tường minh mọi cài đặt bạn muốn giữ.
->
-> **Đã sửa trong bản phát hành kế tiếp.** `group settings` giờ đọc cài đặt hiện tại của nhóm và
-> chỉ thay đổi những flag bạn truyền vào, gửi lại phần còn lại đúng như Zalo báo cáo (đã merge
-> vào `v2.0-dev` ở `9ff976f`, chưa phát hành). Mọi điều nói trên vẫn đúng với bản đã phát hành —
-> hãy đối chiếu `zalo-agent --version` với release notes trước khi tin tưởng.
+| Flag | Khi bật |
+|------|---------|
+| `--block-name` | Thành viên không được đổi tên hay ảnh đại diện nhóm |
+| `--sign-admin` | Làm nổi bật tin nhắn của quản trị viên |
+| `--msg-history` | Thành viên mới được đọc lịch sử tin nhắn |
+| `--join-appr` | Tham gia nhóm cần được duyệt |
+| `--lock-post` | Thành viên không được tạo ghi chú hay nhắc hẹn |
+| `--lock-poll` | Thành viên không được tạo bình chọn |
+| `--lock-msg` | Thành viên không được gửi tin nhắn |
+| `--lock-view-member` | Ẩn danh sách thành viên đầy đủ (chỉ cho cộng đồng) |
+| `--topic-only` | Chỉ trưởng nhóm và quản trị viên được ghim tin nhắn, ghi chú và bình chọn |
 
-Vì bỏ qua một flag vốn đã gửi `false`, nên `--no-join-appr` tạo ra payload giống hệt việc không
-truyền gì cả. Các dạng `--no-` tồn tại để dễ đọc, không phải để diễn đạt trạng thái thứ ba.
+**Chỉ những flag bạn truyền vào mới thay đổi.** `group settings` đọc cài đặt hiện tại của nhóm trước, rồi gửi lại mọi thứ bạn không nhắc tới đúng như Zalo báo cáo, kể cả các trường cấm media riêng của Zalo. Flag nào đã ở đúng giá trị yêu cầu thì chỉ được báo lại chứ không gửi, và nếu không có gì thay đổi thì lệnh không gửi request nào. Lệnh từ chối, không gửi gì, khi không có flag nào hoặc khi không đọc được cài đặt hiện tại.
+
+Sau khi thay đổi, lệnh **đọc lại nhóm** và báo đúng những gì Zalo đang lưu. Cài đặt nào Zalo tự đổi theo sẽ được liệt kê là tác dụng phụ — đo thực tế ngày 2026-09-30, bật duyệt thành viên thì `addMemberOnly` cũng được bật, còn tắt thì cả hai cùng tắt — và thay đổi nào đã yêu cầu mà không có hiệu lực thì được cảnh báo và thoát với mã 1. `--json` trả về `changed`, `unchanged`, `sideEffects` và `notApplied`.
 
 ```bash
-# Bật hai cái này và TẮT sáu cái còn lại — đúng hành vi ghi đè toàn bộ nói trên
+# Bật hai cài đặt này; mọi cài đặt khác giữ nguyên
 zalo-agent group settings <groupId> --join-appr --sign-admin
 ```
+
+> [!WARNING]
+> **Trước 2.0.0, `group settings` ghi đè TOÀN BỘ cài đặt ở mỗi lần gọi.** Toggle nào bạn bỏ qua
+> sẽ được gửi là **tắt**, và request còn mang theo một danh sách chặn rỗng — rủi ro thật cho danh
+> sách chặn của nhóm. Với bản cũ hơn (`zalo-agent --version`), hãy đọc trạng thái hiện tại bằng
+> `group info <groupId>` trước rồi truyền tường minh mọi cài đặt muốn giữ — hoặc nâng cấp.
