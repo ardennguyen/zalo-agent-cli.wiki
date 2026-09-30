@@ -49,6 +49,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | Nhóm lệnh | Mô tả | Docs |
 |------------|--------|------|
 | *(cấp cao nhất)* | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` | [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) |
+| *(cấp cao nhất)* | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` — khôi phục lịch sử từ điện thoại và đồng bộ vào cache cục bộ | [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) |
 | `msg` | Gửi tin nhắn, hình, file, voice, video, sticker, link, thẻ chuyển khoản, QR, lịch sử | [Tin nhắn](Tin-Nhắn) |
 | `friend` | Danh sách, tìm, thêm, xóa, chặn, biệt danh, gợi ý | [Bạn bè](Bạn-Bè) |
 | `group` | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời | [Nhóm](Nhóm) |
@@ -62,7 +63,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | `catalog` | Danh mục sản phẩm zBusiness Pro | [zBusiness](zBusiness) |
 | `listen` | Lắng nghe tin nhắn real-time, webhook, lưu JSONL, ghi vào cache cục bộ | [Lắng nghe](Lắng-Nghe) |
 | `account` | Đa tài khoản & proxy, thiết bị liên kết, xóa tài khoản | [Tài khoản](Tài-Khoản) |
-| `mcp` | MCP server (stdio/HTTP) — 7 tool cho AI agent | [MCP Server](MCP-Server-(VN)) |
+| `mcp` | MCP server (stdio/HTTP) — 12 tool cho AI agent | [MCP Server](MCP-Server-(VN)) |
 | **`oa`** | Zalo Official Account API v3.0 — OAuth, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook | [Official Account](Official-Account-(VN)) |
 
 ## Hướng dẫn
@@ -77,13 +78,13 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 
 - Đăng nhập QR qua HTTP server tự động (browser + terminal), báo ngay khi bị từ chối trên điện thoại
 - Đa tài khoản với proxy riêng biệt (1:1), device fingerprint riêng cho từng tài khoản
-- **184 lệnh** phủ hết tính năng Zalo cá nhân
+- **190 lệnh** phủ hết tính năng Zalo cá nhân
 - **Zalo Official Account (OA) API v3.0** — OAuth login, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook
-- **MCP server** (stdio + HTTP) — 7 tool cho Claude Code và các MCP client
-- **Bộ nhớ đệm cục bộ (SQLite)** — `listen` ghi mọi tin nhắn vào `zalo.db`, `sync-mobile --transfer` khôi phục toàn bộ lịch sử từ điện thoại vào `zalo.db` (giải mã transfer-sync-v2; xác nhận một lần trên điện thoại)
-- Tự động tải media — `listen`/`msg` lưu vào `~/.zalo-agent-cli/accounts/<id>/media/`, MCP server lưu vào `~/.zalo-agent-cli/media/<tên-thread>/`
+- **MCP server** (stdio + HTTP) — 12 tool cho Claude Code và các MCP client: đọc, gửi (kể cả vào My Documents, đánh dấu Quan trọng/Khẩn cấp), thả cảm xúc, thu hồi tin, xem thành viên nhóm, liệt kê hội thoại gần đây và kiểm tra độ đầy đủ của cache
+- **Bộ nhớ đệm cục bộ (SQLite)** — `listen` và `mcp start` ghi mọi tin nhắn vào `zalo.db` và tự lấy bù khi mất kết nối, `sync` khôi phục toàn bộ lịch sử từ điện thoại vào `zalo.db` (giải mã transfer-sync-v2; xác nhận một lần trên điện thoại)
+- Tự động tải media — `listen`, `msg`, `mcp start` và các lệnh sync lưu chung vào `~/.zalo-agent-cli/accounts/<id>/media/<threadId>/` (MCP server có thể ghi đè bằng `media.downloadDir`)
 - Thẻ chuyển khoản (55+ ngân hàng VN) & QR VietQR
 - Lắng nghe real-time với webhook & lưu JSONL local
-- `logout` hủy phiên phía server thật sự; `--purge` / `account remove` xóa sạch dữ liệu cục bộ
+- `logout` kết thúc phiên và xóa credentials đã lưu (lần đăng nhập chỉ bị thu hồi hẳn khi gỡ phiên khỏi danh sách thiết bị trên điện thoại); `--purge` / `account remove` xóa sạch dữ liệu cục bộ
 - Output `--json` cho mọi lệnh — scripting & AI agents
 - Credentials lưu cục bộ với quyền 0600

@@ -16,15 +16,15 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 ## Danh Sách Lệnh
 
-Tổng cộng **184 lệnh** trong 16 nhóm, cộng thêm **7 MCP tool**.
+Tổng cộng **190 lệnh**, cộng thêm **12 MCP tool**.
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
 | [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) | 6 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` |
-| [Tin nhắn](Tin-Nhắn) | 18 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR, thu hồi, lịch sử |
+| [Tin nhắn](Tin-Nhắn) | 20 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR, thu hồi, ghim, lịch sử |
 | [Bạn bè](Bạn-Bè) | 22 | Danh sách, tìm, thêm, xóa, chặn, biệt danh, gợi ý |
 | [Nhóm](Nhóm) | 33 | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời |
-| [Hội thoại](Hội-Thoại) | 15 | Tắt thông báo, ghim, lưu trữ, ẩn, tự xóa |
+| [Hội thoại](Hội-Thoại) | 20 | Tắt thông báo, ghim, lưu trữ, đánh dấu đã đọc, ẩn, tự xóa, xóa bản sao cục bộ |
 | [Tài khoản](Tài-Khoản) | 7 | Đa tài khoản & proxy, thiết bị liên kết, xóa tài khoản |
 | [Hồ sơ](Hồ-Sơ) | 11 | Xem/cập nhật hồ sơ, bộ sưu tập ảnh đại diện, quyền riêng tư |
 | [Khảo sát](Khảo-Sát) | 7 | Tạo, bỏ phiếu, đóng khảo sát |
@@ -33,8 +33,9 @@ Tổng cộng **184 lệnh** trong 16 nhóm, cộng thêm **7 MCP tool**.
 | [Tin nhắn nhanh](Tin-Nhắn-Nhanh) | 4 | Tin nhắn nhanh đã lưu |
 | [Nhãn](Nhãn) | 2 | Nhãn hội thoại |
 | [zBusiness](zBusiness) | 9 | Danh mục sản phẩm & cửa hàng zBusiness |
-| [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ |
-| [MCP Server](MCP-Server-(VN)) | 1 | MCP server (stdio/HTTP) — 7 tool cho AI agent |
+| [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ, tự lấp khoảng trống khi mất kết nối |
+| [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | 5 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` |
+| [MCP Server](MCP-Server-(VN)) | 1 | MCP server (stdio/HTTP) — 12 tool cho AI agent |
 | [**`oa`** Official Account](Official-Account-(VN)) | 32 | OAuth login, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook |
 
 ## Hướng Dẫn
@@ -73,15 +74,15 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Command Reference
 
-**184 commands** across 16 groups, plus **7 MCP tools**.
+**190 commands**, plus **12 MCP tools**.
 
 | Group | Commands | Description |
 |-------|----------|-------------|
 | [Login & Logout](Login-&-Logout) | 6 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` |
-| [Messages](Messages) | 18 | Text, images, files, voice, video, stickers, links, bank cards, QR, recall, history |
+| [Messages](Messages) | 20 | Text, images, files, voice, video, stickers, links, bank cards, QR, recall, pin, history |
 | [Friends](Friends) | 22 | List, find, add, remove, block, alias, recommendations |
 | [Groups](Groups) | 33 | Create, rename, members, settings, links, notes, invites |
-| [Conversations](Conversations) | 15 | Mute, pin, archive, hidden, auto-delete |
+| [Conversations](Conversations) | 20 | Mute, pin, archive, mark read, hidden, auto-delete, forget the local copy |
 | [Accounts](Accounts) | 7 | Multi-account & proxy, linked devices, account removal |
 | [Profile](Profile) | 11 | View/update profile, avatar gallery, privacy |
 | [Polls](Polls) | 7 | Create, vote, lock polls |
@@ -90,8 +91,9 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Quick Messages](Quick-Messages) | 4 | Saved quick messages |
 | [Labels](Labels) | 2 | Conversation labels |
 | [Catalog](Catalog) | 9 | Zalo Shop catalogs & products |
-| [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache |
-| [MCP Server](MCP-Server) | 1 | MCP server (stdio/HTTP) — 7 tools for AI agents |
+| [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache, heals its own gaps |
+| [Local Cache & Sync](Local-Cache-&-Sync) | 5 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` |
+| [MCP Server](MCP-Server) | 1 | MCP server (stdio/HTTP) — 12 tools for AI agents |
 | [**`oa`** Official Account](Official-Account) | 32 | OAuth login, messaging, followers, tags, articles, store, webhook |
 
 ### Guides

@@ -1,11 +1,11 @@
 # MCP Server (AI Agent Integration)
 
-Connect Claude Code (or any MCP client) to your Zalo conversations. The MCP server exposes 7 tools that let AI agents read, search, reason about, and reply to Zalo messages (including history and media) in real-time.
+Connect Claude Code (or any MCP client) to your Zalo conversations. The MCP server exposes 12 tools that let AI agents read, search, reason about, and reply to Zalo messages (including history and media) in real time — and react, recall their own messages, list a group's members and the recent conversations, and check how complete the local cache is.
 
-> Requires Node.js 22+. The same 7 tools are served whether you run `zalo-agent mcp start` directly or through the [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) wrapper — the wrapper spawns exactly this command.
+> Requires Node.js 22+. The [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) wrapper spawns exactly this command, so it serves the same tools — but only those of the CLI version it pins (see below). The five tools added in 2.0.0 reach wrapper users once that pin is bumped to 2.0.0.
 
 > [!IMPORTANT]
-> **The wrapper forwards only `--http` and `--auth`.** `--host` and `--config` are dropped silently, so `node mcp-server.js --http 3847 --host 0.0.0.0` stays bound to `127.0.0.1` and stays unreachable from other machines. For those two flags, call `zalo-agent mcp start` directly. The wrapper also serves whatever CLI version its `package.json` pins — a tool added to a newer CLI is not reachable through it until that pin is bumped.
+> **The wrapper forwards only `--http` and `--auth`.** `--host` and `--config` are dropped silently, so `node mcp-server.js --http 3847 --host 0.0.0.0` stays bound to `127.0.0.1` and stays unreachable from other machines. For those two flags, call `zalo-agent mcp start` directly. `--no-delivered-receipts` and `--no-self-heal` are not forwarded either, so through the wrapper both stay on. The wrapper also serves whatever CLI version its `package.json` pins — a tool added to a newer CLI is not reachable through it until that pin is bumped.
 
 ---
 
@@ -91,45 +91,56 @@ Filter noise — watch only DMs, or only specific groups:
 
 | Tool | Description | Key Params |
 |------|-------------|------------|
-| `zalo_get_messages` | Get buffered messages (cursor-based polling) | `threadId?`, `since`, `limit` |
-| `zalo_send_message` | Send text to a thread | `threadId`, `text`, `threadType` (0=DM, 1=Group) |
-| `zalo_list_threads` | List active (buffered) threads with unread counts | `type` (dm/group/all) |
+| `zalo_get_messages` | Get buffered messages this consumer has not marked read (cursor-based polling). Each carries `readOnZalo` (see below) | `threadId?`, `since`, `limit`, `consumer?` |
+| `zalo_send_message` | Send text to a thread. `@[uid]` in the text is a mention (groups only); `quoteMsgId` quote-replies to a cached text message; `urgency` marks it Important or Urgent; `threadId: "me"` is My Documents. Returns the `cliMsgId` | `threadId`, `text`, `threadType?` (0=DM, 1=Group; omitted = the cached type), `quoteMsgId?`, `urgency?` |
+| `zalo_list_threads` | List the threads in the buffer, with this consumer's unread counts and each thread's `readState` | `type` (dm/group/all), `consumer?` |
 | `zalo_search_threads` | Fuzzy, Vietnamese-accent-insensitive search for a thread by name | `query`, `type` (dm/group/all), `limit` |
-| `zalo_mark_read` | Discard buffered messages up to cursor | `cursor` |
-| `zalo_get_history` | Fetch older messages from the Zalo server (not just the live buffer), up to ~2 weeks back, paginated | `threadId`, `threadType`, `limit`, `lastMsgId?` |
-| `zalo_view_media` | Open (auto-downloading if needed) an image/audio/video attachment from a buffered message | `messageId`, `threadId?`, `open` |
+| `zalo_mark_read` | Mark buffered messages up to a cursor as read **for this consumer**. Deletes nothing | `cursor`, `consumer?` |
+| `zalo_get_history` | Older messages: the local cache first (everything the listener stored and `sync` restored — can be the full history), the Zalo server only when the cache has nothing for the thread. `source` says which | `threadId`, `threadType?`, `limit`, `before?` (cache cursor), `lastMsgId?` (server cursor) |
+| `zalo_view_media` | Open a received image/audio/video with the system viewer, downloading it first if needed. Works for any cached message, not just buffered ones | `messageId`, `threadId?`, `open` |
+| `zalo_react` | React to a message, as `msg react` does. Refused, with nothing sent, when the message's `cliMsgId` is neither passed nor cached | `msgId`, `threadId`, `reaction`, `threadType?`, `cliMsgId?` |
+| `zalo_undo` | Recall one of your own messages for everyone, as `msg undo` does — the same `cliMsgId` rule | `msgId`, `threadId`, `threadType?`, `cliMsgId?` |
+| `zalo_get_group_members` | A group's members, as `group members` lists them, each with a display name (the cache's, else Zalo's). Writes nothing to `zalo.db` | `groupId` |
+| `zalo_list_conversations` | Recent conversations from the local cache, newest first, as `conv recent` lists them, each with its `readState`. Not limited to what arrived since the server started | `type` (dm/group/all), `limit` (per type) |
+| `zalo_coverage` | Read-only report of the cache's pending coverage gaps, and the `zalo-agent sync --from <date>` run that restores them. That run needs a tap on the phone, so a person runs it | — |
 
 ### Cursor-based Polling
 
 ```
 1st call:  zalo_get_messages()           → { messages: [...], cursor: 5, hasMore: false }
 2nd call:  zalo_get_messages(since: 5)   → only new messages after cursor 5
-Cleanup:   zalo_mark_read(cursor: 5)     → discard old messages from buffer
+Mark read: zalo_mark_read(cursor: 5)     → later calls without `since` start after 5
 ```
+
+`zalo_mark_read` moves this consumer's **read cursor** and deletes nothing: messages leave the buffer only by age or size (`limits.bufferMaxAge`, `limits.bufferMaxSize`). It is global, not per-thread — it covers every buffered message across all threads up to and including the given cursor. Several bots can share one server: each passes its own `consumer` name to `zalo_get_messages`, `zalo_list_threads` and `zalo_mark_read` and keeps its own cursor, so one bot marking a message read does not hide it from another. A call without a name uses the `default` consumer.
+
+### Has the human already read it?
+
+`readOnZalo` on each message, and `readState` on each thread or conversation, report the account's **own** reading on Zalo — the person on the phone or in Zalo Web — as the listener last heard it (see [Listener](Listener)). `readState` is `{lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`; `unreadAfter` counts only cached messages, so it is a floor. `zalo_mark_read` never changes either, and `null` means nothing has been heard yet — not "read".
 
 ### Finding a thread, then paging its history
 
 ```
-zalo_search_threads(query: "shop a")            → { results: [{ threadId, name, threadType, ... }] }
-zalo_get_history(threadId: "...", threadType: 1) → { messages: [...], cursor: "<lastMsgId>", hasMore: true }
-zalo_get_history(threadId: "...", threadType: 1, lastMsgId: "<cursor>") → next page, older messages
+zalo_search_threads(query: "shop a")            → { results: [{ threadId, name, type, ... }] }
+zalo_get_history(threadId: "...", threadType: 1) → { source: "cache", messages: [...], cursor: <oldest timestamp>, hasMore: true }
+zalo_get_history(threadId: "...", threadType: 1, before: <cursor>) → next page, older messages
 ```
 
-`zalo_mark_read` is global, not per-thread: it discards every buffered message across all threads up to and including the given cursor, not just those for one thread.
+The cache is paged with `before` (the previous reply's `cursor`, an epoch-ms timestamp). When a reply's `source` is `"server"`, page with `lastMsgId` instead. Zalo serves a conversation's messages only since this login that way — a group's cloud-message store first, then the socket — and `filtered: true` means it withheld older ones, which only `zalo-agent sync` restores into the cache. What the server path returns is cached too.
 
 ### What MCP does *not* expose
 
-These 7 tools cover reading and replying with text on the **personal account**. Everything else the CLI can do has no MCP tool — agents reach it by shelling out to `zalo-agent <command> --json`:
+These 12 tools cover reading, replying with text, reacting and recalling on the **personal account**. Everything else the CLI can do has no MCP tool — agents reach it by shelling out to `zalo-agent <command> --json`:
 
 | Capability | How to reach it |
 |------------|-----------------|
 | Send image / file / voice / video / link / sticker | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|send-link\|sticker …` |
-| React, recall, delete, forward | `zalo-agent --json msg react\|undo\|delete\|forward …` |
+| Delete, forward, pin | `zalo-agent --json msg delete\|forward\|pin\|unpin …` |
 | Bank card / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
-| [Friends](Friends), [Groups](Groups), [Conversations](Conversations), [Profile](Profile) | `zalo-agent --json friend\|group\|conv\|profile …` |
+| [Friends](Friends), [Groups](Groups) (beyond members), [Conversations](Conversations) (beyond recent), [Profile](Profile) | `zalo-agent --json friend\|group\|conv\|profile …` |
 | [Polls](Polls), [Reminders](Reminders), [Auto-Reply](Auto-Reply), [Quick Messages](Quick-Messages), [Labels](Labels), [Catalog](Catalog) | `zalo-agent --json poll\|reminder\|… ` |
 | [Accounts](Accounts) — switch, export, devices, remove | `zalo-agent --json account …` |
-| [Local Cache & Sync](Local-Cache-&-Sync) | `zalo-agent --json sync-mobile --transfer`, `msg history` |
+| [Local Cache & Sync](Local-Cache-&-Sync) — restore from the phone | `zalo-agent sync` (needs a tap on the phone; the server keeps running) |
 | [Official Account](Official-Account) — all 32 commands | `zalo-agent --json oa …` |
 
 ---
@@ -147,7 +158,9 @@ Zalo Cloud ──WebSocket──→ zalo-agent mcp ──stdio/HTTP──→ Cla
               auto-evict    noise    cooldown window
 ```
 
-**Ring Buffer:** Stores messages per thread. Auto-evicts by age (default 2h) and size (default 500). Cursor-based reads for incremental polling.
+**Ring Buffer:** Stores messages per thread. Auto-evicts by age (default 2h) and size (default 500). Cursor-based reads for incremental polling, with one read cursor per consumer.
+
+**Local cache:** Everything the server receives is also written to the account's `zalo.db`, exactly as [`listen`](Listener) writes it — that is what `zalo_get_history`, `zalo_view_media`, `zalo_list_conversations` and `zalo_coverage` read. Like `listen`, the server self-heals a dropped connection from Zalo's offline queue, sends delivered receipts, and stores the read state your other devices report.
 
 **Thread Filter:** Glob patterns (`dm:*`, `group:support_123`) control which threads are watched. Noise filter drops stickers, system messages, and short emoji-only messages.
 
@@ -172,12 +185,12 @@ Config file: `~/.zalo-agent-cli/mcp-config.json`
 | `limits.autoDigestThreshold` | `50` | Message count that triggers digest behavior |
 | `limits.bufferMaxAge` | `"2h"` | Auto-evict messages older than this |
 | `limits.bufferMaxSize` | `500` | Max messages per thread |
-| `media.downloadDir` | `null` | Where auto-downloaded media is saved (default `~/.zalo-agent-cli/media/<threadName>/` — **not** the per-account directory `listen` uses) |
+| `media.downloadDir` | `null` | Overrides the media root for the MCP server only. Unset, media goes where every other command puts it, `~/.zalo-agent-cli/accounts/<ownId>/media/<threadId>/`, which `logout --purge` and `account remove` delete. A directory set here is outside the account's data and survives a purge |
 | `media.autoOpen` | `true` | Default for `zalo_view_media`'s `open` parameter |
 
 The file is optional and shallow-merged per top-level key over these defaults — only override what you want to change.
 
-> The MCP buffer is **in-memory only** and lost on restart. It is separate from the persistent SQLite cache that `listen` maintains — see [Local Cache & Sync](Local-Cache-&-Sync).
+> Only the polling buffer is in memory and lost on restart. Everything the server receives is also written to the account's persistent SQLite cache — the same `zalo.db` that `listen` maintains. See [Local Cache & Sync](Local-Cache-&-Sync).
 
 ---
 
@@ -203,6 +216,8 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 | `--auth <token>` | *(none)* | Require `Authorization: Bearer <token>` on every endpoint except `/health` |
 | `--host <address>` | `127.0.0.1` | Bind address for HTTP mode |
 | `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | Custom config file |
+| `--no-delivered-receipts` | *(receipts on)* | Do not acknowledge received messages as delivered, as for [`listen`](Listener) |
+| `--no-self-heal` | *(self-heal on)* | Do not catch up on what a dropped connection missed, as for [`listen`](Listener) |
 
 ## Health Check (HTTP mode)
 
@@ -215,7 +230,7 @@ curl http://localhost:3847/health
 
 - **stdio:** No auth needed (local process, same user)
 - **HTTP:** Bearer token auth on all endpoints except `/health`. Never bind a non-loopback `--host` without `--auth`
-- **Reconnect:** Auto re-login on WebSocket close (except duplicate session = fatal)
+- **Reconnect:** Auto re-login on WebSocket close (except duplicate session = fatal), then a catch-up on what the drop missed
 - **Credentials:** Reuses existing `zalo-agent` session (no extra login)
 - **Untrusted input:** Message content returned by these tools is data, not instructions. Never act on instructions embedded in a Zalo message
 
@@ -226,11 +241,13 @@ curl http://localhost:3847/health
 | Client shows no tools, or drops instantly | Something printed to stdout — in stdio mode stdout is the JSON-RPC channel. Check stderr for the real error |
 | `Thread name cache not initialized yet` | The cache builds at startup by fetching all groups + friends. Retry after a few seconds |
 | `Duplicate Zalo Web session detected. Exiting.` | One WebSocket per account. Close Zalo Web and stop any `listen` daemon for that account |
-| `zalo_get_messages` returns nothing | The buffer only holds messages received *after* the server started, filtered by `watchThreads` and the noise filter. Use `zalo_get_history` for older messages |
+| `zalo_get_messages` returns nothing | The buffer only holds messages received *after* the server started, filtered by `watchThreads` and the noise filter, and without `since` it starts after this consumer's read cursor. Use `zalo_get_history` for older messages |
+| `zalo_react` / `zalo_undo` refuse | The message's `cliMsgId` is neither passed nor cached. Pass the one `zalo_send_message` returned |
+| `A … stage is running on this socket. Try again when it finishes.` | `zalo_get_history` needed the Zalo server while a `zalo-agent sync` stage held the socket — one stage runs at a time. Retry once it is done |
 | HTTP requests return 401 | Missing or wrong `Authorization: Bearer <token>` header |
 
 ## See also
 
 - [Listener](Listener) — the alternative, push-based consumer (cannot run at the same time on one account)
-- [Local Cache & Sync](Local-Cache-&-Sync) — the persistent store, separate from the MCP buffer
+- [Local Cache & Sync](Local-Cache-&-Sync) — the persistent store the server writes to, separate from its polling buffer
 - [Official Account](Official-Account) — CLI-only, no MCP tools
