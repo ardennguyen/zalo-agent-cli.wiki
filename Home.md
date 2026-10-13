@@ -56,6 +56,16 @@ Tổng cộng **190 lệnh**, cộng thêm **12 MCP tool**.
 
 > `-t 0` = Cá nhân (mặc định), `-t 1` = Nhóm — dùng cho tất cả lệnh liên quan đến thread.
 
+## Giấy phép
+
+zalo-agent-cli được cấp phép theo [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) từ phiên bản 2.0.1. Chủ sở hữu bản quyền được nêu trong [LICENSE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/LICENSE) và [NOTICE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/NOTICE). Điều khoản đầy đủ và cảnh báo rủi ro nằm trong [DISCLAIMER.md](https://github.com/ardennguyen/zalo-agent-cli/blob/main/DISCLAIMER.md).
+
+- **Miễn phí cho mục đích phi thương mại**: cá nhân, học thuật, nghiên cứu. **Không cấp phép cho mục đích thương mại** — ví dụ dùng trong sản phẩm thương mại, để cung cấp dịch vụ có thu phí, hoặc trong hoạt động kinh doanh của một công ty. Muốn xin giấy phép thương mại, hãy [mở một issue](https://github.com/ardennguyen/zalo-agent-cli/issues).
+- **Ghi công**: khi chia sẻ dự án này hoặc một phần của nó (nguyên bản hay đã sửa đổi, kể cả bên trong dự án khác), hãy ghi công theo mẫu trong [NOTICE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/NOTICE), nêu rõ bạn có sửa đổi hay không, và dẫn link giấy phép.
+- **Chia sẻ tương tự (ShareAlike)**: bản sửa đổi được chia sẻ phải dùng CC BY-NC-SA 4.0 (hoặc phiên bản mới hơn, hoặc giấy phép tương thích do Creative Commons liệt kê).
+- Các phần dẫn xuất từ phần mềm MIT — [zalo-agent-cli của PhucMPham](https://github.com/PhucMPham/zalo-agent-cli) và bản vá của [zca-js](https://github.com/RFS-ADRENO/zca-js) được đóng gói kèm — vẫn thuộc giấy phép MIT; xem [NOTICE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/NOTICE).
+- Các phiên bản phát hành trước thay đổi này (2.0.0 trở về trước) được phát hành theo giấy phép MIT và giữ nguyên các điều khoản đó.
+
 ---
 
 ## English
@@ -113,3 +123,13 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | `-h, --help` | Show help |
 
 > `-t 0` = User (default), `-t 1` = Group — used across all thread-related commands.
+
+### License
+
+zalo-agent-cli is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) from version 2.0.1. The copyright holder is named in [LICENSE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/LICENSE) and [NOTICE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/NOTICE). See [DISCLAIMER.md](https://github.com/ardennguyen/zalo-agent-cli/blob/main/DISCLAIMER.md) for full terms and risk warnings.
+
+- **Free for non-commercial use** (personal, academic, research). **Commercial use is not licensed** — for example in a commercial product, to provide paid services, or in a company's business operations. To request a commercial license, [open an issue](https://github.com/ardennguyen/zalo-agent-cli/issues).
+- **Credit required:** if you share this project or any part of it, as-is or modified (including inside another project), credit it as shown in [NOTICE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/NOTICE), say whether you made changes, and link to the license.
+- **ShareAlike:** shared modifications must be released under CC BY-NC-SA 4.0 (or a later version, or a compatible license listed by Creative Commons).
+- Portions derived from MIT-licensed software — [zalo-agent-cli by PhucMPham](https://github.com/PhucMPham/zalo-agent-cli) and the patched [zca-js](https://github.com/RFS-ADRENO/zca-js) shipped inside the package — remain under the MIT License; see [NOTICE](https://github.com/ardennguyen/zalo-agent-cli/blob/main/NOTICE).
+- Versions published before this change (2.0.0 and earlier) were released under the MIT License and keep those terms.
