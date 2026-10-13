@@ -1,5 +1,6 @@
 **Bắt đầu**
 - [[Trang chủ|Home]]
+- [[Giới thiệu (Tiếng Việt)|Tiếng-Việt]]
 - [[Đăng nhập & Đăng xuất|Đăng-Nhập-&-Đăng-Xuất]]
 - [[Cài đặt VPS|Cài-Đặt-VPS]]
 - [[Bảo mật|Bảo-Mật]]
