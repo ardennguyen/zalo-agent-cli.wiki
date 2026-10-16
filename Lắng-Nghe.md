@@ -18,7 +18,7 @@ zalo-agent --json listen --save ./zalo-logs -w https://webhook.url
 # Tự động chấp nhận lời mời kết bạn
 zalo-agent listen --auto-accept
 
-# In thêm những lượt đã đọc mà các thiết bị khác báo về
+# Chỉ in ra một số loại sự kiện cụ thể
 zalo-agent listen -e message,read
 
 # Ghim listener vào một tài khoản đã đăng ký (chạy nhiều tài khoản đồng thời)
@@ -30,7 +30,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | Flag | Mặc định | Mô tả |
 |----|----------|-------|
 | `--account <id>` | tài khoản đang dùng | Ghim đúng một account ID số đã đăng ký (hoặc đặt biến môi trường `ZALO_ACCOUNT`) |
-| `-e, --events <types>` | `message,friend` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read` |
+| `-e, --events <types>` | `message,friend,group,reaction,read` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Lọc: `user` (cá nhân), `group` (nhóm), `all` |
 | `-w, --webhook <url>` | — | POST mỗi sự kiện dạng JSON tới URL này |
 | `--save <dir>` | — | Lưu JSONL cục bộ (mỗi thread một file) |
@@ -39,7 +39,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | `--no-delivered-receipts` | `false` | Không báo "đã nhận" cho tin nhắn đến |
 | `--no-self-heal` | `false` | Không tự lấy lại những tin bị lỡ khi mất kết nối |
 
-> Mặc định của `-e` là `message,friend` — **sự kiện `group`, `reaction` và `read` chỉ được phát khi bạn yêu cầu rõ ràng.** `--events`, `--filter` và `--no-self` chỉ quyết định cái gì được in ra và chuyển tiếp, không bao giờ quyết định cái gì được lưu.
+> Mặc định của `-e` là `message,friend,group,reaction,read` (cả 5 loại sự kiện). Truyền `-e` với một tập con (ví dụ `-e message,friend`) để thu hẹp output — `--events`, `--filter` và `--no-self` chỉ quyết định cái gì được in ra và chuyển tiếp, không bao giờ quyết định cái gì được lưu.
 
 ## Ngoài việc in ra màn hình
 

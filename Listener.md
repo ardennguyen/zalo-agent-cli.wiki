@@ -18,7 +18,7 @@ zalo-agent --json listen --save ./zalo-logs -w https://webhook.url
 # Auto-accept friend requests
 zalo-agent listen --auto-accept
 
-# Also print what your other devices report as read
+# Narrow output to specific event types only
 zalo-agent listen -e message,read
 
 # Pin listener to a specific registered account (run multiple accounts concurrently)
@@ -30,7 +30,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--account <id>` | active account | Pin an exact registered numeric account ID (or set `ZALO_ACCOUNT`) |
-| `-e, --events <types>` | `message,friend` | Event types: `message`, `friend`, `group`, `reaction`, `read` |
+| `-e, --events <types>` | `message,friend,group,reaction,read` | Event types: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Message filter: `user` (DM only), `group`, `all` |
 | `-w, --webhook <url>` | — | POST each event as JSON to this URL |
 | `--save <dir>` | — | Save JSONL locally (one file per thread) |
@@ -39,7 +39,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | `--no-delivered-receipts` | `false` | Do not acknowledge received messages as delivered |
 | `--no-self-heal` | `false` | Do not catch up on what a dropped connection missed |
 
-> The default for `-e` is `message,friend` — **`group`, `reaction` and `read` events are not emitted unless you ask for them explicitly.** `--events`, `--filter` and `--no-self` choose what is printed and forwarded, never what is stored.
+> The default for `-e` is `message,friend,group,reaction,read` (all five event types). Pass `-e` with a subset (e.g., `-e message,friend`) to narrow what is printed and forwarded — `--events`, `--filter` and `--no-self` choose what is printed and forwarded, never what is stored.
 
 ## What it does besides printing
 
