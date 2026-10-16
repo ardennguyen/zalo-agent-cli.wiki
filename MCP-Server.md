@@ -219,6 +219,11 @@ zalo-agent mcp start --http 3847 -w https://your-orchestrator/webhook/zalo
 
 # Custom config
 zalo-agent mcp start --config /path/to/mcp-config.json
+
+# Run HTTP MCP server detached in the background, check status, or stop it
+zalo-agent mcp start --http 3847 -d
+zalo-agent mcp start --status
+zalo-agent mcp start --stop
 ```
 
 | Flag | Default | Description |
@@ -231,6 +236,9 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 | `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | Custom config file |
 | `--no-delivered-receipts` | *(receipts on)* | Do not acknowledge received messages as delivered, as for [`listen`](Listener) |
 | `--no-self-heal` | *(self-heal on)* | Do not catch up on what a dropped connection missed, as for [`listen`](Listener) |
+| `-d, --daemon` | `false` | Run detached in the background (requires `--http <port>`; logs to `accounts/<ownId>/daemon.log`) |
+| `--stop` | `false` | Gracefully stop the running background daemon for this account |
+| `--status` | `false` | Show background daemon status (PID, channel port, log path) |
 
 ## Health Check & Real-Time Long-Poll (HTTP mode)
 

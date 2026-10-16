@@ -219,6 +219,11 @@ zalo-agent mcp start --http 3847 -w https://your-orchestrator/webhook/zalo
 
 # Config riêng
 zalo-agent mcp start --config /path/to/mcp-config.json
+
+# Chạy HTTP MCP server ngầm trong nền, kiểm tra trạng thái, hoặc dừng
+zalo-agent mcp start --http 3847 -d
+zalo-agent mcp start --status
+zalo-agent mcp start --stop
 ```
 
 | Flag | Mặc định | Mô tả |
@@ -231,6 +236,9 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 | `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | File cấu hình riêng |
 | `--no-delivered-receipts` | *(bật báo "đã nhận")* | Không báo "đã nhận" cho tin nhắn đến, giống [`listen`](Lắng-Nghe) |
 | `--no-self-heal` | *(bật tự lấp)* | Không tự lấy lại những tin bị lỡ khi mất kết nối, giống [`listen`](Lắng-Nghe) |
+| `-d, --daemon` | `false` | Chạy ngầm trong nền (cần `--http <port>`; ghi log vào `accounts/<ownId>/daemon.log`) |
+| `--stop` | `false` | Dừng daemon chạy ngầm của tài khoản này một cách an toàn |
+| `--status` | `false` | Xem trạng thái daemon chạy ngầm (PID, cổng channel, đường dẫn log) |
 
 ## Health Check & Long-Poll Real-Time (chế độ HTTP)
 

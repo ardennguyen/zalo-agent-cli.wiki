@@ -6,6 +6,13 @@ Lắng nghe tin nhắn real-time với webhook và lưu trữ cục bộ.
 # Lắng nghe cơ bản
 zalo-agent listen
 
+# Chạy ngầm không chiếm cửa sổ terminal (log tại ~/.zalo-agent-cli/accounts/<ownId>/daemon.log)
+zalo-agent listen -d
+
+# Kiểm tra trạng thái hoặc dừng daemon chạy ngầm
+zalo-agent listen --status
+zalo-agent listen --stop
+
 # Chỉ tin nhắn cá nhân + webhook
 zalo-agent listen -f user -w https://your-n8n.com/webhook/zalo
 
@@ -38,6 +45,9 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | `--auto-accept` | `false` | Tự động chấp nhận lời mời kết bạn |
 | `--no-delivered-receipts` | `false` | Không báo "đã nhận" cho tin nhắn đến |
 | `--no-self-heal` | `false` | Không tự lấy lại những tin bị lỡ khi mất kết nối |
+| `-d, --daemon` | `false` | Chạy ngầm trong nền (ghi log vào `accounts/<ownId>/daemon.log`) |
+| `--stop` | `false` | Dừng daemon chạy ngầm của tài khoản này một cách an toàn |
+| `--status` | `false` | Xem trạng thái daemon chạy ngầm (PID, cổng channel, đường dẫn log) |
 
 > Mặc định của `-e` là `message,friend,group,reaction,read` (cả 5 loại sự kiện). Truyền `-e` với một tập con (ví dụ `-e message,friend`) để thu hẹp output — `--events`, `--filter` và `--no-self` chỉ quyết định cái gì được in ra và chuyển tiếp, không bao giờ quyết định cái gì được lưu.
 

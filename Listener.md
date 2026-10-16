@@ -6,6 +6,13 @@ Real-time message listener with webhook and local storage.
 # Basic listen
 zalo-agent listen
 
+# Start detached in background (logs to ~/.zalo-agent-cli/accounts/<ownId>/daemon.log)
+zalo-agent listen -d
+
+# Check background daemon status or stop it gracefully
+zalo-agent listen --status
+zalo-agent listen --stop
+
 # DM only + webhook
 zalo-agent listen -f user -w https://your-n8n.com/webhook/zalo
 
@@ -38,6 +45,9 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | `--auto-accept` | `false` | Auto-accept friend requests |
 | `--no-delivered-receipts` | `false` | Do not acknowledge received messages as delivered |
 | `--no-self-heal` | `false` | Do not catch up on what a dropped connection missed |
+| `-d, --daemon` | `false` | Run detached in the background (logs to `accounts/<ownId>/daemon.log`) |
+| `--stop` | `false` | Gracefully stop the running background daemon for this account |
+| `--status` | `false` | Show background daemon status (PID, channel port, log path) |
 
 > The default for `-e` is `message,friend,group,reaction,read` (all five event types). Pass `-e` with a subset (e.g., `-e message,friend`) to narrow what is printed and forwarded — `--events`, `--filter` and `--no-self` choose what is printed and forwarded, never what is stored.
 
