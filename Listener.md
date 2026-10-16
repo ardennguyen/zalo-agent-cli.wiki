@@ -20,12 +20,16 @@ zalo-agent listen --auto-accept
 
 # Also print what your other devices report as read
 zalo-agent listen -e message,read
+
+# Pin listener to a specific registered account (run multiple accounts concurrently)
+zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 ```
 
 ## Flags
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `--account <id>` | active account | Pin an exact registered numeric account ID (or set `ZALO_ACCOUNT`) |
 | `-e, --events <types>` | `message,friend` | Event types: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Message filter: `user` (DM only), `group`, `all` |
 | `-w, --webhook <url>` | — | POST each event as JSON to this URL |

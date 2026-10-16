@@ -29,9 +29,13 @@
 │   │   ├── zalo.db            # Cache tin nhắn / DB đồng bộ
 │   │   ├── media/<threadId>/  # Toàn bộ media đã tải — bị purge xóa
 │   │   ├── sync/              # RSA sync keys + dữ liệu sync cũ
-│   │   └── daemon.lock        # Giữ trong khi daemon `listen`/`mcp` đang chạy
+│   │   ├── daemon.lock        # Giữ trong khi daemon `listen`/`mcp` đang chạy
+│   │   └── daemon-channel.json # Cổng IPC loopback + bearer token (0600) khi daemon đang chạy
 │   └── <ownId2>/
 └── qr.png                     # QR code được tạo gần nhất
 ```
 
-Credentials của Official Account nằm hoàn toàn ngoài cây thư mục này, tại `~/.zalo-agent/oa-credentials.json` — chú ý không có `-cli`. Không lệnh purge nào của tài khoản cá nhân đụng tới chúng.
+Từng nhánh thư mục có thể tách sang vị trí riêng qua `--config-dir`, `--credentials-dir`, `--data-dir`, `--media-dir`, và `--oa-dir` (hoặc các biến môi trường `ZALO_*_DIR` tương ứng) — ví dụ đặt `credentials/` trên phân vùng mã hóa còn `media/` trên ổ dung lượng lớn.
+
+Credentials của Official Account nằm hoàn toàn ngoài cây thư mục này, tại `~/.zalo-agent/oa-credentials.json` (trừ khi ghi đè bằng `--oa-dir` / `ZALO_OA_DIR`) — chú ý không có `-cli`. Không lệnh purge nào của tài khoản cá nhân đụng tới chúng.
+

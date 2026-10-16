@@ -15,5 +15,11 @@ zalo-agent account list
 #   ★  356721...  Shop A   http://user:***@proxy:8080
 #      789012...  Shop B   socks5://user:***@proxy2:1080
 
-zalo-agent account switch 789012...
+# Chuyển tài khoản mặc định trong accounts.json
+zalo-agent account switch <ACCOUNT_ID>
+
+# Hoặc ghim một tài khoản cụ thể cho từng lệnh / daemon mà không đổi accounts.json
+zalo-agent --account <ACCOUNT_ID> msg send <THREAD_ID> "Xin chào!"
+ZALO_ACCOUNT=<ACCOUNT_ID> zalo-agent listen
 ```
+

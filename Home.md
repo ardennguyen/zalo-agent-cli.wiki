@@ -50,6 +50,13 @@ Tổng cộng **190 lệnh**, cộng thêm **21 MCP tool**.
 
 | Flag | Mô tả |
 |----|-------|
+| `--account <id>` | Ghim đúng một account ID số đã đăng ký cho tiến trình này mà không ghi đè `accounts.json` (hoặc đặt biến môi trường `ZALO_ACCOUNT`) |
+| `--env-file <path>` | Nạp biến môi trường từ file `.env` chỉ định (mặc định `<CONFIG_DIR>/.env`, hoặc biến `ZALO_ENV_FILE`) |
+| `--config-dir <path>` | Ghi đè thư mục cấu hình gốc (hoặc `ZALO_CONFIG_DIR`) |
+| `--credentials-dir <path>` | Ghi đè thư mục chứa credentials cá nhân (hoặc `ZALO_CREDENTIALS_DIR`) |
+| `--data-dir <path>` | Ghi đè thư mục dữ liệu từng tài khoản (`zalo.db`, `sync/`, `daemon.lock`) (hoặc `ZALO_DATA_DIR`) |
+| `--media-dir <path>` | Ghi đè thư mục lưu media tải về (hoặc `ZALO_MEDIA_DIR`) |
+| `--oa-dir <path>` | Ghi đè thư mục chứa credentials Official Account (hoặc `ZALO_OA_DIR`) |
 | `--json` | Xuất kết quả dạng JSON (máy đọc được) |
 | `-V, --version` | Hiển thị phiên bản |
 | `-h, --help` | Hiển thị trợ giúp |
@@ -118,6 +125,13 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 | Flag | Description |
 |------|-------------|
+| `--account <id>` | Pin an exact registered numeric account ID for this process without mutating `accounts.json` (or set `ZALO_ACCOUNT`) |
+| `--env-file <path>` | Load environment variables from a custom `.env` file (default `<CONFIG_DIR>/.env`, or `ZALO_ENV_FILE`) |
+| `--config-dir <path>` | Override base config directory (or `ZALO_CONFIG_DIR`) |
+| `--credentials-dir <path>` | Override personal credentials directory (or `ZALO_CREDENTIALS_DIR`) |
+| `--data-dir <path>` | Override per-account data directory (`zalo.db`, `sync/`, `daemon.lock`) (or `ZALO_DATA_DIR`) |
+| `--media-dir <path>` | Override downloaded media directory (or `ZALO_MEDIA_DIR`) |
+| `--oa-dir <path>` | Override Official Account credentials directory (or `ZALO_OA_DIR`) |
 | `--json` | Output results as JSON (machine-readable) |
 | `-V, --version` | Show version |
 | `-h, --help` | Show help |

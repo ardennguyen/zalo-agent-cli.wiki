@@ -20,12 +20,16 @@ zalo-agent listen --auto-accept
 
 # In thêm những lượt đã đọc mà các thiết bị khác báo về
 zalo-agent listen -e message,read
+
+# Ghim listener vào một tài khoản đã đăng ký (chạy nhiều tài khoản đồng thời)
+zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 ```
 
 ## Flag
 
 | Flag | Mặc định | Mô tả |
 |----|----------|-------|
+| `--account <id>` | tài khoản đang dùng | Ghim đúng một account ID số đã đăng ký (hoặc đặt biến môi trường `ZALO_ACCOUNT`) |
 | `-e, --events <types>` | `message,friend` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Lọc: `user` (cá nhân), `group` (nhóm), `all` |
 | `-w, --webhook <url>` | — | POST mỗi sự kiện dạng JSON tới URL này |

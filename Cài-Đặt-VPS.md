@@ -35,6 +35,8 @@ zalo-agent login --credentials ~/creds.json
 ```bash
 npm install -g pm2
 pm2 start "zalo-agent listen --webhook https://your-n8n/webhook/zalo --no-self" --name zalo-listener
+# Khi chạy nhiều tài khoản trên một VPS, ghim từng tiến trình bằng --account <ACCOUNT_ID>:
+# pm2 start "zalo-agent listen --account <ACCOUNT_ID> --webhook https://your-n8n/webhook/zalo --no-self" --name zalo-listener-a
 pm2 startup && pm2 save
 ```
 
@@ -44,7 +46,7 @@ pm2 startup && pm2 save
 zalo-agent mcp start --http 3847 --auth "$(openssl rand -hex 32)" --host 0.0.0.0
 ```
 
-> `listen` và `mcp start` **không chạy đồng thời được trên cùng một tài khoản** — Zalo chỉ cho một WebSocket mỗi tài khoản. Dùng hai tài khoản, hoặc chọn một.
+> `listen` và `mcp start` **không chạy đồng thời được trên cùng một tài khoản** — Zalo chỉ cho một WebSocket mỗi tài khoản. Tuy nhiên, nhiều tài khoản khác nhau **có thể** chạy đồng thời trên cùng một máy bằng cách truyền `--account <ACCOUNT_ID>` (và cổng `--http` riêng cho mỗi MCP server).
 > Không bao giờ bind `--host 0.0.0.0` mà thiếu `--auth`. Xem [MCP Server (VN)](MCP-Server-(VN)) và [Bảo mật](Bảo-Mật).
 
 ### OA webhook listener

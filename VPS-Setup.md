@@ -35,6 +35,8 @@ Set `chmod 600 creds.json`, never commit it, and delete it from the server once 
 ```bash
 npm install -g pm2
 pm2 start "zalo-agent listen --webhook https://your-n8n/webhook/zalo --no-self" --name zalo-listener
+# For multiple accounts on one VPS, pin each process with --account <ACCOUNT_ID>:
+# pm2 start "zalo-agent listen --account <ACCOUNT_ID> --webhook https://your-n8n/webhook/zalo --no-self" --name zalo-listener-a
 pm2 startup && pm2 save
 ```
 
@@ -44,7 +46,7 @@ pm2 startup && pm2 save
 zalo-agent mcp start --http 3847 --auth "$(openssl rand -hex 32)" --host 0.0.0.0
 ```
 
-> `listen` and `mcp start` **cannot run at the same time on one account** — Zalo allows only one WebSocket per account. Use two accounts, or pick one.
+> `listen` and `mcp start` **cannot run at the same time on one account** — Zalo allows only one WebSocket per account. However, multiple accounts **can** run concurrently on the same machine by passing `--account <ACCOUNT_ID>` (and distinct `--http` ports for MCP).
 > Never bind `--host 0.0.0.0` without `--auth`. See [MCP Server](MCP-Server) and [Security](Security).
 
 ### OA webhook listener

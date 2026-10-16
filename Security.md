@@ -29,9 +29,13 @@
 │   │   ├── zalo.db            # Message cache / sync DB
 │   │   ├── media/<threadId>/  # All downloaded media — wiped by purge
 │   │   ├── sync/              # RSA sync keys + legacy sync dumps
-│   │   └── daemon.lock        # Held while a `listen`/`mcp` daemon is running
+│   │   ├── daemon.lock        # Held while a `listen`/`mcp` daemon is running
+│   │   └── daemon-channel.json # Loopback IPC endpoint + bearer token (0600) while daemon is up
 │   └── <ownId2>/
 └── qr.png                     # Last generated QR
 ```
 
-Official Account credentials live entirely outside this tree, at `~/.zalo-agent/oa-credentials.json` — note the missing `-cli`. Nothing in the personal-account purge path touches them.
+Each subtree can be relocated independently via `--config-dir`, `--credentials-dir`, `--data-dir`, `--media-dir`, and `--oa-dir` (or the matching `ZALO_*_DIR` environment variables) — for example, keeping `credentials/` on an encrypted volume while placing `media/` on bulk storage.
+
+Official Account credentials live entirely outside this tree, at `~/.zalo-agent/oa-credentials.json` (unless overridden by `--oa-dir` / `ZALO_OA_DIR`) — note the missing `-cli`. Nothing in the personal-account purge path touches them.
+
