@@ -16,7 +16,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 ## Danh Sách Lệnh
 
-Tổng cộng **190 lệnh**, cộng thêm **12 MCP tool**.
+Tổng cộng **190 lệnh**, cộng thêm **21 MCP tool**.
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
@@ -35,7 +35,7 @@ Tổng cộng **190 lệnh**, cộng thêm **12 MCP tool**.
 | [zBusiness](zBusiness) | 9 | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ, tự lấp khoảng trống khi mất kết nối |
 | [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | 5 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` |
-| [MCP Server](MCP-Server-(VN)) | 1 | MCP server (stdio/HTTP) — 12 tool cho AI agent |
+| [MCP Server](MCP-Server-(VN)) | 1 | MCP server (stdio/HTTP) — 21 tool cho AI agent |
 | [**`oa`** Official Account](Official-Account-(VN)) | 32 | OAuth login, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook |
 
 ## Hướng Dẫn
@@ -84,7 +84,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Command Reference
 
-**190 commands**, plus **12 MCP tools**.
+**190 commands**, plus **21 MCP tools**.
 
 | Group | Commands | Description |
 |-------|----------|-------------|
@@ -103,7 +103,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Catalog](Catalog) | 9 | Zalo Shop catalogs & products |
 | [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache, heals its own gaps |
 | [Local Cache & Sync](Local-Cache-&-Sync) | 5 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` |
-| [MCP Server](MCP-Server) | 1 | MCP server (stdio/HTTP) — 12 tools for AI agents |
+| [MCP Server](MCP-Server) | 1 | MCP server (stdio/HTTP) — 21 tools for AI agents |
 | [**`oa`** Official Account](Official-Account) | 32 | OAuth login, messaging, followers, tags, articles, store, webhook |
 
 ### Guides

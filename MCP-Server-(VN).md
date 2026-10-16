@@ -1,11 +1,8 @@
 # MCP Server (Tích hợp AI Agent)
 
-Kết nối Claude Code (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 12 tools cho AI agent đọc, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử và media) theo thời gian thực — cùng với thả cảm xúc, thu hồi tin của chính mình, xem thành viên nhóm và các hội thoại gần đây, và kiểm tra cache cục bộ đầy đủ tới đâu.
+Kết nối Claude Code (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 21 tools cho AI agent đọc, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, và kiểm tra hoặc khôi phục cache cục bộ.
 
-> Yêu cầu Node.js 22+. Wrapper [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) spawn đúng lệnh này nên có cùng danh sách tool — nhưng chỉ của phiên bản CLI mà nó ghim (xem bên dưới). Năm tool mới thêm ở 2.0.0 chỉ dùng được qua wrapper khi pin đó được nâng lên 2.0.0.
-
-> [!IMPORTANT]
-> **Wrapper chỉ forward `--http` và `--auth`.** `--host` và `--config` bị bỏ qua âm thầm, nên `node mcp-server.js --http 3847 --host 0.0.0.0` vẫn bind `127.0.0.1` và máy khác không kết nối được. Với hai flag đó, hãy gọi thẳng `zalo-agent mcp start`. `--no-delivered-receipts` và `--no-self-heal` cũng không được forward, nên qua wrapper cả hai luôn bật. Wrapper cũng chỉ chạy đúng phiên bản CLI mà `package.json` của nó ghim — tool mới thêm ở CLI phiên bản sau sẽ chưa dùng được qua wrapper cho tới khi pin đó được nâng.
+> Yêu cầu Node.js 22+. Wrapper [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) (v2.0+) là pass-through launcher đầy đủ: khi gọi không kèm subcommand, nó chạy `zalo-agent mcp start` và chuyển tiếp toàn bộ flag (`--account`, `--http`, `--auth`, `--host`, `--config`, `--no-delivered-receipts`, `--no-self-heal`, cùng các flag thư mục lưu trữ toàn cục); khi gọi kèm subcommand CLI (`zalo-mcp login`, `zalo-mcp --account <ID> msg list --json`, v.v.), nó chuyển thẳng đối số sang `zalo-agent`. Lưu ý thư mục `zalo-mcp` đã triển khai phục vụ phiên bản `@ardennguyen/zalo-agent-cli` đang cài trong `node_modules/` của nó — chạy `zalo-mcp.ps1 update` / `./zalo-mcp.sh update` để kéo các tool mới phát hành.
 
 ---
 
@@ -35,6 +32,7 @@ zalo-agent mcp start
   }
 }
 ```
+*(Truyền `["mcp", "start", "--account", "<ACCOUNT_ID>"]` để ghim một tài khoản đã đăng ký và chạy nhiều tài khoản live cùng lúc.)*
 
 ### 💬 "Tôi muốn Claude trả lời tin nhắn giúp"
 
@@ -92,7 +90,7 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | Tool | Mô tả | Tham số chính |
 |------|--------|---------------|
 | `zalo_get_messages` | Lấy tin nhắn trong buffer mà consumer này chưa đánh dấu đã đọc (polling theo cursor). Mỗi tin có `readOnZalo` (xem bên dưới) | `threadId?`, `since`, `limit`, `consumer?` |
-| `zalo_send_message` | Gửi tin nhắn text đến thread. `@[uid]` trong nội dung là mention (chỉ trong nhóm); `quoteMsgId` trả lời trích dẫn một tin văn bản đã có trong cache; `urgency` đánh dấu tin Quan trọng hoặc Khẩn cấp; `threadId: "me"` là My Documents. Trả về `cliMsgId` | `threadId`, `text`, `threadType?` (0=DM, 1=Nhóm; bỏ trống = loại đã lưu trong cache), `quoteMsgId?`, `urgency?` |
+| `zalo_send_message` | Gửi tin nhắn text, thẻ xem trước link (`link`), hoặc danh thiếp (`cardUserId`) đến thread. `@[uid]` trong nội dung là mention (chỉ trong nhóm); `quoteMsgId` trả lời trích dẫn một tin văn bản đã có trong cache; `urgency` đánh dấu tin Quan trọng hoặc Khẩn cấp; `threadId: "me"` là My Documents. Trả về `cliMsgId` | `threadId`, `text?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Nhóm; bỏ trống = loại đã lưu trong cache), `quoteMsgId?`, `urgency?` |
 | `zalo_list_threads` | Liệt kê threads đang có trong buffer, kèm số tin chưa đọc của consumer này và `readState` của từng thread | `type` (dm/group/all), `consumer?` |
 | `zalo_search_threads` | Tìm thread theo tên, fuzzy match không phân biệt dấu tiếng Việt | `query`, `type` (dm/group/all), `limit` |
 | `zalo_mark_read` | Đánh dấu đã đọc các tin trong buffer tới cursor **cho consumer này**. Không xóa tin nào | `cursor`, `consumer?` |
@@ -102,7 +100,16 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | `zalo_undo` | Thu hồi một tin của chính bạn ở cả hai phía, giống `msg undo` — cùng quy tắc `cliMsgId` | `msgId`, `threadId`, `threadType?`, `cliMsgId?` |
 | `zalo_get_group_members` | Danh sách thành viên nhóm, giống `group members`, kèm tên hiển thị của từng người (lấy từ cache, không có thì hỏi Zalo). Không ghi gì vào `zalo.db` | `groupId` |
 | `zalo_list_conversations` | Các hội thoại gần đây từ cache cục bộ, mới nhất trước, giống `conv recent`, mỗi hội thoại kèm `readState`. Không giới hạn ở những gì đến sau khi server khởi động | `type` (dm/group/all), `limit` (cho mỗi loại) |
-| `zalo_coverage` | Báo cáo chỉ đọc về các khoảng trống còn chờ trong cache, kèm lệnh `zalo-agent sync --from <ngày>` để khôi phục. Lệnh đó cần bấm xác nhận trên điện thoại, nên phải do người thật chạy | — |
+| `zalo_coverage` | Báo cáo chỉ đọc về các khoảng trống còn chờ trong cache, kèm lệnh `zalo-agent sync --from <ngày>` để khôi phục | — |
+| `zalo_sync` | Chỉ gọi khi chủ tài khoản yêu cầu rõ: bắt đầu khôi phục tin nhắn (xác nhận trên điện thoại) hoặc đồng bộ cảm xúc; trả về ngay job ID | `requestId`, `stage?`, `days?`, `from?`, `waitMs?`, `applyRemovals?` |
+| `zalo_sync_status` | Đọc tiến độ và kết quả của job sync mà không tạo thêm lời nhắc trên điện thoại | `jobId?` |
+| `zalo_search_messages` | Tìm kiếm nội dung tin nhắn trên toàn bộ cache SQLite cục bộ (`zalo.db`), không gọi mạng | `query`, `threadId?`, `senderId?`, `since?`, `until?`, `limit?` |
+| `zalo_lookup_user` | Tra cứu người dùng Zalo theo số điện thoại, username, userId, hoặc xem hồ sơ tài khoản đang đăng nhập (`self: true`) | Một trong `self: true`, `phone`, `username`, `userId` |
+| `zalo_forward_message` | Chuyển tiếp một tin nhắn đã có trong cache (`msgId`) sang DM hoặc nhóm khác (tương đương `msg forward`) | `msgId`, `threadId`, `threadType?` |
+| `zalo_delete_message` | Xóa tin nhắn ở phía mình (`everyone: false`) hoặc xóa cho mọi người trong nhóm (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `uidFrom?`, `everyone?` |
+| `zalo_reminder` | Tạo, liệt kê, xem chi tiết, xem phản hồi, sửa hoặc xóa nhắc hẹn trong DM hoặc nhóm | `action`, `threadId?`, `reminderId?`, `title?`, `time?`, `repeat?` |
+| `zalo_note` | Tạo/sửa ghi chú nhóm, liệt kê bảng tin nhóm, hoặc ghim/bỏ ghim tin nhắn văn bản trong cache | `action`, `groupId?`, `threadId?`, `noteId?`, `title?`, `pin?`, `msgId?` |
+| `zalo_poll` | Tạo, xem chi tiết, bình chọn, rút phiếu, thêm lựa chọn, khóa hoặc chia sẻ bình chọn nhóm | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
 
 ### Cơ chế Cursor
 
@@ -130,17 +137,15 @@ Cache được phân trang bằng `before` (`cursor` của lần gọi trước,
 
 ### MCP **không** expose những gì
 
-12 tool trên phủ việc đọc, trả lời bằng văn bản, thả cảm xúc và thu hồi tin trên **tài khoản cá nhân**. Mọi tính năng khác của CLI đều chưa có MCP tool — agent gọi CLI với `--json` để dùng:
+21 tool trên phủ việc đọc, tìm kiếm, tra cứu người dùng, gửi văn bản/link/danh thiếp, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin, quản lý nhắc hẹn, ghi chú/ghim tin và bình chọn trên **tài khoản cá nhân**. Mọi tính năng khác của CLI đều chưa có MCP tool — agent gọi CLI với `--json` để dùng:
 
 | Tính năng | Cách gọi |
 |-----------|----------|
-| Gửi ảnh / file / thoại / video / link / nhãn dán | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|send-link\|sticker …` |
-| Xóa, chuyển tiếp, ghim | `zalo-agent --json msg delete\|forward\|pin\|unpin …` |
+| Gửi ảnh / file / thoại / video / nhãn dán | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|sticker …` |
 | Thẻ chuyển khoản / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
-| [Bạn bè](Bạn-Bè), [Nhóm](Nhóm) (ngoài danh sách thành viên), [Hội thoại](Hội-Thoại) (ngoài hội thoại gần đây), [Hồ sơ](Hồ-Sơ) | `zalo-agent --json friend\|group\|conv\|profile …` |
-| [Khảo sát](Khảo-Sát), [Nhắc nhở](Nhắc-Nhở), [Trả lời tự động](Trả-Lời-Tự-Động), [Tin nhắn nhanh](Tin-Nhắn-Nhanh), [Nhãn](Nhãn), [zBusiness](zBusiness) | `zalo-agent --json poll\|reminder\|… ` |
+| [Bạn bè](Bạn-Bè) (kết bạn/chặn/biệt danh), [Nhóm](Nhóm) (quản trị ngoài danh sách thành viên/ghi chú/bình chọn), [Hội thoại](Hội-Thoại) (cài đặt ngoài hội thoại gần đây), [Hồ sơ](Hồ-Sơ) | `zalo-agent --json friend\|group\|conv\|profile …` |
+| [Trả lời tự động](Trả-Lời-Tự-Động), [Tin nhắn nhanh](Tin-Nhắn-Nhanh), [Nhãn](Nhãn), [zBusiness](zBusiness) | `zalo-agent --json auto-reply\|quick-msg\|label\|catalog …` |
 | [Tài khoản](Tài-Khoản) — chuyển, xuất, thiết bị, xóa | `zalo-agent --json account …` |
-| [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) — khôi phục từ điện thoại | `zalo-agent sync` (cần bấm xác nhận trên điện thoại; server vẫn tiếp tục chạy) |
 | [Official Account](Official-Account-(VN)) — cả 32 lệnh | `zalo-agent --json oa …` |
 
 ---
@@ -160,7 +165,7 @@ Zalo Cloud ──WebSocket──→ zalo-agent mcp ──stdio/HTTP──→ Cla
 
 **Ring Buffer:** Lưu tin nhắn theo từng thread. Tự xóa theo thời gian (mặc định 2h) và kích thước (mặc định 500). Đọc theo cursor để polling tăng dần, mỗi consumer một read cursor riêng.
 
-**Cache cục bộ:** Mọi thứ server nhận được cũng được ghi vào `zalo.db` của tài khoản, đúng như [`listen`](Lắng-Nghe) ghi — đó là nơi `zalo_get_history`, `zalo_view_media`, `zalo_list_conversations` và `zalo_coverage` đọc dữ liệu. Giống `listen`, server tự lấy bù tin bị lỡ từ hàng đợi offline của Zalo khi mất kết nối, gửi xác nhận "đã nhận", và lưu trạng thái đã đọc mà các thiết bị khác báo về.
+**Cache cục bộ:** Mọi thứ server nhận được cũng được ghi vào `zalo.db` của tài khoản, đúng như [`listen`](Lắng-Nghe) ghi — đó là nơi `zalo_get_history`, `zalo_search_messages`, `zalo_view_media`, `zalo_list_conversations` và `zalo_coverage` đọc dữ liệu. Giống `listen`, server tự lấy bù tin bị lỡ từ hàng đợi offline của Zalo khi mất kết nối, gửi xác nhận "đã nhận", và lưu trạng thái đã đọc mà các thiết bị khác báo về.
 
 **Thread Filter:** Dùng glob pattern (`dm:*`, `group:support_123`) để chọn thread theo dõi. Bộ lọc nhiễu tự bỏ sticker, tin nhắn hệ thống, và emoji ngắn.
 
@@ -200,6 +205,9 @@ File này tuỳ chọn, và được merge nông theo từng key cấp 1 lên tr
 # Local (stdio — cho Claude Code)
 zalo-agent mcp start
 
+# Ghim một tài khoản đã đăng ký (chạy nhiều tài khoản live cùng lúc)
+zalo-agent mcp start --account <ACCOUNT_ID>
+
 # HTTP (cho VPS / remote agent)
 zalo-agent mcp start --http 3847
 
@@ -212,6 +220,7 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 
 | Flag | Mặc định | Mô tả |
 |------|----------|-------|
+| `--account <id>` | *(tài khoản active lúc khởi động)* | Ghim server vào một account ID đã đăng ký qua các lần reconnect mà không ghi đè `accounts.json` |
 | `--http <port>` | *(stdio)* | Dùng HTTP transport trên port này |
 | `--auth <token>` | *(không)* | Yêu cầu `Authorization: Bearer <token>` cho mọi endpoint trừ `/health` |
 | `--host <address>` | `127.0.0.1` | Địa chỉ bind cho HTTP mode |

@@ -1,11 +1,8 @@
 # MCP Server (AI Agent Integration)
 
-Connect Claude Code (or any MCP client) to your Zalo conversations. The MCP server exposes 12 tools that let AI agents read, search, reason about, and reply to Zalo messages (including history and media) in real time — and react, recall their own messages, list a group's members and the recent conversations, and check how complete the local cache is.
+Connect Claude Code (or any MCP client) to your Zalo conversations. The MCP server exposes 21 tools that let AI agents read, search, reason about, and reply to Zalo messages (including history, link previews, contact cards, and media) in real time — plus look up users, react, recall, forward, delete messages, manage reminders, group notes/pins, and group polls, list a group's members and recent conversations, and check or restore cache coverage.
 
-> Requires Node.js 22+. The [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) wrapper spawns exactly this command, so it serves the same tools — but only those of the CLI version it pins (see below). The five tools added in 2.0.0 reach wrapper users once that pin is bumped to 2.0.0.
-
-> [!IMPORTANT]
-> **The wrapper forwards only `--http` and `--auth`.** `--host` and `--config` are dropped silently, so `node mcp-server.js --http 3847 --host 0.0.0.0` stays bound to `127.0.0.1` and stays unreachable from other machines. For those two flags, call `zalo-agent mcp start` directly. `--no-delivered-receipts` and `--no-self-heal` are not forwarded either, so through the wrapper both stay on. The wrapper also serves whatever CLI version its `package.json` pins — a tool added to a newer CLI is not reachable through it until that pin is bumped.
+> Requires Node.js 22+. The [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) wrapper (v2.0+) is a full pass-through launcher: given no CLI subcommand, it spawns `zalo-agent mcp start` and forwards all `mcp start` flags (`--account`, `--http`, `--auth`, `--host`, `--config`, `--no-delivered-receipts`, `--no-self-heal`, and global storage flags); given a CLI subcommand (`zalo-mcp login`, `zalo-mcp --account <ID> msg list --json`, etc.), it forwards arguments directly to `zalo-agent`. Note that a deployed `zalo-mcp` folder serves the `@ardennguyen/zalo-agent-cli` version installed in its `node_modules/` — run `zalo-mcp.ps1 update` / `./zalo-mcp.sh update` to pull newly published tools.
 
 ---
 
@@ -35,6 +32,7 @@ zalo-agent mcp start
   }
 }
 ```
+*(Pass `["mcp", "start", "--account", "<ACCOUNT_ID>"]` to pin a specific registered account and run multiple accounts live at once.)*
 
 ### 💬 "I want Claude to reply on my behalf"
 
@@ -92,7 +90,7 @@ Filter noise — watch only DMs, or only specific groups:
 | Tool | Description | Key Params |
 |------|-------------|------------|
 | `zalo_get_messages` | Get buffered messages this consumer has not marked read (cursor-based polling). Each carries `readOnZalo` (see below) | `threadId?`, `since`, `limit`, `consumer?` |
-| `zalo_send_message` | Send text to a thread. `@[uid]` in the text is a mention (groups only); `quoteMsgId` quote-replies to a cached text message; `urgency` marks it Important or Urgent; `threadId: "me"` is My Documents. Returns the `cliMsgId` | `threadId`, `text`, `threadType?` (0=DM, 1=Group; omitted = the cached type), `quoteMsgId?`, `urgency?` |
+| `zalo_send_message` | Send text, a link preview card (`link`), or a contact card (`cardUserId`) to a thread. `@[uid]` in text is a mention (groups only); `quoteMsgId` quote-replies to a cached text message; `urgency` marks it Important or Urgent; `threadId: "me"` is My Documents. Returns `cliMsgId` | `threadId`, `text?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Group; omitted = cached type), `quoteMsgId?`, `urgency?` |
 | `zalo_list_threads` | List the threads in the buffer, with this consumer's unread counts and each thread's `readState` | `type` (dm/group/all), `consumer?` |
 | `zalo_search_threads` | Fuzzy, Vietnamese-accent-insensitive search for a thread by name | `query`, `type` (dm/group/all), `limit` |
 | `zalo_mark_read` | Mark buffered messages up to a cursor as read **for this consumer**. Deletes nothing | `cursor`, `consumer?` |
@@ -102,7 +100,16 @@ Filter noise — watch only DMs, or only specific groups:
 | `zalo_undo` | Recall one of your own messages for everyone, as `msg undo` does — the same `cliMsgId` rule | `msgId`, `threadId`, `threadType?`, `cliMsgId?` |
 | `zalo_get_group_members` | A group's members, as `group members` lists them, each with a display name (the cache's, else Zalo's). Writes nothing to `zalo.db` | `groupId` |
 | `zalo_list_conversations` | Recent conversations from the local cache, newest first, as `conv recent` lists them, each with its `readState`. Not limited to what arrived since the server started | `type` (dm/group/all), `limit` (per type) |
-| `zalo_coverage` | Read-only report of the cache's pending coverage gaps, and the `zalo-agent sync --from <date>` run that restores them. That run needs a tap on the phone, so a person runs it | — |
+| `zalo_coverage` | Read-only report of the cache's pending coverage gaps, and the `zalo-agent sync --from <date>` run that restores them | — |
+| `zalo_sync` | Only after an explicit owner request: start a phone-confirmed message restore or reaction sync; returns immediately with a job ID | `requestId`, `stage?`, `days?`, `from?`, `waitMs?`, `applyRemovals?` |
+| `zalo_sync_status` | Read progress and final result of a sync job without triggering another prompt | `jobId?` |
+| `zalo_search_messages` | Search message text across the local SQLite cache (`zalo.db`), zero network calls | `query`, `threadId?`, `senderId?`, `since?`, `until?`, `limit?` |
+| `zalo_lookup_user` | Look up a Zalo user by phone, username, or userId, or inspect the logged-in account (`self: true`) | One of `self: true`, `phone`, `username`, `userId` |
+| `zalo_forward_message` | Forward a cached message (`msgId`) to another DM or group (`msg forward` parity) | `msgId`, `threadId`, `threadType?` |
+| `zalo_delete_message` | Delete a message from own view (`everyone: false`) or for everyone in a group (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `uidFrom?`, `everyone?` |
+| `zalo_reminder` | Create, list, inspect, view responses, edit, or remove reminders in a DM or group | `action`, `threadId?`, `reminderId?`, `title?`, `time?`, `repeat?` |
+| `zalo_note` | Create/edit group notes, list group board items, or pin/unpin a cached text message | `action`, `groupId?`, `threadId?`, `noteId?`, `title?`, `pin?`, `msgId?` |
+| `zalo_poll` | Create, inspect, vote, unvote, add options, lock, or share a group poll | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
 
 ### Cursor-based Polling
 
@@ -130,17 +137,15 @@ The cache is paged with `before` (the previous reply's `cursor`, an epoch-ms tim
 
 ### What MCP does *not* expose
 
-These 12 tools cover reading, replying with text, reacting and recalling on the **personal account**. Everything else the CLI can do has no MCP tool — agents reach it by shelling out to `zalo-agent <command> --json`:
+These 21 tools cover reading, searching, looking up users, sending text/links/cards, reacting, recalling, forwarding, deleting, and managing reminders, notes/pins, and polls on the **personal account**. Everything else the CLI can do has no MCP tool — agents reach it by shelling out to `zalo-agent <command> --json`:
 
 | Capability | How to reach it |
 |------------|-----------------|
-| Send image / file / voice / video / link / sticker | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|send-link\|sticker …` |
-| Delete, forward, pin | `zalo-agent --json msg delete\|forward\|pin\|unpin …` |
+| Send image / file / voice / video / sticker | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|sticker …` |
 | Bank card / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
-| [Friends](Friends), [Groups](Groups) (beyond members), [Conversations](Conversations) (beyond recent), [Profile](Profile) | `zalo-agent --json friend\|group\|conv\|profile …` |
-| [Polls](Polls), [Reminders](Reminders), [Auto-Reply](Auto-Reply), [Quick Messages](Quick-Messages), [Labels](Labels), [Catalog](Catalog) | `zalo-agent --json poll\|reminder\|… ` |
+| [Friends](Friends) (friend requests/blocks/aliases), [Groups](Groups) (admin beyond members/notes/polls), [Conversations](Conversations) (settings beyond recent), [Profile](Profile) | `zalo-agent --json friend\|group\|conv\|profile …` |
+| [Auto-Reply](Auto-Reply), [Quick Messages](Quick-Messages), [Labels](Labels), [Catalog](Catalog) | `zalo-agent --json auto-reply\|quick-msg\|label\|catalog …` |
 | [Accounts](Accounts) — switch, export, devices, remove | `zalo-agent --json account …` |
-| [Local Cache & Sync](Local-Cache-&-Sync) — restore from the phone | `zalo-agent sync` (needs a tap on the phone; the server keeps running) |
 | [Official Account](Official-Account) — all 32 commands | `zalo-agent --json oa …` |
 
 ---
@@ -160,7 +165,7 @@ Zalo Cloud ──WebSocket──→ zalo-agent mcp ──stdio/HTTP──→ Cla
 
 **Ring Buffer:** Stores messages per thread. Auto-evicts by age (default 2h) and size (default 500). Cursor-based reads for incremental polling, with one read cursor per consumer.
 
-**Local cache:** Everything the server receives is also written to the account's `zalo.db`, exactly as [`listen`](Listener) writes it — that is what `zalo_get_history`, `zalo_view_media`, `zalo_list_conversations` and `zalo_coverage` read. Like `listen`, the server self-heals a dropped connection from Zalo's offline queue, sends delivered receipts, and stores the read state your other devices report.
+**Local cache:** Everything the server receives is also written to the account's `zalo.db`, exactly as [`listen`](Listener) writes it — that is what `zalo_get_history`, `zalo_search_messages`, `zalo_view_media`, `zalo_list_conversations` and `zalo_coverage` read. Like `listen`, the server self-heals a dropped connection from Zalo's offline queue, sends delivered receipts, and stores the read state your other devices report.
 
 **Thread Filter:** Glob patterns (`dm:*`, `group:support_123`) control which threads are watched. Noise filter drops stickers, system messages, and short emoji-only messages.
 
@@ -200,6 +205,9 @@ The file is optional and shallow-merged per top-level key over these defaults �
 # Local (stdio — for Claude Code)
 zalo-agent mcp start
 
+# Pin a specific registered account (run multiple live accounts simultaneously)
+zalo-agent mcp start --account <ACCOUNT_ID>
+
 # HTTP (for VPS / remote agents)
 zalo-agent mcp start --http 3847
 
@@ -212,6 +220,7 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `--account <id>` | *(active at startup)* | Pin this server to an exact registered account ID across reconnects without changing `accounts.json` |
 | `--http <port>` | *(stdio)* | Use HTTP transport on this port |
 | `--auth <token>` | *(none)* | Require `Authorization: Bearer <token>` on every endpoint except `/health` |
 | `--host <address>` | `127.0.0.1` | Bind address for HTTP mode |
