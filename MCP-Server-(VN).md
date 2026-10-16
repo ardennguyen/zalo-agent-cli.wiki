@@ -214,6 +214,9 @@ zalo-agent mcp start --http 3847
 # HTTP có xác thực, mở ra ngoài
 zalo-agent mcp start --http 3847 --auth your-secret-token --host 0.0.0.0
 
+# HTTP + đẩy webhook real-time cho hệ thống điều phối ngoài (n8n, Make, CRM)
+zalo-agent mcp start --http 3847 -w https://your-orchestrator/webhook/zalo
+
 # Config riêng
 zalo-agent mcp start --config /path/to/mcp-config.json
 ```
@@ -224,15 +227,20 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 | `--http <port>` | *(stdio)* | Dùng HTTP transport trên port này |
 | `--auth <token>` | *(không)* | Yêu cầu `Authorization: Bearer <token>` cho mọi endpoint trừ `/health` |
 | `--host <address>` | `127.0.0.1` | Địa chỉ bind cho HTTP mode |
+| `-w, --webhook <url>` | *(không)* | POST mỗi tin nhắn mới (đã lọc theo `watchThreads`) dạng JSON tới URL này (hoặc đặt `"webhook"` trong `mcp-config.json`) |
 | `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | File cấu hình riêng |
 | `--no-delivered-receipts` | *(bật báo "đã nhận")* | Không báo "đã nhận" cho tin nhắn đến, giống [`listen`](Lắng-Nghe) |
 | `--no-self-heal` | *(bật tự lấp)* | Không tự lấy lại những tin bị lỡ khi mất kết nối, giống [`listen`](Lắng-Nghe) |
 
-## Health Check (chế độ HTTP)
+## Health Check & Long-Poll Real-Time (chế độ HTTP)
 
 ```bash
 curl http://localhost:3847/health
 # → {"status":"ok","uptime":123,"threads":5}
+
+# Chờ tối đa 300s cho tới khi có tin nhắn mới (hoặc trả về ngay nếu đã có tin sau cursor `since`)
+curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
+# → {"status":"message","message":{...},"cursor":1}
 ```
 
 ## Bảo mật

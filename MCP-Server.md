@@ -214,6 +214,9 @@ zalo-agent mcp start --http 3847
 # HTTP with auth, reachable from outside
 zalo-agent mcp start --http 3847 --auth your-secret-token --host 0.0.0.0
 
+# HTTP + real-time webhook push for external orchestrators (n8n, Make, custom CRM)
+zalo-agent mcp start --http 3847 -w https://your-orchestrator/webhook/zalo
+
 # Custom config
 zalo-agent mcp start --config /path/to/mcp-config.json
 ```
@@ -224,15 +227,20 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 | `--http <port>` | *(stdio)* | Use HTTP transport on this port |
 | `--auth <token>` | *(none)* | Require `Authorization: Bearer <token>` on every endpoint except `/health` |
 | `--host <address>` | `127.0.0.1` | Bind address for HTTP mode |
+| `-w, --webhook <url>` | *(none)* | POST each watched incoming message as JSON to this URL (or set `"webhook"` in `mcp-config.json`) |
 | `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | Custom config file |
 | `--no-delivered-receipts` | *(receipts on)* | Do not acknowledge received messages as delivered, as for [`listen`](Listener) |
 | `--no-self-heal` | *(self-heal on)* | Do not catch up on what a dropped connection missed, as for [`listen`](Listener) |
 
-## Health Check (HTTP mode)
+## Health Check & Real-Time Long-Poll (HTTP mode)
 
 ```bash
 curl http://localhost:3847/health
 # → {"status":"ok","uptime":123,"threads":5}
+
+# Wait up to 300s for the next incoming message (or return immediately if a message after `since` is already buffered)
+curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
+# → {"status":"message","message":{...},"cursor":1}
 ```
 
 ## Security
