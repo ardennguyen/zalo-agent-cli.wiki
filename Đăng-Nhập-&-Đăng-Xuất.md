@@ -9,7 +9,7 @@ Các lệnh phiên làm việc ở cấp cao nhất — giống `listen` và cá
 | `status` | Trạng thái đăng nhập: đã đăng nhập chưa, user ID, tài khoản/proxy đang dùng |
 | `whoami` | Hồ sơ Zalo đầy đủ của tài khoản đang đăng nhập (lấy trực tiếp từ server) |
 | `update` | Tự cập nhật lên phiên bản mới nhất |
-| `sync-mobile [--socket] [-F] [-d, --days <n>] [--from <date>] [-M] [-L, --legacy] [-w, --wait <s>]` | Khôi phục lịch sử tin nhắn từ điện thoại về cache cục bộ — **mặc định là bản khôi phục thật từ điện thoại** (xác nhận một lần trên máy); `--socket` hỏi server Zalo thay vào đó và thường không lấy được gì. `zalo-agent sync` chạy nó cùng các giai đoạn đồng bộ khác — xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) |
+| `sync-mobile [--socket] [-F] [-d, --days <n>] [--from <date>] [-M] [-w, --wait <s>]` | Khôi phục lịch sử tin nhắn từ điện thoại về cache cục bộ — **mặc định là bản khôi phục thật từ điện thoại** (xác nhận một lần trên máy); `--socket` hỏi server Zalo thay vào đó và thường không lấy được gì. `zalo-agent sync` chạy nó cùng các giai đoạn đồng bộ khác — xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) |
 
 ## Đăng nhập
 

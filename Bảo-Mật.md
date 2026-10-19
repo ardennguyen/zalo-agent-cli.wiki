@@ -28,7 +28,7 @@
 │   ├── <ownId1>/
 │   │   ├── zalo.db            # Cache tin nhắn / DB đồng bộ
 │   │   ├── media/<threadId>/  # Toàn bộ media đã tải — bị purge xóa
-│   │   ├── sync/              # RSA sync keys + dữ liệu sync cũ
+│   │   ├── sync/              # Bộ đệm tài nguyên WASM (zproto-cache/)
 │   │   ├── daemon.lock        # Giữ trong khi daemon `listen`/`mcp` đang chạy
 │   │   └── daemon-channel.json # Cổng IPC loopback + bearer token (0600) khi daemon đang chạy
 │   └── <ownId2>/

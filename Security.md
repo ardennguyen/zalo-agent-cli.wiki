@@ -28,7 +28,7 @@
 │   ├── <ownId1>/
 │   │   ├── zalo.db            # Message cache / sync DB
 │   │   ├── media/<threadId>/  # All downloaded media — wiped by purge
-│   │   ├── sync/              # RSA sync keys + legacy sync dumps
+│   │   ├── sync/              # WASM assets cache (zproto-cache/)
 │   │   ├── daemon.lock        # Held while a `listen`/`mcp` daemon is running
 │   │   └── daemon-channel.json # Loopback IPC endpoint + bearer token (0600) while daemon is up
 │   └── <ownId2>/

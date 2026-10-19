@@ -8,7 +8,7 @@ Since v2.0, `zalo-agent` keeps a per-account SQLite cache of your messages. It's
 ~/.zalo-agent-cli/accounts/<ownId>/
 ├── zalo.db        # SQLite (WAL mode) — messages, threads, contacts, sync bookkeeping
 ├── media/<threadId>/  # All downloaded media, named <YYYY-MM-DD-HH-MM>_<msgId tail>_<name>.<ext>
-├── sync/          # RSA sync keys
+├── sync/          # WASM assets cache (zproto-cache/)
 └── daemon.lock    # Held while a `listen` or `mcp start` daemon is running
 ```
 
@@ -57,7 +57,6 @@ zalo-agent sync-mobile --days 30           # ...only the last 30 days — far fe
 zalo-agent sync-mobile --force             # ...ignoring the "already synced recently" debounce
 zalo-agent sync-mobile --messages-only     # ...without downloading the attachments afterwards
 zalo-agent sync-mobile --socket            # Best-effort server probe — usually empty, no phone contact
-zalo-agent sync-mobile --legacy            # Old phone-transfer endpoint — one attempt, recovers nothing
 ```
 
 The phone-backed restore is the default. `-t/--transfer`, which earlier builds needed to select it, is still accepted and ignored, so scripts that pass it keep working.
@@ -70,7 +69,6 @@ The phone-backed restore is the default. `-t/--transfer`, which earlier builds n
 | `-d, --days <n>` | full history | Restore only the last *n* days |
 | `--from <YYYY-MM-DD>` | full history | Restore from this date on; overrides `--days` |
 | `-M, --messages-only` | off | Do not download the restored messages' attachments |
-| `-L, --legacy` | off | Try the old `pull_mobile_msg` endpoint once |
 | `-w, --wait <s>` | `30` | Bound each phase (the restore floors this at 180s for the phone confirmation) |
 | `--shard-size <n>` | `30` | Conversations per message batch (1–30). Smaller batches come back sooner and lose less if the connection drops |
 
@@ -115,8 +113,6 @@ Conversations with people who aren't your friends, and Official Accounts, may st
 ### With `--socket`
 
 `--socket` opens the WebSocket and asks Zalo's **servers** for old messages (cmd 510/511) instead of your phone. **Measured 2026-09-20: Zalo answers with an empty set**, so it normally recovers nothing. It is kept as a cheap probe, not a restore, and your phone is never contacted. It refuses to run while a `listen`/`mcp` daemon is up — use `zalo-agent sync` then.
-
-The old phone-to-PC transfer (`pull_mobile_msg`) is reachable as `--legacy`. Zalo Web still ships it, but it answers with no sync session, so it makes exactly one attempt, pings your phone, and recovers nothing.
 
 ### Rules that apply to every run
 

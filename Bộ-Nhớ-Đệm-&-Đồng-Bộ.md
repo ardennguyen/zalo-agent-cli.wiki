@@ -8,7 +8,7 @@ Từ v2.0, `zalo-agent` lưu một bộ nhớ đệm SQLite riêng cho từng t�
 ~/.zalo-agent-cli/accounts/<ownId>/
 ├── zalo.db        # SQLite (WAL) — tin nhắn, thread, danh bạ, bookkeeping đồng bộ
 ├── media/<threadId>/  # Toàn bộ media đã tải, đặt tên <YYYY-MM-DD-HH-MM>_<đuôi msgId>_<tên>.<ext>
-├── sync/          # RSA sync keys
+├── sync/          # Bộ đệm tài nguyên WASM (zproto-cache/)
 └── daemon.lock    # Giữ trong khi daemon `listen` hoặc `mcp start` đang chạy
 ```
 
@@ -57,7 +57,6 @@ zalo-agent sync-mobile --days 30           # ...chỉ 30 ngày gần nhất — 
 zalo-agent sync-mobile --force             # ...bỏ qua debounce "vừa đồng bộ xong"
 zalo-agent sync-mobile --messages-only     # ...không tải file đính kèm sau đó
 zalo-agent sync-mobile --socket            # Probe phía server — thường rỗng, không đụng điện thoại
-zalo-agent sync-mobile --legacy            # Endpoint chuyển tin cũ — thử 1 lần, không lấy được gì
 ```
 
 Khôi phục từ điện thoại là mặc định. `-t/--transfer`, cờ mà các bản trước cần để chọn chế độ này, vẫn được chấp nhận nhưng bị bỏ qua, nên các script đang truyền nó vẫn chạy bình thường.
@@ -70,7 +69,6 @@ Khôi phục từ điện thoại là mặc định. `-t/--transfer`, cờ mà c
 | `-d, --days <n>` | toàn bộ lịch sử | Chỉ khôi phục *n* ngày gần nhất |
 | `--from <YYYY-MM-DD>` | toàn bộ lịch sử | Khôi phục từ ngày này trở đi; ghi đè `--days` |
 | `-M, --messages-only` | tắt | Không tải file đính kèm của các tin vừa khôi phục |
-| `-L, --legacy` | tắt | Thử endpoint cũ `pull_mobile_msg`, đúng một lần |
 | `-w, --wait <s>` | `30` | Giới hạn thời gian mỗi giai đoạn (khôi phục nâng sàn lên 180s để chờ xác nhận trên điện thoại) |
 | `--shard-size <n>` | `30` | Số cuộc trò chuyện mỗi lô tin nhắn (1–30). Lô nhỏ hơn trả về sớm hơn và mất ít hơn nếu kết nối bị rớt |
 
@@ -115,8 +113,6 @@ Cuộc trò chuyện với người chưa kết bạn, và các Official Account
 ### Khi dùng `--socket`
 
 `--socket` mở WebSocket và xin **server** Zalo các tin cũ (cmd 510/511) thay vì hỏi điện thoại. **Đo được 2026-09-20: Zalo trả về rỗng**, nên thường không lấy được gì. Nó được giữ lại như một phép thử rẻ tiền, không phải bản khôi phục, và không hề liên hệ điện thoại. Nó từ chối chạy khi có daemon `listen`/`mcp` đang chạy — lúc đó hãy dùng `zalo-agent sync`.
-
-Cơ chế chuyển tin cũ từ điện thoại sang PC (`pull_mobile_msg`) vẫn gọi được qua `--legacy`. Zalo Web vẫn còn giữ nó, nhưng nó trả về mà không có phiên đồng bộ nào, nên chỉ thử đúng một lần, có ping điện thoại, và không lấy được gì.
 
 ### Quy tắc áp dụng cho mọi lần chạy
 

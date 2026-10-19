@@ -9,7 +9,7 @@ Top-level session commands. Like `listen` and the other `sync` commands, these s
 | `status` | Show login state: logged in y/n, own user ID, active account name/proxy |
 | `whoami` | Show the logged-in user's full Zalo profile (fetched live) |
 | `update` | Self-update to the latest published version |
-| `sync-mobile [--socket] [-F] [-d, --days <n>] [--from <date>] [-M] [-L, --legacy] [-w, --wait <s>]` | Restore message history from your phone into the local cache — **the phone-backed restore is the default** (one confirmation on your phone); `--socket` asks Zalo's servers instead and usually returns nothing. `zalo-agent sync` runs it together with the other sync stages — see [Local Cache & Sync](Local-Cache-&-Sync) |
+| `sync-mobile [--socket] [-F] [-d, --days <n>] [--from <date>] [-M] [-w, --wait <s>]` | Restore message history from your phone into the local cache — **the phone-backed restore is the default** (one confirmation on your phone); `--socket` asks Zalo's servers instead and usually returns nothing. `zalo-agent sync` runs it together with the other sync stages — see [Local Cache & Sync](Local-Cache-&-Sync) |
 
 ## Login
 
