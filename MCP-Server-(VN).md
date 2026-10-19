@@ -95,7 +95,7 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | Tool | Mô tả | Tham số chính |
 |------|--------|---------------|
 | `zalo_get_messages` | Lấy tin nhắn trong buffer mà consumer này chưa đánh dấu đã đọc (polling theo cursor). Mỗi tin có `readOnZalo` (xem bên dưới) | `threadId?`, `since`, `limit`, `consumer?` |
-| `zalo_send_message` | Gửi tin nhắn text, thẻ xem trước link (`link`), hoặc danh thiếp (`cardUserId`) đến thread. `@[uid]` trong nội dung là mention (chỉ trong nhóm); `quoteMsgId` trả lời trích dẫn một tin văn bản đã có trong cache; `urgency` đánh dấu tin Quan trọng hoặc Khẩn cấp; `threadId: "me"` là My Documents. Trả về `cliMsgId` | `threadId`, `text?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Nhóm; bỏ trống = loại đã lưu trong cache), `quoteMsgId?`, `urgency?` |
+| `zalo_send_message` | Gửi tin nhắn text, tệp/ảnh đính kèm (`filePath` hoặc `files`), thẻ xem trước link (`link`), hoặc danh thiếp (`cardUserId`) đến thread. `@[uid]` trong nội dung là mention (chỉ trong nhóm); `quoteMsgId` trả lời trích dẫn một tin văn bản đã có trong cache; `urgency` đánh dấu tin Quan trọng hoặc Khẩn cấp; `threadId: "me"` là My Documents. Trả về `cliMsgId` | `threadId`, `text?`, `filePath?`, `files?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Nhóm; bỏ trống = loại đã lưu trong cache), `quoteMsgId?`, `urgency?` |
 | `zalo_list_threads` | Liệt kê threads đang có trong buffer, kèm số tin chưa đọc của consumer này và `readState` của từng thread | `type` (dm/group/all), `consumer?` |
 | `zalo_search_threads` | Tìm thread theo tên, fuzzy match không phân biệt dấu tiếng Việt | `query`, `type` (dm/group/all), `limit` |
 | `zalo_mark_read` | Đánh dấu đã đọc các tin trong buffer tới cursor **cho consumer này**. Không xóa tin nào | `cursor`, `consumer?` |

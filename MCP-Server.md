@@ -95,7 +95,7 @@ Filter noise — watch only DMs, or only specific groups:
 | Tool | Description | Key Params |
 |------|-------------|------------|
 | `zalo_get_messages` | Get buffered messages this consumer has not marked read (cursor-based polling). Each carries `readOnZalo` (see below) | `threadId?`, `since`, `limit`, `consumer?` |
-| `zalo_send_message` | Send text, a link preview card (`link`), or a contact card (`cardUserId`) to a thread. `@[uid]` in text is a mention (groups only); `quoteMsgId` quote-replies to a cached text message; `urgency` marks it Important or Urgent; `threadId: "me"` is My Documents. Returns `cliMsgId` | `threadId`, `text?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Group; omitted = cached type), `quoteMsgId?`, `urgency?` |
+| `zalo_send_message` | Send text, file/image attachments (`filePath` or `files`), a link preview card (`link`), or a contact card (`cardUserId`) to a thread. `@[uid]` in text is a mention (groups only); `quoteMsgId` quote-replies to a cached text message; `urgency` marks it Important or Urgent; `threadId: "me"` is My Documents. Returns `cliMsgId` | `threadId`, `text?`, `filePath?`, `files?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Group; omitted = cached type), `quoteMsgId?`, `urgency?` |
 | `zalo_list_threads` | List the threads in the buffer, with this consumer's unread counts and each thread's `readState` | `type` (dm/group/all), `consumer?` |
 | `zalo_search_threads` | Fuzzy, Vietnamese-accent-insensitive search for a thread by name | `query`, `type` (dm/group/all), `limit` |
 | `zalo_mark_read` | Mark buffered messages up to a cursor as read **for this consumer**. Deletes nothing | `cursor`, `consumer?` |
