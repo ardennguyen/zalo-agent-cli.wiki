@@ -128,6 +128,18 @@ Lần 2:        zalo_get_messages(since: 5)   → chỉ tin nhắn mới sau cur
 
 `zalo_mark_read` dời **read cursor** của consumer này và không xóa tin nào: tin chỉ rời buffer khi quá cũ hoặc buffer đầy (`limits.bufferMaxAge`, `limits.bufferMaxSize`). Nó áp dụng toàn cục, không theo từng thread — mọi tin trong buffer (mọi thread) tính đến cursor đã cho. Nhiều bot có thể dùng chung một server: mỗi bot truyền tên `consumer` riêng cho `zalo_get_messages`, `zalo_list_threads` và `zalo_mark_read` và giữ cursor riêng, nên một bot đánh dấu đã đọc không làm mất tin của bot khác. Lời gọi không kèm tên dùng consumer `default`.
 
+#### Lệnh CLI Zero-Polling (`mcp wait` & `mcp mark-read`)
+
+Mọi script hoặc bot chạy cục bộ trên cùng máy có thể tương tác trực tiếp với buffer tin nhắn của tiến trình `mcp start` đang chạy qua kênh loopback (`daemon-channel.json` trên `127.0.0.1`), không cần mở thêm kết nối WebSocket thứ hai hay cấu hình cổng HTTP, chứng chỉ TLS hay token:
+
+```bash
+# Long-poll chờ tin nhắn mới từ buffer của MCP daemon (hoặc tiếp tục sau cursor đã lưu)
+zalo-agent mcp wait [since] [-t <threadId>] [--timeout 55] [-c <consumer>] --json
+
+# Đánh dấu đã đọc tới <cursor> cho consumer tương ứng
+zalo-agent mcp mark-read <cursor> [-c <consumer>] --json
+```
+
 ### Người dùng đã đọc tin chưa?
 
 `readOnZalo` trên từng tin, và `readState` trên từng thread hay hội thoại, cho biết chính tài khoản đã đọc tới đâu trên Zalo — tức người dùng trên điện thoại hoặc Zalo Web — theo báo cáo mới nhất mà listener nhận được (xem [Lắng nghe](Lắng-Nghe)). `readState` có dạng `{lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`; `unreadAfter` chỉ đếm tin đã có trong cache nên là giá trị tối thiểu. `zalo_mark_read` không bao giờ làm thay đổi hai giá trị này, và `null` nghĩa là chưa nhận được báo cáo nào — không phải "đã đọc".

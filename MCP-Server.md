@@ -128,6 +128,18 @@ Mark read: zalo_mark_read(cursor: 5)     → later calls without `since` start a
 
 `zalo_mark_read` moves this consumer's **read cursor** and deletes nothing: messages leave the buffer only by age or size (`limits.bufferMaxAge`, `limits.bufferMaxSize`). It is global, not per-thread — it covers every buffered message across all threads up to and including the given cursor. Several bots can share one server: each passes its own `consumer` name to `zalo_get_messages`, `zalo_list_threads` and `zalo_mark_read` and keeps its own cursor, so one bot marking a message read does not hide it from another. A call without a name uses the `default` consumer.
 
+#### Zero-Polling CLI Subcommands (`mcp wait` & `mcp mark-read`)
+
+Any local script or bot can also talk directly to the running `mcp start` daemon's message buffer over its loopback channel (`daemon-channel.json` on `127.0.0.1`), without opening a second WebSocket or configuring HTTP ports, TLS certs, or tokens:
+
+```bash
+# Long-poll the running MCP daemon for the next incoming message (or resume after consumer cursor)
+zalo-agent mcp wait [since] [-t <threadId>] [--timeout 55] [-c <consumer>] --json
+
+# Advance consumer's read cursor up to <cursor>
+zalo-agent mcp mark-read <cursor> [-c <consumer>] --json
+```
+
 ### Has the human already read it?
 
 `readOnZalo` on each message, and `readState` on each thread or conversation, report the account's **own** reading on Zalo — the person on the phone or in Zalo Web — as the listener last heard it (see [Listener](Listener)). `readState` is `{lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`; `unreadAfter` counts only cached messages, so it is a floor. `zalo_mark_read` never changes either, and `null` means nothing has been heard yet — not "read".
