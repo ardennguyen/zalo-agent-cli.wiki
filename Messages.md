@@ -22,6 +22,10 @@
 | `msg pin <msgId> [threadId] [-t 0\|1]` | Pin a cached text message to the top of its conversation |
 | `msg unpin <msgId> [threadId] [-t 0\|1]` | Unpin a message |
 | `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Fetch message history (from the local cache first; otherwise live — groups ask Zalo's cloud-message store and fall back to WebSocket, DMs use WebSocket) |
+| `msg typing <threadId> [-t 0\|1]` | Show the "typing…" indicator in a conversation |
+| `msg report <threadId> -r <sensitive\|annoy\|fraud\|other> [-c text] [-t 0\|1]` | Report a user (`-t 0`) or a group (`-t 1`) to Zalo; `-c` is required with `other` and refused otherwise |
+| `msg link-preview <url>` | The preview Zalo would show for a link (title, description, thumbnail) |
+| `msg scan-url <url>` | Ask Zalo whether a URL is safe to open |
 
 Every `msg` subcommand that takes a thread accepts **`me`** for My Documents ("Cloud của tôi"), your own cloud chat. It resolves to that chat's own id as a 1-1 thread; passing your own uid does the same, with a notice. `me` with `-t 1` is refused.
 

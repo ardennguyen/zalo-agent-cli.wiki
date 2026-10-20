@@ -22,6 +22,7 @@
 | `conv auto-delete <threadId> <ttl> [-t 0\|1]` | Set auto-delete |
 | `conv delete <threadId> [-t 0\|1]` | Delete conversation |
 | `conv forget [threadId] [--orphans] [--dry-run]` | Delete this machine's local copy of a conversation — see below |
+| `conv muted` | List the conversations and groups you have muted |
 
 ## How far you have read (`conv recent`)
 

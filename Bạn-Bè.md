@@ -26,6 +26,10 @@
 | `friend close` | Danh sách bạn thân |
 | `friend recommendations` | Gợi ý kết bạn & lời mời đã nhận |
 | `friend find-phones <phones...>` | Tìm người dùng theo số điện thoại |
+| `friend qr <userIds...>` | Ảnh QR (URL) của một hoặc nhiều người; Zalo trả cho id của chính bạn, còn với một người bạn thì khi đo trả về rỗng |
+| `friend common-groups <friendIds...>` | Các nhóm chung với từng người bạn |
+| `friend biz <friendId>` | Thông tin tài khoản doanh nghiệp của một người (ngành, địa chỉ, website, email) |
+| `friend block-feed <userId> [--unblock]` | Ẩn bài đăng của một người khỏi bảng tin; `--unblock` hiện lại |
 
 ## Ví Dụ
 

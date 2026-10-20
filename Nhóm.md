@@ -37,6 +37,8 @@
 | `group leave <groupId> [-s]` | Rời nhóm; `-s/--silent` rời mà thành viên thường không thấy thông báo; chủ nhóm vẫn thấy (chủ nhóm rời thì quyền được chuyển trước, nên hãy chuyển quyền trước để việc rời im lặng) |
 | `group join <link>` | Tham gia qua link |
 | `group disperse <groupId>` | Giải tán nhóm (không thể hoàn tác!) |
+| `group link-preview <link> [-p page]` | Thông tin nhóm từ link mời, trước khi vào (không tham gia; `link-info` là link của nhóm của bạn) |
+| `group invite-info <groupId> [--member-page n] [--member-count n]` | Một lời mời đang chờ: nhóm, người mời, thời hạn (xem `invite-boxes`) |
 
 ## Lịch sử nhóm
 

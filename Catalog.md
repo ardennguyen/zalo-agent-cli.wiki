@@ -30,3 +30,9 @@ zalo-agent catalog upload-photo product.jpg --json
 # use returned URL with --photos
 zalo-agent catalog add-product <catalogId> "Lọc dầu" "50000" "Lọc dầu chính hãng" --photos <url>
 ```
+
+## Feature switch
+
+| Command | Description |
+|---------|-------------|
+| `catalog register <on\|off>` | Turn the Zalo Shop catalog feature on or off for this account |

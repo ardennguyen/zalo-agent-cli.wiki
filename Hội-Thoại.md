@@ -22,6 +22,7 @@
 | `conv auto-delete <threadId> <ttl> [-t 0\|1]` | Đặt thời gian tự động xóa |
 | `conv delete <threadId> [-t 0\|1]` | Xóa hội thoại |
 | `conv forget [threadId] [--orphans] [--dry-run]` | Xóa bản sao cục bộ của một hội thoại trên máy này — xem bên dưới |
+| `conv muted` | Liệt kê các hội thoại và nhóm bạn đã tắt thông báo |
 
 ## Đã đọc tới đâu (`conv recent`)
 

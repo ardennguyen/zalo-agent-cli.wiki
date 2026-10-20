@@ -13,6 +13,9 @@
 | `profile reuse-avatar <photoId>` | Reuse previous avatar |
 | `profile settings` | View privacy settings |
 | `profile set <setting> <value>` | Update a privacy setting |
+| `profile active <on\|off>` | Turn your online (active) status on or off |
+| `profile lang <vi\|en>` | Set the account language |
+| `profile lost-focus` | Tell Zalo this client moved to the background (what Zalo Web sends when its tab loses focus) |
 
 ## Privacy Settings
 

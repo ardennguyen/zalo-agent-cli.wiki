@@ -13,6 +13,9 @@
 | `profile reuse-avatar <photoId>` | Dùng lại ảnh đại diện cũ |
 | `profile settings` | Xem cài đặt quyền riêng tư |
 | `profile set <setting> <value>` | Cập nhật cài đặt quyền riêng tư |
+| `profile active <on\|off>` | Bật hoặc tắt trạng thái đang hoạt động |
+| `profile lang <vi\|en>` | Đặt ngôn ngữ tài khoản |
+| `profile lost-focus` | Báo Zalo rằng ứng dụng đã chuyển xuống nền (Zalo Web gửi khi tab mất focus) |
 
 ## Cài Đặt Quyền Riêng Tư
 

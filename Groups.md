@@ -37,6 +37,8 @@
 | `group leave <groupId> [-s]` | Leave group; `-s/--silent` leaves without the usual notice to ordinary members; the group's owner still sees it (an owner who leaves hands ownership over first, so transfer it beforehand to keep the leave quiet) |
 | `group join <link>` | Join via link |
 | `group disperse <groupId>` | Disperse group (irreversible!) |
+| `group link-preview <link> [-p page]` | A group's details from its invite link, before joining (does not join; `link-info` is your own group's link) |
+| `group invite-info <groupId> [--member-page n] [--member-count n]` | A pending invitation: the group, who invited you, when it expires (see `invite-boxes`) |
 
 ## Group history
 

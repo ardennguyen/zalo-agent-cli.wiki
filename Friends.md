@@ -26,6 +26,10 @@
 | `friend close` | List close friends |
 | `friend recommendations` | Friend recommendations & received requests |
 | `friend find-phones <phones...>` | Find users by phone numbers |
+| `friend qr <userIds...>` | QR code image URL of one or more users; Zalo answers for your own id, and returned nothing for a friend when measured |
+| `friend common-groups <friendIds...>` | Groups you share with each friend |
+| `friend biz <friendId>` | A user's business account details (category, address, website, email) |
+| `friend block-feed <userId> [--unblock]` | Hide a user's posts from your feed; `--unblock` shows them again |
 
 ## Examples
 

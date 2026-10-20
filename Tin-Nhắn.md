@@ -22,6 +22,10 @@
 | `msg pin <msgId> [threadId] [-t 0\|1]` | Ghim một tin văn bản đã có trong cache lên đầu hội thoại |
 | `msg unpin <msgId> [threadId] [-t 0\|1]` | Bỏ ghim tin nhắn |
 | `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Lấy lịch sử tin nhắn (đọc cache cục bộ trước; nếu không thì lấy trực tiếp — nhóm hỏi kho tin nhắn đám mây của Zalo rồi fallback sang WebSocket, DM dùng WebSocket) |
+| `msg typing <threadId> [-t 0\|1]` | Hiện "đang soạn tin…" trong hội thoại |
+| `msg report <threadId> -r <sensitive\|annoy\|fraud\|other> [-c text] [-t 0\|1]` | Báo cáo người dùng (`-t 0`) hoặc nhóm (`-t 1`) lên Zalo; `-c` bắt buộc với `other`, các lý do khác không nhận `-c` |
+| `msg link-preview <url>` | Xem trước liên kết như Zalo hiển thị (tiêu đề, mô tả, ảnh nhỏ) |
+| `msg scan-url <url>` | Hỏi Zalo xem URL có an toàn không |
 
 Mọi lệnh con `msg` nhận thread đều chấp nhận **`me`** cho My Documents ("Cloud của tôi"), khung chat lưu trữ của riêng bạn. `me` được chuyển thành id riêng của khung chat đó, dạng thread 1-1; truyền uid của chính bạn cũng có tác dụng tương tự, kèm một thông báo. `me` đi cùng `-t 1` sẽ bị từ chối.
 

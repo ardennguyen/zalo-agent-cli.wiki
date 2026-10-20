@@ -30,3 +30,9 @@ zalo-agent catalog upload-photo product.jpg --json
 # dùng URL trả về với --photos
 zalo-agent catalog add-product <catalogId> "Lọc dầu" "50000" "Lọc dầu chính hãng" --photos <url>
 ```
+
+## Bật/tắt tính năng
+
+| Lệnh | Mô tả |
+|------|-------|
+| `catalog register <on\|off>` | Bật hoặc tắt tính năng danh mục Zalo Shop cho tài khoản này |

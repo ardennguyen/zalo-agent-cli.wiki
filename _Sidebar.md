@@ -18,6 +18,7 @@
 - [[Tin nhắn nhanh|Tin-Nhắn-Nhanh]]
 - [[Nhãn|Nhãn]]
 - [[zBusiness|zBusiness]]
+- [[Ngân hàng|Ngân-Hàng]]
 - [[Lắng nghe|Lắng-Nghe]]
 
 **Official Account (OA)**
@@ -42,7 +43,7 @@
 - [[Accounts]] · [[Profile]]
 - [[Polls]] · [[Reminders]]
 - [[Auto-Reply]] · [[Quick Messages]]
-- [[Labels]] · [[Catalog]]
+- [[Labels]] · [[Catalog]] · [[Bank]]
 - [[Listener]]
 - [[Multi-Account & Proxy]]
 - [[VPS Setup]] · [[Security]]

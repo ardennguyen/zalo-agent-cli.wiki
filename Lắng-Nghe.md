@@ -37,7 +37,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | Flag | Mặc định | Mô tả |
 |----|----------|-------|
 | `--account <id>` | tài khoản đang dùng | Ghim đúng một account ID số đã đăng ký (hoặc đặt biến môi trường `ZALO_ACCOUNT`) |
-| `-e, --events <types>` | `message,friend,group,reaction,read` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read` |
+| `-e, --events <types>` | `message,friend,group,reaction,read` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read`; thêm tùy chọn (không có trong mặc định): `typing` (ai đó đang soạn tin) và `upload` (một tệp đính kèm đã tải lên xong). Cả hai không được lưu |
 | `-f, --filter <type>` | `all` | Lọc: `user` (cá nhân), `group` (nhóm), `all` |
 | `-w, --webhook <url>` | — | POST mỗi sự kiện dạng JSON tới URL này |
 | `--webhook-secret <secret>` | — | Ký mỗi webhook POST (`Authorization: Bearer` + `X-Zalo-Signature: sha256=<hmac>`, hoặc `ZALO_WEBHOOK_SECRET[_<ownId>]`; cờ được ưu tiên, cờ để trống bị từ chối, và biến môi trường an toàn hơn vì cờ lộ trong danh sách tiến trình) |
