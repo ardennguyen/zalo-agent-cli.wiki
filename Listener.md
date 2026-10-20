@@ -37,7 +37,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--account <id>` | active account | Pin an exact registered numeric account ID (or set `ZALO_ACCOUNT`) |
-| `-e, --events <types>` | `message,friend,group,reaction,read` | Event types: `message`, `friend`, `group`, `reaction`, `read`; opt-in extras (never in the default): `typing` (someone is typing) and `upload` (Zalo finished processing a video or file you uploaded; prints `upload_attachment` with `fileId` and `fileUrl` — zca-js already uses this frame to complete the send, so it only adds an output line, and it is not needed to send files). Neither is stored |
+| `-e, --events <types>` | `message,friend,group,reaction,read` | Event types: `message`, `friend`, `group`, `reaction`, `read`; opt-in extras (never in the default): `typing` (someone is typing) and `upload` (Zalo finished processing a video or file you uploaded; prints `upload_attachment` with `fileId` and `fileUrl` — zca-js already uses this frame to complete the send, so it only adds an output line, and it is not needed to send files; seen live when a file was sent through a running `listen -d`). Neither is stored |
 | `-f, --filter <type>` | `all` | Message filter: `user` (DM only), `group`, `all` |
 | `-w, --webhook <url>` | — | POST each event as JSON to this URL |
 | `--webhook-secret <secret>` | — | Sign webhook POSTs (`Authorization: Bearer` + `X-Zalo-Signature: sha256=<hmac>`, or `ZALO_WEBHOOK_SECRET[_<ownId>]`; the flag wins, an empty flag is refused, and the environment variable is safer because a flag is visible in the process list) |
