@@ -16,4 +16,4 @@ zalo-agent bank accounts
 zalo-agent bank add 0123456789 -b ocb -n "NGUYEN VAN A"
 ```
 
-> `bank list` và `bank accounts` đã chạy thử trên tài khoản thật. `add`, `update`, `remove` mới chỉ có kiểm thử offline, vì chúng sửa danh sách đã lưu thật của tài khoản.
+> Cả năm lệnh đã được chạy thử trên tài khoản thật. `add`, `update`, `remove` chạy trên một tài khoản giả rõ ràng (OCB, số tự bịa) và đã xóa lại; tài khoản thật không bị đụng tới và danh sách trở về như ban đầu. Tài khoản mới không thành mặc định khi đã có tài khoản khác.

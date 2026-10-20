@@ -16,4 +16,4 @@ zalo-agent bank accounts
 zalo-agent bank add 0123456789 -b ocb -n "NGUYEN VAN A"
 ```
 
-> `bank list` and `bank accounts` were run against a live account. `add`, `update` and `remove` are covered by offline tests only, because they edit the account's real saved list.
+> All five commands were run against a live account. `add`, `update` and `remove` were run on a clearly fake account (an OCB account with a made-up number), which was removed again; the account's real saved account was not touched and the list ended as it began. The new account is not made the default while another account is.
