@@ -34,7 +34,7 @@
 | `group delete-invite <groupIds...> [--block]` | Delete invitations |
 | `group invite-to <userId> <groupIds...>` | Invite user to groups |
 | `group upgrade-community <groupId>` | Upgrade to Community |
-| `group leave <groupId> [-s]` | Leave group; `-s/--silent` leaves without posting the usual notice to the group |
+| `group leave <groupId> [-s]` | Leave group; `-s/--silent` leaves without the usual notice to ordinary members; the group's owner still sees it (an owner who leaves hands ownership over first, so transfer it beforehand to keep the leave quiet) |
 | `group join <link>` | Join via link |
 | `group disperse <groupId>` | Disperse group (irreversible!) |
 

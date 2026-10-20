@@ -34,7 +34,7 @@
 | `group delete-invite <groupIds...> [--block]` | Xóa lời mời |
 | `group invite-to <userId> <groupIds...>` | Mời người dùng vào nhóm |
 | `group upgrade-community <groupId>` | Nâng cấp lên cộng đồng |
-| `group leave <groupId> [-s]` | Rời nhóm; `-s/--silent` rời mà không đăng thông báo thường lệ vào nhóm |
+| `group leave <groupId> [-s]` | Rời nhóm; `-s/--silent` rời mà thành viên thường không thấy thông báo; chủ nhóm vẫn thấy (chủ nhóm rời thì quyền được chuyển trước, nên hãy chuyển quyền trước để việc rời im lặng) |
 | `group join <link>` | Tham gia qua link |
 | `group disperse <groupId>` | Giải tán nhóm (không thể hoàn tác!) |
 
