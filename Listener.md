@@ -40,7 +40,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | `-e, --events <types>` | `message,friend,group,reaction,read` | Event types: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Message filter: `user` (DM only), `group`, `all` |
 | `-w, --webhook <url>` | — | POST each event as JSON to this URL |
-| `--webhook-secret <secret>` | — | Sign webhook POSTs (`Authorization: Bearer` + `X-Zalo-Signature: sha256=<hmac>`, or `ZALO_WEBHOOK_SECRET[_<ownId>]`) |
+| `--webhook-secret <secret>` | — | Sign webhook POSTs (`Authorization: Bearer` + `X-Zalo-Signature: sha256=<hmac>`, or `ZALO_WEBHOOK_SECRET[_<ownId>]`; the flag wins, an empty flag is refused, and the environment variable is safer because a flag is visible in the process list) |
 | `--save <dir>` | — | Save JSONL locally (one file per thread) |
 | `--no-self` | `false` | Hide your own messages from the output (they are still cached) |
 | `--auto-accept` | `false` | Auto-accept friend requests |

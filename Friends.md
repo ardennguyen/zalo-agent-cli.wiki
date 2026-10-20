@@ -1,5 +1,7 @@
 # Friends (`friend`)
 
+> **From an AI agent:** the MCP tool `zalo_friend` covers friend status, sent and received requests, send / accept / reject / cancel, and the friend list. See [MCP Server](MCP-Server). Everything else on this page is CLI-only.
+
 | Command | Description |
 |---------|-------------|
 | `friend list` | List all friends |

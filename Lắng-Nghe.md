@@ -40,7 +40,7 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 | `-e, --events <types>` | `message,friend,group,reaction,read` | Loại sự kiện: `message`, `friend`, `group`, `reaction`, `read` |
 | `-f, --filter <type>` | `all` | Lọc: `user` (cá nhân), `group` (nhóm), `all` |
 | `-w, --webhook <url>` | — | POST mỗi sự kiện dạng JSON tới URL này |
-| `--webhook-secret <secret>` | — | Ký mỗi webhook POST (`Authorization: Bearer` + `X-Zalo-Signature: sha256=<hmac>`, hoặc `ZALO_WEBHOOK_SECRET[_<ownId>]`) |
+| `--webhook-secret <secret>` | — | Ký mỗi webhook POST (`Authorization: Bearer` + `X-Zalo-Signature: sha256=<hmac>`, hoặc `ZALO_WEBHOOK_SECRET[_<ownId>]`; cờ được ưu tiên, cờ để trống bị từ chối, và biến môi trường an toàn hơn vì cờ lộ trong danh sách tiến trình) |
 | `--save <dir>` | — | Lưu JSONL cục bộ (mỗi thread một file) |
 | `--no-self` | `false` | Ẩn tin nhắn của chính mình khỏi output (vẫn được ghi vào cache) |
 | `--auto-accept` | `false` | Tự động chấp nhận lời mời kết bạn |

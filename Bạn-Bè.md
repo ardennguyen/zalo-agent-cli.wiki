@@ -1,5 +1,7 @@
 # Bạn Bè (`friend`)
 
+> **Từ AI agent:** MCP tool `zalo_friend` lo trạng thái kết bạn, lời mời đã gửi và đã nhận, gửi / chấp nhận / từ chối / huỷ lời mời và danh sách bạn bè. Xem [MCP Server](MCP-Server-(VN)). Các phần còn lại của trang này chỉ dùng được qua CLI.
+
 | Lệnh | Mô tả |
 |------|-------|
 | `friend list` | Danh sách tất cả bạn bè |
