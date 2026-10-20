@@ -5,7 +5,7 @@
 | Command | Description |
 |---------|-------------|
 | `friend list` | List all friends |
-| `friend search <name>` | Search friends by name (get thread_id) |
+| `friend search <name>` | Search friends by display name, Zalo name or the alias you gave them (get thread_id) |
 | `friend online` | List online friends |
 | `friend find <query>` | Find by phone or ID |
 | `friend info <userId>` | Get user profile |

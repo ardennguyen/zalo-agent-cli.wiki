@@ -5,7 +5,7 @@
 | Lệnh | Mô tả |
 |------|-------|
 | `friend list` | Danh sách tất cả bạn bè |
-| `friend search <name>` | Tìm bạn theo tên (lấy thread_id) |
+| `friend search <name>` | Tìm bạn theo tên hiển thị, tên Zalo hoặc biệt danh bạn đã đặt (lấy thread_id) |
 | `friend online` | Danh sách bạn đang online |
 | `friend find <query>` | Tìm theo số điện thoại hoặc ID |
 | `friend info <userId>` | Xem hồ sơ người dùng |
