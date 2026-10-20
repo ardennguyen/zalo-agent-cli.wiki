@@ -1,6 +1,6 @@
 # MCP Server (Tích hợp AI Agent)
 
-Kết nối Claude Code, Google Gemini Connected Apps (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 24 tools cho AI agent đọc, chờ tin nhắn đến, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, gắn/gỡ nhãn hội thoại, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, và kiểm tra hoặc khôi phục cache cục bộ.
+Kết nối Claude Code, Google Gemini Connected Apps (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 25 tools cho AI agent đọc, chờ tin nhắn đến, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, gắn/gỡ nhãn hội thoại, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, và kiểm tra hoặc khôi phục cache cục bộ.
 
 > Yêu cầu Node.js 22+. Wrapper [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) (v2.0+) là pass-through launcher đầy đủ: khi gọi không kèm subcommand, nó chạy `zalo-agent mcp start` và chuyển tiếp toàn bộ flag (`--account`, `--http`, `--auth`, `--host`, `--cert`, `--key`, `--client-id`, `--client-secret`, `--issuer-url`, `-w`/`--webhook`, `--webhook-secret`, `--config`, `--no-delivered-receipts`, `--no-self-heal`, `-d`/`--daemon`, `--stop`, `--status`, cùng các flag thư mục lưu trữ toàn cục); khi gọi kèm subcommand CLI (`zalo-mcp login`, `zalo-mcp --account <ID> msg list --json`, v.v.), nó chuyển thẳng đối số sang `zalo-agent`. Lưu ý thư mục `zalo-mcp` đã triển khai phục vụ phiên bản `@ardennguyen/zalo-agent-cli` đang cài trong `node_modules/` của nó — chạy `zalo-mcp.ps1 update` / `./zalo-mcp.sh update` để kéo các tool mới phát hành.
 
@@ -117,8 +117,11 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | `zalo_poll` | Tạo, xem chi tiết, bình chọn, rút phiếu, thêm lựa chọn, khóa hoặc chia sẻ bình chọn nhóm | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
 | `zalo_wait_for_message` | Chờ tin nhắn mới tiếp theo trong buffer theo cơ chế long-poll không tốn vòng lặp polling (tương đương `GET /events/wait` cho các remote HTTPS/OAuth2 MCP client) | `threadId?`, `since?`, `timeoutSec` (mặc định 55, tối đa 300) |
 | `zalo_label` | Liệt kê, gắn nhãn, gỡ nhãn, hoặc cập nhật bộ nhãn hội thoại (`label list` / `label update`) | `action` (`list`｜`assign`｜`unassign`｜`update`), `labelId?`, `labelText?`, `threadId?`, `threadIds?`, `labelData?`, `version?` |
+| `zalo_group` | Rời nhóm (có thể rời im lặng), xem thông tin nhóm, tạo nhóm, thêm thành viên, xóa thành viên (tương đương `group leave [-s]` / `info` / `create` / `add-member` / `remove-member`) | `action` (`leave`｜`info`｜`create`｜`add_members`｜`remove_member`), `groupId?`, `name?`, `userIds?`, `userId?`, `silent?` |
 | `zalo_friend` | Trạng thái kết bạn, lời mời đã gửi / đã nhận, gửi / chấp nhận / từ chối / huỷ lời mời, danh sách bạn bè (tương đương `friend request-status` / `sent-requests` / `recommendations` / `add` / `accept` / `reject` / `undo-request` / `list`) | `action` (`status`｜`sent_requests`｜`received_requests`｜`send`｜`accept`｜`reject`｜`undo`｜`list`), `userId?`, `message?`, `limit?` |
 
+> **Lưu ý về `zalo_group`.** `groupId` là số (tìm bằng `zalo_search_threads`) và bắt buộc trừ `create`; danh sách thành viên vẫn do `zalo_get_group_members` trả về, `info` không kèm. `create` và `add_members` nhận 1–100 `userIds` dạng số; Zalo có thể từ chối một số người, phản hồi nêu ai đã `added` và ai `failed` (`add_members` mà Zalo không nhận ai thì là lỗi). `remove_member` nhận một `userId` và báo lỗi nếu Zalo từ chối (chỉ chủ nhóm hoặc quản trị viên mới xóa được thành viên). `leave` nhận `silent: true` để rời mà không đăng thông báo thường lệ vào nhóm; mã 166 của Zalo (không ở trong nhóm) được giải thích bằng lời. `leave` và `remove_member` không hoàn tác được từ tool. Tool mới chỉ được kiểm thử offline.
+>
 > **Lưu ý về `zalo_friend`.** `userId` là số và bắt buộc với `status`, `send`, `accept`, `reject`, `undo`; tìm bằng `zalo_lookup_user`. Zalo không có danh sách lời mời đến, nên `received_requests` đọc các mục "lời mời kết bạn đã nhận" trong danh sách gợi ý kết bạn (mới nhất trước, kèm lời nhắn của người gửi). `status` trả `is_friend`, `is_requested`, `is_requesting` dạng boolean; chiều của hai cờ sau chưa được đo trên tài khoản thật, vì vậy dùng hai danh sách lời mời để biết chiều. Khi Zalo từ chối `send` (đã là bạn, bị chặn, gửi quá nhiều), lỗi nêu lý do bằng đúng lời của CLI. Zalo giới hạn số lời mời một tài khoản được gửi, nên gửi có chừng mực. Tool mới chỉ được kiểm thử offline.
 
 ### Cơ chế Cursor
@@ -159,13 +162,13 @@ Cache được phân trang bằng `before` (`cursor` của lần gọi trước,
 
 ### MCP **không** expose những gì
 
-24 tool trên phủ việc đọc, chờ tin nhắn đến, tìm kiếm, tra cứu người dùng, gắn/gỡ nhãn hội thoại, lời mời kết bạn và danh sách bạn bè, gửi văn bản/link/danh thiếp, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin, quản lý nhắc hẹn, ghi chú/ghim tin và bình chọn trên **tài khoản cá nhân**. Mọi tính năng khác của CLI đều chưa có MCP tool — agent gọi CLI với `--json` để dùng:
+25 tool trên phủ việc đọc, chờ tin nhắn đến, tìm kiếm, tra cứu người dùng, gắn/gỡ nhãn hội thoại, lời mời kết bạn và danh sách bạn bè, rời/tạo nhóm và thay đổi thành viên nhóm, gửi văn bản/link/danh thiếp, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin, quản lý nhắc hẹn, ghi chú/ghim tin và bình chọn trên **tài khoản cá nhân**. Mọi tính năng khác của CLI đều chưa có MCP tool — agent gọi CLI với `--json` để dùng:
 
 | Tính năng | Cách gọi |
 |-----------|----------|
 | Gửi ảnh / file / thoại / video / nhãn dán | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|sticker …` |
 | Thẻ chuyển khoản / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
-| [Bạn bè](Bạn-Bè) ngoài lời mời và danh sách (chặn, biệt danh, tìm người dùng), [Nhóm](Nhóm) (quản trị ngoài danh sách thành viên/ghi chú/bình chọn), [Hội thoại](Hội-Thoại) (cài đặt ngoài hội thoại gần đây), [Hồ sơ](Hồ-Sơ) | `zalo-agent --json friend\|group\|conv\|profile …` |
+| [Bạn bè](Bạn-Bè) ngoài lời mời và danh sách (chặn, biệt danh, tìm người dùng), [Nhóm](Nhóm) (quản trị ngoài danh sách thành viên/ghi chú/bình chọn và rời/tạo/thêm/xóa thành viên), [Hội thoại](Hội-Thoại) (cài đặt ngoài hội thoại gần đây), [Hồ sơ](Hồ-Sơ) | `zalo-agent --json friend\|group\|conv\|profile …` |
 | [Trả lời tự động](Trả-Lời-Tự-Động), [Tin nhắn nhanh](Tin-Nhắn-Nhanh), [zBusiness](zBusiness) | `zalo-agent --json auto-reply\|quick-msg\|catalog …` |
 | [Tài khoản](Tài-Khoản) — chuyển, xuất, thiết bị, xóa | `zalo-agent --json account …` |
 | [Official Account](Official-Account-(VN)) — cả 32 lệnh | `zalo-agent --json oa …` |

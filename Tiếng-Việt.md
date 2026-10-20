@@ -63,7 +63,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | `catalog` | Danh mục sản phẩm zBusiness Pro | [zBusiness](zBusiness) |
 | `listen` | Lắng nghe tin nhắn real-time, webhook, lưu JSONL, ghi vào cache cục bộ | [Lắng nghe](Lắng-Nghe) |
 | `account` | Đa tài khoản & proxy, thiết bị liên kết, xóa tài khoản | [Tài khoản](Tài-Khoản) |
-| `mcp` | MCP server (`start`, `wait`, `mark-read`) — 24 tool cho AI agent + CLI zero-polling | [MCP Server](MCP-Server-(VN)) |
+| `mcp` | MCP server (`start`, `wait`, `mark-read`) — 25 tool cho AI agent + CLI zero-polling | [MCP Server](MCP-Server-(VN)) |
 | **`oa`** | Zalo Official Account API v3.0 — OAuth, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook | [Official Account](Official-Account-(VN)) |
 
 ## Hướng dẫn
@@ -80,7 +80,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 - Đa tài khoản với proxy riêng biệt (1:1), device fingerprint riêng cho từng tài khoản; chạy song song nhiều tài khoản live (`--account <ID>`)
 - **192 lệnh** phủ hết tính năng Zalo cá nhân
 - **Zalo Official Account (OA) API v3.0** — OAuth login, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook
-- **MCP server** (stdio + HTTP/HTTPS + OAuth 2.0) — 24 tool cho Claude Code, Gemini và các MCP client: đọc, chờ tin nhắn đến (`zalo_wait_for_message`), gửi (văn bản, link preview, danh thiếp, vào My Documents, đánh dấu Quan trọng/Khẩn cấp), tìm kiếm tin nhắn trong cache, tra cứu người dùng, gắn/gỡ nhãn hội thoại (`zalo_label`), thả cảm xúc, thu hồi, chuyển tiếp, xóa tin, nhắc hẹn, ghi chú/ghim tin, bình chọn, xem thành viên nhóm, liệt kê hội thoại gần đây và kiểm tra độ đầy đủ của cache
+- **MCP server** (stdio + HTTP/HTTPS + OAuth 2.0) — 25 tool cho Claude Code, Gemini và các MCP client: đọc, chờ tin nhắn đến (`zalo_wait_for_message`), gửi (văn bản, link preview, danh thiếp, vào My Documents, đánh dấu Quan trọng/Khẩn cấp), tìm kiếm tin nhắn trong cache, tra cứu người dùng, gắn/gỡ nhãn hội thoại (`zalo_label`), thả cảm xúc, thu hồi, chuyển tiếp, xóa tin, nhắc hẹn, ghi chú/ghim tin, bình chọn, xem thành viên nhóm, liệt kê hội thoại gần đây và kiểm tra độ đầy đủ của cache
 - **Bộ nhớ đệm cục bộ (SQLite)** — `listen` và `mcp start` ghi mọi tin nhắn vào `zalo.db` và tự lấy bù khi mất kết nối, `sync` khôi phục toàn bộ lịch sử từ điện thoại vào `zalo.db` (giải mã transfer-sync-v2; xác nhận một lần trên điện thoại)
 - Tự động tải media — `listen`, `msg`, `mcp start` và các lệnh sync lưu chung vào `~/.zalo-agent-cli/accounts/<id>/media/<threadId>/` (MCP server có thể ghi đè bằng `media.downloadDir`)
 - Thẻ chuyển khoản (55+ ngân hàng VN) & QR VietQR

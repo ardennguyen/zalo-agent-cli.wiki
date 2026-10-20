@@ -1,5 +1,7 @@
 # Groups (`group`)
 
+> **From an AI agent:** the MCP tool `zalo_group` covers `group leave` (with `silent`), `info`, `create`, `add-member` and `remove-member`; `zalo_get_group_members` lists members, and `zalo_note` / `zalo_poll` cover notes and polls. See [MCP Server](MCP-Server). Everything else on this page is CLI-only.
+
 | Command | Description |
 |---------|-------------|
 | `group list [-q text]` | List all groups; `-q/--query` filters by name (case- and accent-insensitive) |
@@ -32,7 +34,7 @@
 | `group delete-invite <groupIds...> [--block]` | Delete invitations |
 | `group invite-to <userId> <groupIds...>` | Invite user to groups |
 | `group upgrade-community <groupId>` | Upgrade to Community |
-| `group leave <groupId>` | Leave group |
+| `group leave <groupId> [-s]` | Leave group; `-s/--silent` leaves without posting the usual notice to the group |
 | `group join <link>` | Join via link |
 | `group disperse <groupId>` | Disperse group (irreversible!) |
 

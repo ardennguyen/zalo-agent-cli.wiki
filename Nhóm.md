@@ -1,5 +1,7 @@
 # Nhóm (`group`)
 
+> **Từ AI agent:** MCP tool `zalo_group` lo `group leave` (có `silent`), `info`, `create`, `add-member` và `remove-member`; `zalo_get_group_members` liệt kê thành viên, `zalo_note` / `zalo_poll` lo ghi chú và bình chọn. Xem [MCP Server](MCP-Server-(VN)). Các phần còn lại của trang này chỉ dùng được qua CLI.
+
 | Lệnh | Mô tả |
 |------|-------|
 | `group list [-q text]` | Danh sách tất cả nhóm; `-q/--query` lọc theo tên (không phân biệt hoa/thường và dấu) |
@@ -32,7 +34,7 @@
 | `group delete-invite <groupIds...> [--block]` | Xóa lời mời |
 | `group invite-to <userId> <groupIds...>` | Mời người dùng vào nhóm |
 | `group upgrade-community <groupId>` | Nâng cấp lên cộng đồng |
-| `group leave <groupId>` | Rời nhóm |
+| `group leave <groupId> [-s]` | Rời nhóm; `-s/--silent` rời mà không đăng thông báo thường lệ vào nhóm |
 | `group join <link>` | Tham gia qua link |
 | `group disperse <groupId>` | Giải tán nhóm (không thể hoàn tác!) |
 

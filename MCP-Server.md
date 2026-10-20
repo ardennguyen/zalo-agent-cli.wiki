@@ -1,6 +1,6 @@
 # MCP Server (AI Agent Integration)
 
-Connect Claude Code, Google Gemini Connected Apps, or any MCP client to your Zalo conversations. The MCP server exposes 24 tools that let AI agents read, wait for, search, reason about, and reply to Zalo messages (including history, link previews, contact cards, and media) in real time — plus look up users, manage conversation labels, react, recall, forward, delete messages, manage reminders, group notes/pins, and group polls, list a group's members and recent conversations, and check or restore cache coverage.
+Connect Claude Code, Google Gemini Connected Apps, or any MCP client to your Zalo conversations. The MCP server exposes 25 tools that let AI agents read, wait for, search, reason about, and reply to Zalo messages (including history, link previews, contact cards, and media) in real time — plus look up users, manage conversation labels, react, recall, forward, delete messages, manage reminders, group notes/pins, and group polls, list a group's members and recent conversations, and check or restore cache coverage.
 
 > Requires Node.js 22+. The [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) wrapper (v2.0+) is a full pass-through launcher: given no CLI subcommand, it spawns `zalo-agent mcp start` and forwards all `mcp start` flags (`--account`, `--http`, `--auth`, `--host`, `--cert`, `--key`, `--client-id`, `--client-secret`, `--issuer-url`, `-w`/`--webhook`, `--webhook-secret`, `--config`, `--no-delivered-receipts`, `--no-self-heal`, `-d`/`--daemon`, `--stop`, `--status`, and global storage flags); given a CLI subcommand (`zalo-mcp login`, `zalo-mcp --account <ID> msg list --json`, etc.), it forwards arguments directly to `zalo-agent`. Note that a deployed `zalo-mcp` folder serves the `@ardennguyen/zalo-agent-cli` version installed in its `node_modules/` — run `zalo-mcp.ps1 update` / `./zalo-mcp.sh update` to pull newly published tools.
 
@@ -117,8 +117,11 @@ Filter noise — watch only DMs, or only specific groups:
 | `zalo_poll` | Create, inspect, vote, unvote, add options, lock, or share a group poll | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
 | `zalo_wait_for_message` | Long-poll the live message buffer for the next incoming watched message without manual polling (mirrors `GET /events/wait` for remote HTTPS/OAuth2 MCP clients) | `threadId?`, `since?`, `timeoutSec` (default 55, max 300) |
 | `zalo_label` | List, assign, unassign, or update conversation/contact labels (`label list` / `label update` parity) | `action` (`list`｜`assign`｜`unassign`｜`update`), `labelId?`, `labelText?`, `threadId?`, `threadIds?`, `labelData?`, `version?` |
+| `zalo_group` | Leave a group (optionally silently), show its details, create a group, add members, remove a member (`group leave [-s]` / `info` / `create` / `add-member` / `remove-member` parity) | `action` (`leave`｜`info`｜`create`｜`add_members`｜`remove_member`), `groupId?`, `name?`, `userIds?`, `userId?`, `silent?` |
 | `zalo_friend` | Friend status, sent and received friend requests, send / accept / reject / cancel a request, list friends (`friend request-status` / `sent-requests` / `recommendations` / `add` / `accept` / `reject` / `undo-request` / `list` parity) | `action` (`status`｜`sent_requests`｜`received_requests`｜`send`｜`accept`｜`reject`｜`undo`｜`list`), `userId?`, `message?`, `limit?` |
 
+> **`zalo_group` notes.** `groupId` is numeric (find it with `zalo_search_threads`) and required except for `create`; `zalo_get_group_members` still lists a group's members, and `info` leaves them out. `create` and `add_members` take 1–100 numeric `userIds`; Zalo can refuse some of them, and the reply lists who was `added` and who `failed` (an `add_members` that took nobody is an error). `remove_member` takes one `userId`, and is an error if Zalo refuses (only an owner or admin can remove members). `leave` takes `silent: true` to leave without the usual notice to the group; Zalo's "not a member" code (166) is explained. `leave` and `remove_member` cannot be undone from the tool. The tool is covered by offline tests only.
+>
 > **`zalo_friend` notes.** `userId` is numeric and required for `status`, `send`, `accept`, `reject` and `undo`; find it with `zalo_lookup_user`. Zalo has no incoming-requests list, so `received_requests` reads the friend-recommendation feed's "received friend request" items (newest first, with the sender's message). `status` returns `is_friend`, `is_requested` and `is_requesting` as booleans; which direction the last two mean has not been measured on a live account, so use the two request lists for direction. A refused `send` (already friends, blocked, too many requests) explains Zalo's code in the CLI's words. Zalo limits how many requests an account may send, so send sparingly. The tool is covered by offline tests only.
 
 ### Cursor-based Polling
@@ -159,13 +162,13 @@ The cache is paged with `before` (the previous reply's `cursor`, an epoch-ms tim
 
 ### What MCP does *not* expose
 
-These 24 tools cover reading, waiting for incoming messages, searching, looking up users, managing labels, friend requests and the friend list, sending text/links/cards, reacting, recalling, forwarding, deleting, and managing reminders, notes/pins, and polls on the **personal account**. Everything else the CLI can do has no MCP tool — agents reach it by shelling out to `zalo-agent <command> --json`:
+These 25 tools cover reading, waiting for incoming messages, searching, looking up users, managing labels, friend requests and the friend list, leaving/creating groups and changing their membership, sending text/links/cards, reacting, recalling, forwarding, deleting, and managing reminders, notes/pins, and polls on the **personal account**. Everything else the CLI can do has no MCP tool — agents reach it by shelling out to `zalo-agent <command> --json`:
 
 | Capability | How to reach it |
 |------------|-----------------|
 | Send image / file / voice / video / sticker | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|sticker …` |
 | Bank card / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
-| [Friends](Friends) beyond requests and the list (blocks, aliases, finding users), [Groups](Groups) (admin beyond members/notes/polls), [Conversations](Conversations) (settings beyond recent), [Profile](Profile) | `zalo-agent --json friend\|group\|conv\|profile …` |
+| [Friends](Friends) beyond requests and the list (blocks, aliases, finding users), [Groups](Groups) (admin beyond members/notes/polls and leave/create/add/remove), [Conversations](Conversations) (settings beyond recent), [Profile](Profile) | `zalo-agent --json friend\|group\|conv\|profile …` |
 | [Auto-Reply](Auto-Reply), [Quick Messages](Quick-Messages), [Catalog](Catalog) | `zalo-agent --json auto-reply\|quick-msg\|catalog …` |
 | [Accounts](Accounts) — switch, export, devices, remove | `zalo-agent --json account …` |
 | [Official Account](Official-Account) — all 32 commands | `zalo-agent --json oa …` |
