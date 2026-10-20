@@ -167,6 +167,16 @@ zalo-agent conv forget <threadId>    # Xóa bản sao cục bộ của một h�
 
 Mọi lần `logout` đều xóa credentials đã lưu. Xem [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) để so sánh đầy đủ. `conv forget` không bao giờ liên hệ Zalo — xem [Hội thoại](Hội-Thoại).
 
+## Khi daemon chạy sync
+
+Khi `listen` hoặc `mcp start` đang chạy, các giai đoạn dùng socket (`sync`, `msg history` và tool `zalo_sync`) chạy **bên trong daemon đó**, nên tiến trình được ghi vào `daemon.log` chứ không hiện trên terminal của bạn. Log cho thấy:
+
+- `[sync:messages] started (days=90 …)`, mỗi giai đoạn một dòng kèm thời gian từ lúc bắt đầu (`+4m05s progress: batch 3/50 — …`), dòng `still running: +…, last progress … ago` mỗi phút, và `finished in …` hoặc `failed after …: <thông điệp> (code N)`. Tin nhắn live đến trong lúc đó được gộp lại, không liệt kê từng tin.
+- `event loop was blocked for 6.2s while the messages stage was running`: tiến trình quá bận nên không trả lời được socket. Có thể kéo theo close 1006.
+- Mỗi dòng `Disconnected` / `Connection closed` kết thúc bằng thời gian socket đã sống và giai đoạn nào đang chạy.
+- Nếu restore mất socket, giai đoạn chờ tối đa 2 phút để daemon kết nối lại rồi yêu cầu lại các batch chưa về (tối đa 3 lần mỗi restore; Zalo có thể yêu cầu thêm một lần chạm trên điện thoại). Nếu daemon không quay lại, giai đoạn kết thúc với những gì đã có và log ghi rõ; `sync --from <date>` làm nốt phần còn lại.
+- Tra cứu tên mà Zalo từ chối được ghi cùng mã và thông điệp của chính Zalo, thử lại với thời gian chờ tăng dần và dừng khi bị từ chối kéo dài; những tên chưa lấy được giữ nguyên là id đến lần restore sau. `ZALO_SYNC_NAME_REFRESH_MAX` (mặc định 500) giới hạn số tên DM không phải bạn bè được làm mới mỗi restore.
+
 ## Xem thêm
 
 - [Lắng nghe](Lắng-Nghe) — daemon ghi dữ liệu vào cache

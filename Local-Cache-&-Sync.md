@@ -167,6 +167,16 @@ zalo-agent conv forget <threadId>    # Delete one conversation's local copy (mes
 
 Every `logout` deletes the saved credentials. See [Login & Logout](Login-&-Logout) for the full comparison. `conv forget` never contacts Zalo — see [Conversations](Conversations).
 
+## When a daemon runs the sync
+
+With `listen` or `mcp start` running, the socket stages (`sync`, `msg history`, and the `zalo_sync` tool) run **inside that daemon**, so their progress goes to `daemon.log` rather than to your terminal. The log shows:
+
+- `[sync:messages] started (days=90 …)`, one line per phase with the time since the start (`+4m05s progress: batch 3/50 — …`), a `still running: +…, last progress … ago` line every minute, and `finished in …` or `failed after …: <message> (code N)`. Live messages that arrive meanwhile are summarized, not listed.
+- `event loop was blocked for 6.2s while the messages stage was running`: the process was too busy to answer the socket. A close 1006 can follow.
+- Every `Disconnected` / `Connection closed` line ends with how long the socket had been up and which stage was running.
+- If the restore loses its socket, the stage waits up to 2 minutes for the daemon to reconnect and re-requests the batches that never arrived (up to 3 times per restore; Zalo may ask for one more tap on the phone). If the daemon does not come back, the stage ends with what it has and the log says so; `sync --from <date>` does the rest.
+- Name lookups Zalo refuses are logged with Zalo's own code and message, retried with a growing wait, and stopped when the refusal persists; the names not fetched stay as ids until a later restore. `ZALO_SYNC_NAME_REFRESH_MAX` (default 500) caps how many non-friend DM names one restore refreshes.
+
 ## See also
 
 - [Listener](Listener) — the daemon that populates the cache
