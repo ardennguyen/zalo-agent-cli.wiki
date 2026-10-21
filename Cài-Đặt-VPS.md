@@ -84,3 +84,5 @@ zalo-agent sync --from 2026-09-01   # xác nhận "ĐỒNG BỘ NGAY" trên đi�
 | 3847 | MCP HTTP transport (mặc định) |
 | 3456 | OAuth callback server của OA |
 | 3000 | OA webhook listener (mặc định) |
+
+Xem thêm: [Cấu hình](Cấu-Hình) — `.env`, `mcp-config.json`, systemd và reverse proxy sao chép dùng ngay cho từng mô hình.

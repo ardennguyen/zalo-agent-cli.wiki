@@ -319,6 +319,7 @@ curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
 
 ## See also
 
+- [Configuration](Configuration) — copy-paste `.env` / `mcp-config.json` for local, LAN, internet, a CRM backend and many accounts
 - [Listener](Listener) — the alternative, push-based consumer (cannot run at the same time on one account)
 - [Local Cache & Sync](Local-Cache-&-Sync) — the persistent store the server writes to, separate from its polling buffer
 - [Official Account](Official-Account) — CLI-only, no MCP tools

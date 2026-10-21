@@ -84,3 +84,5 @@ zalo-agent sync --from 2026-09-01   # confirm "ĐỒNG BỘ NGAY" on the phone
 | 3847 | MCP HTTP transport (default) |
 | 3456 | OA OAuth callback server |
 | 3000 | OA webhook listener (default) |
+
+See also: [Configuration](Configuration) for ready-to-copy `.env`, `mcp-config.json`, systemd and reverse-proxy files per setup.

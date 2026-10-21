@@ -43,6 +43,7 @@ Tổng cộng **212 lệnh**, cộng thêm **25 MCP tool**.
 
 - [Đa tài khoản & Proxy](Đa-Tài-Khoản-&-Proxy)
 - [Cài đặt VPS](Cài-Đặt-VPS)
+- [Cấu hình `.env` / `mcp-config.json` (máy, LAN, internet, CRM)](Cấu-Hình)
 - [Thẻ chuyển khoản & QR](Thẻ-Chuyển-Khoản-&-QR)
 - [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ)
 - [Bảo mật](Bảo-Mật)
@@ -119,6 +120,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 - [Multi-Account & Proxy](Multi-Account-&-Proxy)
 - [VPS / Headless Setup](VPS-Setup)
+- [Configuration: `.env` / `mcp-config.json` for local, LAN, internet and CRM](Configuration)
 - [Bank Card & QR Payments](Bank-Card-&-QR-Payments)
 - [Local Cache & Sync](Local-Cache-&-Sync)
 - [Security](Security)

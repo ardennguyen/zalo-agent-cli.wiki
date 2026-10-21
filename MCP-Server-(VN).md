@@ -319,6 +319,7 @@ curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
 
 ## Xem thêm
 
+- [Cấu hình](Cấu-Hình) — `.env` / `mcp-config.json` sao chép dùng ngay cho máy, LAN, internet, backend CRM và nhiều tài khoản
 - [Lắng nghe](Lắng-Nghe) — lựa chọn còn lại, kiểu push (không chạy song song trên cùng một tài khoản)
 - [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) — nơi lưu bền vững mà server ghi vào, tách khỏi buffer để polling của nó
 - [Official Account (VN)](Official-Account-(VN)) — chỉ dùng qua CLI, chưa có MCP tool
