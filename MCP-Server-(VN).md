@@ -286,16 +286,59 @@ zalo-agent mcp start --stop
 | `--stop` | `false` | Dừng daemon chạy ngầm của tài khoản này một cách an toàn |
 | `--status` | `false` | Xem trạng thái daemon chạy ngầm (PID, cổng channel, đường dẫn log) |
 
-## Health Check & Long-Poll Real-Time (chế độ HTTP/HTTPS)
+## Health, Readiness và Metrics (chế độ HTTP/HTTPS, engine 2.5.6+)
+
+| Route | Xác thực | Trả lời |
+|---|---|---|
+| `GET /health` | không | Còn sống hay không: `status` (luôn `ok` khi tiến trình còn trả lời), `uptime`, `threads`, và socket Zalo: `socket` (`starting`, `up`, `down`, `stopping`) cùng `ready` |
+| `GET /ready` | không | **200 chỉ khi socket Zalo đang kết nối**, ngược lại 503: dành cho load balancer hoặc bộ giám sát |
+| `GET /status` | bearer | Toàn bộ: socket và tuổi của nó, sự kiện và tin nhắn gần nhất, số sự kiện, khoảng hở chưa khôi phục, stage đồng bộ đang chạy, tồn đọng webhook, bộ đệm, bộ nhớ, độ trễ event loop, và `warnings` kèm `status: "degraded"` |
+| `GET /metrics` | bearer | Cũng thông tin đó dạng văn bản Prometheus (`zalo_up`, `zalo_webhook_pending`, `zalo_last_event_age_seconds`, …) |
 
 ```bash
 curl http://localhost:3847/health
-# → {"status":"ok","uptime":123,"threads":5}
+# → {"status":"ok","uptime":123,"threads":5,"socket":"up","ready":true}
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3847/ready        # 200, hoặc 503 khi socket đang mất
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3847/metrics | head
+zalo-agent mcp start --status        # cùng bản chụp đó từ CLI (cả `listen --status`)
+```
 
+`/health` vẫn `ok` khi socket đang mất là có chủ ý: đó là liveness. Hãy dùng `/ready` hoặc trường `socket`. Mẫu scrape và cảnh báo Prometheus nằm trong [`docs/config-samples/monitoring/`](https://github.com/ardennguyen/zalo-agent-cli/tree/main/docs/config-samples/monitoring). Đừng công bố `/metrics` hay `/status` qua reverse proxy.
+
+## Long-Poll Real-Time và Lấy Tin Theo Lô
+
+```bash
 # Chờ tối đa 300s cho tới khi có tin nhắn mới (hoặc trả về ngay nếu đã có tin sau cursor `since`)
 curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
-# → {"status":"message","message":{...},"cursor":1}
+# → {"status":"message","message":{...},"messages":[{...}],"count":1,"hasMore":false,"cursor":1}
+
+# Tối đa 50 tin mỗi lần gọi, đúng thứ tự; `cursor` là của tin CUỐI nên `since=<cursor>` tiếp tục đúng chỗ lô vừa kết thúc
+curl -s "http://localhost:3847/events/wait?since=0&limit=50&timeout=55"
+# `settle=200` (ms) chờ thêm chừng đó sau tin đầu tiên để một đợt tin đến dồn vào một phản hồi
 ```
+
+`limit` (1–100, mặc định 1) và `settleMs` cũng có ở tool `zalo_wait_for_message` và ở `zalo-agent mcp wait --limit 50 --settle 200`. Xả một đống tồn bằng cách gọi lại ngay khi `hasMore` còn true: 28 tin trong bộ đệm chỉ tốn 3 lần gọi ở `limit=10`.
+
+## Giao Webhook (engine 2.5.6+)
+
+`-w <url>` **bền vững**. Mỗi sự kiện được ghi vào `accounts/<ownId>/webhook-outbox.db` trước, rồi mới giao: đúng thứ tự, ít nhất một lần. Bên nhận hỏng, chậm (mỗi POST có 10 giây) hoặc trả khác 2xx chỉ tạo ra tồn đọng chứ không mất tin: thử lại với thời gian chờ 1 giây nhân đôi đến 5 phút, sống sót qua khởi động lại hay bị sập. Payload bị từ chối vì sai định dạng (400, 413, 422) và sự kiện quá `ZALO_WEBHOOK_MAX_AGE` (24 giờ) được chuyển vào **dead-letter**, không bao giờ bị bỏ.
+
+```bash
+zalo-agent mcp webhook status            # đang chờ, dead-letter, chờ lâu nhất, lỗi gần nhất
+zalo-agent mcp webhook list --dead       # cái nào, vì sao
+zalo-agent mcp webhook retry             # đưa dead-letter trở lại hàng đợi (tất cả, hoặc một cái theo số)
+zalo-agent mcp webhook purge             # xóa hẳn
+```
+
+`ZALO_WEBHOOK_BATCH_SIZE=10` gửi tối đa mười sự kiện mỗi POST dạng `{"event":"batch","accountId":…,"count":N,"events":[…]}`, ký trên toàn bộ body; một sự kiện đơn lẻ luôn là payload thường. Mỗi POST có `X-Zalo-Delivery` và `X-Zalo-Attempt`. Giao ít nhất một lần nên bên nhận trả 2xx ngay và loại trùng theo id tin nhắn; các bộ nhận mẫu trong repo làm vậy.
+
+## Nhật Ký (engine 2.5.6+)
+
+`daemon.log` được lọc theo mức và xoay vòng. `--log-level` / `ZALO_LOG_LEVEL`: `error`, `warn`, `info` (mặc định) hoặc `debug`. `debug` thêm một dòng cho mỗi HTTP request và mỗi tin nhắn; ở `info` chúng không được ghi, nên log của một daemon bận chỉ nói về thay đổi trạng thái và nội dung tin nhắn không lọt vào log. Mỗi dòng có thời gian ISO, hoặc `ZALO_LOG_FORMAT=json` ghi mỗi dòng một đối tượng JSON. `ZALO_LOG_MAX_SIZE` (mặc định `50m`) và `ZALO_LOG_KEEP` (mặc định 3) xoay vòng thành `daemon.log.1`, `.2`…
+
+## Gửi Markdown (engine 2.5.6+)
+
+Zalo hiển thị nguyên văn `**đậm**` và `- mục`: chữ đậm, gạch đầu dòng và tiêu đề chỉ tồn tại dưới dạng các khoảng style gửi kèm văn bản. Vì vậy `zalo_send_message` **mặc định chuyển Markdown**: `**đậm**`, `*nghiêng*`, `~~gạch~~`, `# tiêu đề`, `- danh sách` (gạch đầu dòng thật, mục lồng nhau được thụt vào), danh sách `1.` (giữ nguyên số), `> trích dẫn`, `\`mã\``, `[chữ](url)` (thành `chữ (url)`, Zalo tự gắn link), và màu `{red:chữ}`. Văn bản không phải Markdown (`snake_case`, `2 * 3 * 4`) được giữ nguyên. `format: "plain"` gửi đúng như đã viết; `ZALO_SEND_FORMAT=plain` đổi mặc định. Mention `@[uid]` và định dạng dùng chung được.
 
 ## Bảo mật
 

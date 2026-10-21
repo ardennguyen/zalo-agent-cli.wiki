@@ -71,6 +71,19 @@ zalo-agent msg send <threadId> "**Bold** *Italic* __Underline__ ~~Strike~~ {red:
 | `{big:text}` | Large font |
 | `{small:text}` | Small font |
 
+### Real Markdown (`--markdown`, engine 2.5.6+)
+
+Zalo shows typed `**bold**` and `- item` as typed, because bold, bullets and headings exist only as style ranges. `--markdown` converts real Markdown (not the `--md` mini-syntax above, where `__x__` is underline):
+
+```bash
+zalo-agent msg send <threadId> --markdown "# Report
+- **3** orders done
+- *2* waiting
+See [details](https://example.com)"
+```
+
+`**bold**`/`__bold__`, `*italic*`/`_italic_`, `~~strike~~`, `#` headings (bold; `#` and `##` also big), `-` `*` `+` bullets (real bullets, nesting indents), `1.` lists (numbers kept as typed), `> quotes`, code, `[text](url)` (becomes `text (url)`), `{red:text}`. Text that is not Markdown (`snake_case`, `2 * 3 * 4`) is left alone. `ZALO_SEND_FORMAT=markdown` makes it the default for the CLI; the MCP tool `zalo_send_message` converts by default.
+
 ### Manual style (`--style`)
 
 ```bash

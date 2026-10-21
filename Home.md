@@ -16,7 +16,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 ## Danh Sách Lệnh
 
-Tổng cộng **212 lệnh**, cộng thêm **25 MCP tool**.
+Tổng cộng **222 lệnh**, cộng thêm **25 MCP tool**.
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
@@ -36,7 +36,8 @@ Tổng cộng **212 lệnh**, cộng thêm **25 MCP tool**.
 | [Ngân hàng](Ngân-Hàng) | 5 | Tài khoản ngân hàng đã lưu, danh sách ngân hàng được hỗ trợ | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ, tự lấp khoảng trống khi mất kết nối |
 | [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | 5 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` |
-| [MCP Server](MCP-Server-(VN)) | 3 | `mcp start`, `wait`, `mark-read` — 25 tool cho AI agent + CLI zero-polling |
+| [MCP Server](MCP-Server-(VN)) | 7 | `mcp start`, `wait`, `mark-read`, `webhook status/list/retry/purge` — 25 tool cho AI agent, webhook bền vững, health/metrics |
+| [Đa tài khoản & Proxy](Đa-Tài-Khoản-&-Proxy) | 6 | `fleet ports/status/start/stop/restart/generate` — vận hành nhiều tài khoản trên một máy |
 | [**`oa`** Official Account](Official-Account-(VN)) | 32 | OAuth login, gửi tin nhắn, follower, tag, bài viết, cửa hàng, webhook |
 
 ## Hướng Dẫn
@@ -93,7 +94,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Command Reference
 
-**212 commands**, plus **25 MCP tools**.
+**222 commands**, plus **25 MCP tools**.
 
 | Group | Commands | Description |
 |-------|----------|-------------|
@@ -113,7 +114,8 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Bank](Bank) | 5 | Saved bank accounts, supported banks | Zalo Shop catalogs & products |
 | [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache, heals its own gaps |
 | [Local Cache & Sync](Local-Cache-&-Sync) | 5 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` |
-| [MCP Server](MCP-Server) | 3 | `mcp start`, `wait`, `mark-read` — 25 tools for AI agents + CLI zero-polling |
+| [MCP Server](MCP-Server) | 7 | `mcp start`, `wait`, `mark-read`, `webhook status/list/retry/purge` — 25 tools for AI agents, durable webhook, health and metrics |
+| [Multi-Account & Proxy](Multi-Account-&-Proxy) | 6 | `fleet ports/status/start/stop/restart/generate` — run many accounts on one machine |
 | [**`oa`** Official Account](Official-Account) | 32 | OAuth login, messaging, followers, tags, articles, store, webhook |
 
 ### Guides

@@ -286,16 +286,59 @@ zalo-agent mcp start --stop
 | `--stop` | `false` | Gracefully stop the running background daemon for this account |
 | `--status` | `false` | Show background daemon status (PID, channel port, log path) |
 
-## Health Check & Real-Time Long-Poll (HTTP/HTTPS mode)
+## Health, Readiness and Metrics (HTTP/HTTPS mode, engine 2.5.6+)
+
+| Route | Auth | Answers |
+|---|---|---|
+| `GET /health` | none | Liveness: `status` (always `ok` while the process answers), `uptime`, `threads`, and the Zalo socket: `socket` (`starting`, `up`, `down`, `stopping`) and `ready` |
+| `GET /ready` | none | **200 only while the Zalo socket is up**, else 503: for a load balancer or supervisor |
+| `GET /status` | bearer | Everything: socket and its age, last event and message, event counts, pending coverage gaps, running sync stage, webhook backlog, buffer, memory, event-loop delay, and `warnings` with `status: "degraded"` |
+| `GET /metrics` | bearer | The same as Prometheus text (`zalo_up`, `zalo_webhook_pending`, `zalo_last_event_age_seconds`, …) |
 
 ```bash
 curl http://localhost:3847/health
-# → {"status":"ok","uptime":123,"threads":5}
+# → {"status":"ok","uptime":123,"threads":5,"socket":"up","ready":true}
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3847/ready        # 200, or 503 while the socket is down
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3847/metrics | head
+zalo-agent mcp start --status        # the same snapshot from the CLI (`listen --status` too)
+```
 
+`/health` staying `ok` while the socket is down is deliberate: it is liveness. Use `/ready` or the `socket` field. Prometheus scrape and alert samples are in [`docs/config-samples/monitoring/`](https://github.com/ardennguyen/zalo-agent-cli/tree/main/docs/config-samples/monitoring). Do not publish `/metrics` or `/status` through a reverse proxy.
+
+## Real-Time Long-Poll and Batch Pull
+
+```bash
 # Wait up to 300s for the next incoming message (or return immediately if a message after `since` is already buffered)
 curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
-# → {"status":"message","message":{...},"cursor":1}
+# → {"status":"message","message":{...},"messages":[{...}],"count":1,"hasMore":false,"cursor":1}
+
+# Up to 50 messages per call, in order; `cursor` is the LAST one's, so `since=<cursor>` continues where the batch ended
+curl -s "http://localhost:3847/events/wait?since=0&limit=50&timeout=55"
+# `settle=200` (ms) waits that long after the first message so a burst arrives in one reply
 ```
+
+`limit` (1–100, default 1) and `settleMs` also exist on the `zalo_wait_for_message` tool and as `zalo-agent mcp wait --limit 50 --settle 200`. Drain a backlog by calling again at once while `hasMore` is true: 28 buffered messages took 3 calls at `limit=10`.
+
+## Webhook Delivery (engine 2.5.6+)
+
+`-w <url>` is **durable**. Each event is written to `accounts/<ownId>/webhook-outbox.db` first, then delivered in order, at least once. A receiver that is down, slow (a POST has 10 s) or answering anything but 2xx costs a backlog, not messages: retries wait 1 s doubling to 5 min and survive a restart or crash. A payload the receiver refuses as malformed (400, 413, 422) and an event older than `ZALO_WEBHOOK_MAX_AGE` (24 h) are **dead-lettered**, never dropped.
+
+```bash
+zalo-agent mcp webhook status            # queued, dead-lettered, oldest wait, last error
+zalo-agent mcp webhook list --dead       # which, and why
+zalo-agent mcp webhook retry             # put dead letters back (all, or one by number)
+zalo-agent mcp webhook purge             # delete them for good
+```
+
+`ZALO_WEBHOOK_BATCH_SIZE=10` sends up to ten events per POST as `{"event":"batch","accountId":…,"count":N,"events":[…]}`, signed over the whole body; a lone event is always the plain payload. Every POST carries `X-Zalo-Delivery` and `X-Zalo-Attempt`. Delivery is at least once, so the receiver answers 2xx at once and de-duplicates on the message id; the sample receivers in the repo do.
+
+## Logging (engine 2.5.6+)
+
+`daemon.log` is filtered by level and rotated. `--log-level` / `ZALO_LOG_LEVEL`: `error`, `warn`, `info` (default) or `debug`. `debug` adds a line per HTTP request and per message; at `info` they are left out, so a busy daemon's log is about state changes and message text stays out of it. Each line has an ISO timestamp, or `ZALO_LOG_FORMAT=json` writes one JSON object per line. `ZALO_LOG_MAX_SIZE` (default `50m`) and `ZALO_LOG_KEEP` (default 3) rotate it to `daemon.log.1`, `.2`…
+
+## Sending Markdown (engine 2.5.6+)
+
+Zalo shows `**bold**` and `- item` exactly as typed: bold, bullets and headings exist only as style ranges sent with the text. `zalo_send_message` therefore **converts Markdown by default**: `**bold**`, `*italic*`, `~~strike~~`, `# headings`, `- bullet lists` (real bullets, nested items indented), `1.` lists (numbers kept), `> quotes`, `\`code\``, `[text](url)` (becomes `text (url)`, which Zalo links), and `{red:text}` colors. Text that is not Markdown (`snake_case`, `2 * 3 * 4`) is left alone. `format: "plain"` sends exactly what was written; `ZALO_SEND_FORMAT=plain` changes the default. `@[uid]` mentions and formatting combine.
 
 ## Security
 

@@ -76,6 +76,13 @@ zalo-agent sync --from 2026-09-01   # xác nhận "ĐỒNG BỘ NGAY" trên đi�
 > [!WARNING]
 > **Không** dừng listener khi chạy sync. Công thức cũ `pm2 stop` → sync → `pm2 start` giờ gây hại: khoảng thời gian daemon tắt sẽ tạo ra một khoảng trống dữ liệu mới — đúng thứ mà lệnh sync định lấp.
 
+## Nhiều tài khoản và giám sát (engine 2.5.6+)
+
+- **File cho trình giám sát:** `zalo-agent fleet generate --out <dir>` ghi systemd template unit (`zalo-mcp@<ownId>`), file env kèm token tự sinh cho từng tài khoản, và Caddyfile. Xem [Đa tài khoản & Proxy](Đa-Tài-Khoản-&-Proxy) và [Cấu hình](Cấu-Hình).
+- **Giám sát:** `GET /ready` (200 chỉ khi socket Zalo đang kết nối), `/status` và `/metrics` (Prometheus, sau token), `zalo-agent fleet status --check`. Mẫu scrape và cảnh báo: `docs/config-samples/monitoring/`.
+- **Log:** `ZALO_LOG_LEVEL=info` (mặc định) giữ `daemon.log` của một daemon bận ở mức thay đổi trạng thái; xoay vòng ở 50 MB (`ZALO_LOG_MAX_SIZE`, `ZALO_LOG_KEEP`), và `ZALO_LOG_FORMAT=json` hợp với công cụ thu log.
+- **Bên nhận webhook chết không làm mất gì:** webhook được xếp hàng trên đĩa và thử lại (`zalo-agent mcp webhook status`).
+
 ## Tường lửa
 
 | Port | Dùng cho |

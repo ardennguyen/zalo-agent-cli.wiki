@@ -52,6 +52,12 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 
 > Mặc định của `-e` là `message,friend,group,reaction,read` (cả 5 loại sự kiện). Truyền `-e` với một tập con (ví dụ `-e message,friend`) để thu hẹp output — `--events`, `--filter` và `--no-self` chỉ quyết định cái gì được in ra và chuyển tiếp, không bao giờ quyết định cái gì được lưu.
 
+## Giao webhook và log của daemon (engine 2.5.6+)
+
+`-w` bền vững: mỗi sự kiện được xếp hàng trên đĩa (`webhook-outbox.db`) và giao đúng thứ tự, ít nhất một lần, thử lại với thời gian chờ tăng dần khi bên nhận hỏng, và được giữ qua các lần khởi động lại. Dead-letter và tồn đọng: `zalo-agent mcp webhook status|list|retry|purge`. `ZALO_WEBHOOK_BATCH_SIZE` gộp sự kiện; bên nhận trả 2xx ngay và loại trùng theo id tin nhắn. Chi tiết ở [MCP Server](MCP-Server-(VN)).
+
+Khi chạy nền (`-d`), `daemon.log` có dấu thời gian, mức log (`--log-level error|warn|info|debug`; các dòng theo từng sự kiện là `debug`) và xoay vòng theo dung lượng. `zalo-agent listen --status` in tình trạng daemon: socket, sự kiện gần nhất, khoảng hở, tồn đọng webhook, bộ nhớ.
+
 ## Ngoài việc in ra màn hình
 
 `listen` không chỉ đọc. Mỗi lần chạy nó còn:

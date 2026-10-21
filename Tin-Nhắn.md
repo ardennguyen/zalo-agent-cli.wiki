@@ -71,6 +71,19 @@ zalo-agent msg send <threadId> "**Đậm** *Nghiêng* __Gạch dưới__ ~~Gạc
 | `{big:text}` | Cỡ chữ lớn |
 | `{small:text}` | Cỡ chữ nhỏ |
 
+### Markdown thật (`--markdown`, engine 2.5.6+)
+
+Zalo hiển thị nguyên văn `**đậm**` và `- mục` khi gõ, vì chữ đậm, gạch đầu dòng và tiêu đề chỉ tồn tại dưới dạng các khoảng style. `--markdown` chuyển Markdown thật (không phải cú pháp `--md` ở trên, nơi `__x__` là gạch chân):
+
+```bash
+zalo-agent msg send <threadId> --markdown "# Báo cáo
+- **3** đơn đã xong
+- *2* đơn đang chờ
+Xem [chi tiết](https://example.com)"
+```
+
+`**đậm**`/`__đậm__`, `*nghiêng*`/`_nghiêng_`, `~~gạch~~`, tiêu đề `#` (in đậm; `#` và `##` còn to hơn), gạch đầu dòng `-` `*` `+` (gạch đầu dòng thật, mục lồng nhau được thụt vào), danh sách `1.` (giữ nguyên số), `> trích dẫn`, mã, `[chữ](url)` (thành `chữ (url)`), `{red:chữ}`. Văn bản không phải Markdown (`snake_case`, `2 * 3 * 4`) được giữ nguyên. `ZALO_SEND_FORMAT=markdown` đặt nó làm mặc định cho CLI; tool MCP `zalo_send_message` mặc định đã chuyển đổi.
+
 ### Định dạng thủ công (`--style`)
 
 ```bash

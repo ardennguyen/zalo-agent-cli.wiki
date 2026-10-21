@@ -76,6 +76,13 @@ zalo-agent sync --from 2026-09-01   # confirm "ĐỒNG BỘ NGAY" on the phone
 > [!WARNING]
 > Do **not** stop the listener around a sync. The old `pm2 stop` → sync → `pm2 start` recipe is actively harmful: the daemon's downtime opens a fresh coverage gap, which is the very thing the sync was meant to close.
 
+## Many accounts and monitoring (engine 2.5.6+)
+
+- **Supervisor files:** `zalo-agent fleet generate --out <dir>` writes the systemd template unit (`zalo-mcp@<ownId>`), env files with a generated token per account, and a Caddyfile. See [Multi-Account & Proxy](Multi-Account-&-Proxy) and [Configuration](Configuration).
+- **Monitoring:** `GET /ready` (200 only while the Zalo socket is up), `/status` and `/metrics` (Prometheus, behind the token), `zalo-agent fleet status --check`. Scrape and alert samples: `docs/config-samples/monitoring/`.
+- **Logs:** `ZALO_LOG_LEVEL=info` (default) keeps a busy daemon's `daemon.log` to state changes; it rotates at 50 MB (`ZALO_LOG_MAX_SIZE`, `ZALO_LOG_KEEP`), and `ZALO_LOG_FORMAT=json` suits a log shipper.
+- **A receiver that goes down loses nothing:** the webhook is queued on disk and retried (`zalo-agent mcp webhook status`).
+
 ## Firewall
 
 | Port | Used by |

@@ -52,6 +52,12 @@ zalo-agent listen --account <ACCOUNT_ID> -w https://your-n8n.com/webhook/zalo
 
 > The default for `-e` is `message,friend,group,reaction,read` (all five event types). Pass `-e` with a subset (e.g., `-e message,friend`) to narrow what is printed and forwarded — `--events`, `--filter` and `--no-self` choose what is printed and forwarded, never what is stored.
 
+## Webhook delivery and daemon logs (engine 2.5.6+)
+
+`-w` is durable: each event is queued on disk (`webhook-outbox.db`) and delivered in order, at least once, retried with growing waits while the receiver is down, and kept across restarts. Dead letters and the backlog: `zalo-agent mcp webhook status|list|retry|purge`. `ZALO_WEBHOOK_BATCH_SIZE` batches events; the receiver answers 2xx at once and de-duplicates on the message id. See [MCP Server](MCP-Server) for the details.
+
+As a background daemon (`-d`) its `daemon.log` has timestamps, a level (`--log-level error|warn|info|debug`; the per-event lines are `debug`) and size rotation. `zalo-agent listen --status` prints the daemon's health: socket, last event, gaps, webhook backlog, memory.
+
 ## What it does besides printing
 
 `listen` is not read-only. On every run it also:
