@@ -91,6 +91,10 @@ See [details](https://example.com)"
 zalo-agent msg send <threadId> "Hello World" --style 0:5:bold 6:5:italic
 ```
 
+### Long messages (engine 2.5.8+)
+
+Zalo refuses one oversized message (a plain text past 3000 characters, or a styled one whose text plus style data passes about 3 KB; a Chinese character is 3 bytes and every bullet or bold word adds style data). Zalo Web never sends one: it cuts the text and sends the parts in order. `msg send` does the same: a text over 3000 bytes is split at a newline, else a sentence end or a space (Chinese `。！？，` count), never inside an emoji or an `@mention`, and the parts go out 300 ms apart. `--urgency` and `--quote` apply to the first part; if Zalo refuses a part the rest are not sent and the error says how many already went out. A text that fits is sent exactly as written. With `--json` the reply adds `splitInto` and `parts[]` (`msgId`, `cliMsgId` of each).
+
 ## Mentions
 
 Write `@[userId]` in the message body. It expands to `@Display Name` and the

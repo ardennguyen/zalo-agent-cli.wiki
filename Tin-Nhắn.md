@@ -91,6 +91,10 @@ Xem [chi tiết](https://example.com)"
 zalo-agent msg send <threadId> "Hello World" --style 0:5:bold 6:5:italic
 ```
 
+### Tin nhắn dài (engine 2.5.8+)
+
+Zalo từ chối một tin quá lớn (văn bản thuần quá 3000 ký tự, hoặc tin có định dạng mà chữ cộng dữ liệu style vượt khoảng 3 KB; một chữ Hán là 3 byte, mỗi gạch đầu dòng hay chữ đậm thêm dữ liệu style). Zalo Web không bao giờ gửi tin như vậy: nó cắt rồi gửi lần lượt các phần. `msg send` làm đúng như thế: văn bản quá 3000 byte được cắt ở dòng mới, không có thì ở cuối câu hoặc dấu cách (cả `。！？，` của tiếng Trung), không bao giờ cắt giữa emoji hay `@mention`, và các phần được gửi cách nhau 300 ms. `--urgency` và `--quote` chỉ áp dụng cho phần đầu; nếu Zalo từ chối một phần thì các phần sau không được gửi và thông báo lỗi nêu đã gửi được mấy phần. Văn bản vừa một tin được gửi nguyên văn. Với `--json`, kết quả có thêm `splitInto` và `parts[]` (`msgId`, `cliMsgId` của từng phần).
+
 ## Nhắc Tên (Mention)
 
 Viết `@[userId]` ngay trong nội dung tin nhắn. Nó sẽ được thay bằng

@@ -100,10 +100,10 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | `zalo_search_threads` | Tìm thread theo tên, fuzzy match không phân biệt dấu tiếng Việt | `query`, `type` (dm/group/all), `limit` |
 | `zalo_mark_read` | Đánh dấu đã đọc các tin trong buffer tới cursor **cho consumer này**. Không xóa tin nào | `cursor`, `consumer?` |
 | `zalo_get_history` | Lấy tin nhắn cũ: đọc cache cục bộ trước (mọi thứ listener đã lưu và `sync` đã khôi phục — có thể là toàn bộ lịch sử), chỉ hỏi server Zalo khi cache không có gì cho thread đó. `source` cho biết nguồn nào | `threadId`, `threadType?`, `limit`, `before?` (cursor của cache), `lastMsgId?` (cursor của server) |
-| `zalo_view_media` | Mở file ảnh/audio/video đã nhận bằng trình xem của hệ thống, tự tải trước nếu cần. Mở được mọi tin có trong cache, không chỉ tin trong buffer | `messageId`, `threadId?`, `open` |
+| `zalo_view_media` | Mở file ảnh/audio/video đã nhận bằng trình xem của hệ thống, tự tải trước nếu cần. Mở được mọi tin có trong cache, không chỉ tin trong buffer | `msgId`, `threadId?`, `open` |
 | `zalo_react` | Thả cảm xúc vào một tin nhắn, giống `msg react`. Bị từ chối, không gửi gì, khi `cliMsgId` của tin không được truyền vào và cũng không có trong cache | `msgId`, `threadId`, `reaction`, `threadType?`, `cliMsgId?` |
 | `zalo_undo` | Thu hồi một tin của chính bạn ở cả hai phía, giống `msg undo` — cùng quy tắc `cliMsgId` | `msgId`, `threadId`, `threadType?`, `cliMsgId?` |
-| `zalo_get_group_members` | Danh sách thành viên nhóm, giống `group members`, kèm tên hiển thị của từng người (lấy từ cache, không có thì hỏi Zalo). Không ghi gì vào `zalo.db` | `groupId` |
+| `zalo_get_group_members` | Danh sách thành viên nhóm, giống `group members`, kèm `userId` (`uid` là cùng giá trị, giữ lại cho client cũ) và tên hiển thị của từng người (lấy từ cache, không có thì hỏi Zalo). Không ghi gì vào `zalo.db` | `groupId` |
 | `zalo_list_conversations` | Các hội thoại gần đây từ cache cục bộ, mới nhất trước, giống `conv recent`, mỗi hội thoại kèm `readState`. Không giới hạn ở những gì đến sau khi server khởi động | `type` (dm/group/all), `limit` (cho mỗi loại) |
 | `zalo_coverage` | Báo cáo chỉ đọc về các khoảng trống còn chờ trong cache, kèm lệnh `zalo-agent sync --from <ngày>` để khôi phục | — |
 | `zalo_sync` | Chỉ gọi khi chủ tài khoản yêu cầu rõ: bắt đầu khôi phục tin nhắn (xác nhận trên điện thoại) hoặc đồng bộ cảm xúc; trả về ngay job ID | `requestId`, `stage?`, `days?`, `from?`, `waitMs?`, `applyRemovals?` |
@@ -111,7 +111,7 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | `zalo_search_messages` | Tìm kiếm nội dung tin nhắn trên toàn bộ cache SQLite cục bộ (`zalo.db`), không gọi mạng | `query`, `threadId?`, `senderId?`, `since?`, `until?`, `limit?` |
 | `zalo_lookup_user` | Tra cứu người dùng Zalo theo số điện thoại, username, userId, hoặc xem hồ sơ tài khoản đang đăng nhập (`self: true`) | Một trong `self: true`, `phone`, `username`, `userId` |
 | `zalo_forward_message` | Chuyển tiếp một tin nhắn đã có trong cache (`msgId`) sang DM hoặc nhóm khác (tương đương `msg forward`) | `msgId`, `threadId`, `threadType?` |
-| `zalo_delete_message` | Xóa tin nhắn ở phía mình (`everyone: false`) hoặc xóa cho mọi người trong nhóm (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `uidFrom?`, `everyone?` |
+| `zalo_delete_message` | Xóa tin nhắn ở phía mình (`everyone: false`) hoặc xóa cho mọi người trong nhóm (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `senderId?`, `everyone?` |
 | `zalo_reminder` | Tạo, liệt kê, xem chi tiết, xem phản hồi, sửa hoặc xóa nhắc hẹn trong DM hoặc nhóm | `action`, `threadId?`, `reminderId?`, `title?`, `time?`, `repeat?` |
 | `zalo_note` | Tạo/sửa ghi chú nhóm, liệt kê bảng tin nhóm, hoặc ghim/bỏ ghim tin nhắn văn bản trong cache | `action`, `groupId?`, `threadId?`, `noteId?`, `title?`, `pin?`, `msgId?` |
 | `zalo_poll` | Tạo, xem chi tiết, bình chọn, rút phiếu, thêm lựa chọn, khóa hoặc chia sẻ bình chọn nhóm | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
@@ -123,6 +123,24 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 > **Lưu ý về `zalo_group`.** `groupId` là số (tìm bằng `zalo_search_threads`) và bắt buộc trừ `create`; danh sách thành viên vẫn do `zalo_get_group_members` trả về, `info` không kèm. `create` và `add_members` nhận 1–100 `userIds` dạng số; Zalo có thể từ chối một số người, phản hồi nêu ai đã `added` và ai `failed` (`add_members` mà Zalo không nhận ai thì là lỗi). `remove_member` nhận một `userId` và báo lỗi nếu Zalo từ chối (chỉ chủ nhóm hoặc quản trị viên mới xóa được thành viên). `leave` nhận `silent: true` để rời mà không đăng thông báo thường lệ vào nhóm; khi bạn không còn ở trong nhóm (Zalo trả mã 167) hoặc xóa người không có trong nhóm (mã 165), tool giải thích bằng lời. Chủ nhóm vẫn rời được nhóm của mình. `added` của `create` chỉ gồm các thành viên bạn đã yêu cầu, dù Zalo cũng tính cả người tạo nhóm. `leave` và `remove_member` không hoàn tác được từ tool nên cần `confirm: true`. Đó chỉ là một tham số, không phải hộp thoại, nên luồng tự động/headless không bị chặn: gửi `confirm: true`, hoặc tắt bước kiểm tra bằng `"groupConfirm": false` trong `mcp-config.json` hay `ZALO_MCP_GROUP_CONFIRM=0` (biến môi trường được ưu tiên; `1` bật lại). Tool đã được chạy thử trên tài khoản thật với các nhóm tạm thời (tạo, xem thông tin, thêm, xóa, rời im lặng). Đã đo trên tài khoản thật: với `silent: true`, thành viên thường không thấy thông báo "đã rời nhóm" nhưng chủ nhóm vẫn thấy. Chủ nhóm rời nhóm thì quyền chủ nhóm được chuyển trước, nên người nhận thấy thông báo: hãy chuyển quyền (`group transfer-owner`) rồi rời với tư cách thành viên thường để thông báo không đến những người còn lại.
 >
 > **Lưu ý về `zalo_friend`.** `userId` là số và bắt buộc với `status`, `send`, `accept`, `reject`, `undo`; tìm bằng `zalo_lookup_user`. Zalo không có danh sách lời mời đến, nên `received_requests` đọc các mục "lời mời kết bạn đã nhận" trong danh sách gợi ý kết bạn (mới nhất trước, kèm lời nhắn của người gửi). `status` trả `is_friend`, `is_requested`, `is_requesting` dạng boolean; chiều của hai cờ sau chưa được đo trên tài khoản thật, vì vậy dùng hai danh sách lời mời để biết chiều. Khi Zalo từ chối `send` (đã là bạn, bị chặn, gửi quá nhiều), lỗi nêu lý do bằng đúng lời của CLI. Zalo giới hạn số lời mời một tài khoản được gửi, nên gửi có chừng mực. Tool mới chỉ được kiểm thử offline.
+
+### Một khái niệm, một tên (engine 2.5.8+)
+
+| Khái niệm | Tên | Ghi chú |
+|-----------|-----|---------|
+| hội thoại | `threadId` | DM: id người kia; nhóm: id nhóm (tool chỉ dành cho nhóm gọi là `groupId`, cùng giá trị); `me` là My Documents |
+| một tin nhắn | `msgId` | cùng một tên ở mọi tham số và kết quả; tin live còn mang thêm `id`, kết quả gửi còn mang thêm `messageId` (cùng giá trị, giữ lại cho client cũ) |
+| id phía client của tin | `cliMsgId` | `zalo_send_message` trả về; `zalo_react` và `zalo_undo` cần |
+| người dùng | `userId` | tác giả của tin là `senderId`; thành viên nhóm có `userId` (và `uid`, cùng giá trị); `@[userId]` để tag |
+| loại hội thoại | `threadType` | tham số: số `0` (DM) hoặc `1` (nhóm), hoặc bỏ trống; tin nhắn hiện chữ `"dm"` / `"group"`, đừng truyền chữ đó lại |
+
+Hai tham số đã đổi tên cho khớp bảng: `zalo_view_media` nhận `msgId` (trước là `messageId`) và `zalo_delete_message` nhận `senderId` (trước là `uidFrom`). Server cũng gửi các quy tắc này, cùng vài quy tắc khác cho agent, dưới dạng `instructions` của MCP khi client kết nối.
+
+### Gửi văn bản qua MCP (engine 2.5.8+)
+
+- Đặt **xuống dòng thật** trong `text`. Hai ký tự dấu gạch chéo ngược và `n` sẽ hiện nguyên như vậy trên Zalo; kết quả có cảnh báo khi thấy chúng (tin vẫn được gửi nguyên văn).
+- Markdown mặc định được chuyển thành định dạng Zalo (`format: "plain"` gửi nguyên văn).
+- Văn bản quá 3000 byte được gửi thành nhiều tin, như Zalo Web; kết quả có thêm `splitInto` và `parts[]`.
 
 ### Cơ chế Cursor
 

@@ -100,10 +100,10 @@ Filter noise — watch only DMs, or only specific groups:
 | `zalo_search_threads` | Fuzzy, Vietnamese-accent-insensitive search for a thread by name | `query`, `type` (dm/group/all), `limit` |
 | `zalo_mark_read` | Mark buffered messages up to a cursor as read **for this consumer**. Deletes nothing | `cursor`, `consumer?` |
 | `zalo_get_history` | Older messages: the local cache first (everything the listener stored and `sync` restored — can be the full history), the Zalo server only when the cache has nothing for the thread. `source` says which | `threadId`, `threadType?`, `limit`, `before?` (cache cursor), `lastMsgId?` (server cursor) |
-| `zalo_view_media` | Open a received image/audio/video with the system viewer, downloading it first if needed. Works for any cached message, not just buffered ones | `messageId`, `threadId?`, `open` |
+| `zalo_view_media` | Open a received image/audio/video with the system viewer, downloading it first if needed. Works for any cached message, not just buffered ones | `msgId`, `threadId?`, `open` |
 | `zalo_react` | React to a message, as `msg react` does. Refused, with nothing sent, when the message's `cliMsgId` is neither passed nor cached | `msgId`, `threadId`, `reaction`, `threadType?`, `cliMsgId?` |
 | `zalo_undo` | Recall one of your own messages for everyone, as `msg undo` does — the same `cliMsgId` rule | `msgId`, `threadId`, `threadType?`, `cliMsgId?` |
-| `zalo_get_group_members` | A group's members, as `group members` lists them, each with a display name (the cache's, else Zalo's). Writes nothing to `zalo.db` | `groupId` |
+| `zalo_get_group_members` | A group's members, as `group members` lists them, each with a `userId` (`uid` is the same value, kept for older clients) and a display name (the cache's, else Zalo's). Writes nothing to `zalo.db` | `groupId` |
 | `zalo_list_conversations` | Recent conversations from the local cache, newest first, as `conv recent` lists them, each with its `readState`. Not limited to what arrived since the server started | `type` (dm/group/all), `limit` (per type) |
 | `zalo_coverage` | Read-only report of the cache's pending coverage gaps, and the `zalo-agent sync --from <date>` run that restores them | — |
 | `zalo_sync` | Only after an explicit owner request: start a phone-confirmed message restore or reaction sync; returns immediately with a job ID | `requestId`, `stage?`, `days?`, `from?`, `waitMs?`, `applyRemovals?` |
@@ -111,7 +111,7 @@ Filter noise — watch only DMs, or only specific groups:
 | `zalo_search_messages` | Search message text across the local SQLite cache (`zalo.db`), zero network calls | `query`, `threadId?`, `senderId?`, `since?`, `until?`, `limit?` |
 | `zalo_lookup_user` | Look up a Zalo user by phone, username, or userId, or inspect the logged-in account (`self: true`) | One of `self: true`, `phone`, `username`, `userId` |
 | `zalo_forward_message` | Forward a cached message (`msgId`) to another DM or group (`msg forward` parity) | `msgId`, `threadId`, `threadType?` |
-| `zalo_delete_message` | Delete a message from own view (`everyone: false`) or for everyone in a group (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `uidFrom?`, `everyone?` |
+| `zalo_delete_message` | Delete a message from own view (`everyone: false`) or for everyone in a group (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `senderId?`, `everyone?` |
 | `zalo_reminder` | Create, list, inspect, view responses, edit, or remove reminders in a DM or group | `action`, `threadId?`, `reminderId?`, `title?`, `time?`, `repeat?` |
 | `zalo_note` | Create/edit group notes, list group board items, or pin/unpin a cached text message | `action`, `groupId?`, `threadId?`, `noteId?`, `title?`, `pin?`, `msgId?` |
 | `zalo_poll` | Create, inspect, vote, unvote, add options, lock, or share a group poll | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
@@ -123,6 +123,24 @@ Filter noise — watch only DMs, or only specific groups:
 > **`zalo_group` notes.** `groupId` is numeric (find it with `zalo_search_threads`) and required except for `create`; `zalo_get_group_members` still lists a group's members, and `info` leaves them out. `create` and `add_members` take 1–100 numeric `userIds`; Zalo can refuse some of them, and the reply lists who was `added` and who `failed` (an `add_members` that took nobody is an error). `remove_member` takes one `userId`, and is an error if Zalo refuses (only an owner or admin can remove members). `leave` takes `silent: true` to leave without the usual notice to the group; leaving a group you are not in (Zalo answers code 167) and removing someone who is not in it (code 165) are explained in plain words. An owner can leave their own group. `create`'s `added` lists only the members you asked for, even though Zalo also counts the creator. `leave` and `remove_member` cannot be undone from the tool, so they need `confirm: true`. That is a plain parameter, never a prompt, so automatic and headless flows are not blocked: send `confirm: true`, or switch the check off with `"groupConfirm": false` in `mcp-config.json` or `ZALO_MCP_GROUP_CONFIRM=0` (the environment variable wins; `1` turns it back on). The tool has been run against a live account on throwaway groups (create, info, add, remove, silent leave). Measured live: with `silent: true` ordinary members do not see the "left the group" notice, but the group's owner still does. An owner who leaves hands ownership over first, so the new owner sees it: transfer ownership (`group transfer-owner`) and leave as an ordinary member to keep the leave quiet for everyone else.
 >
 > **`zalo_friend` notes.** `userId` is numeric and required for `status`, `send`, `accept`, `reject` and `undo`; find it with `zalo_lookup_user`. Zalo has no incoming-requests list, so `received_requests` reads the friend-recommendation feed's "received friend request" items (newest first, with the sender's message). `status` returns `is_friend`, `is_requested` and `is_requesting` as booleans; which direction the last two mean has not been measured on a live account, so use the two request lists for direction. A refused `send` (already friends, blocked, too many requests) explains Zalo's code in the CLI's words. Zalo limits how many requests an account may send, so send sparingly. The tool is covered by offline tests only.
+
+### One name for each id (engine 2.5.8+)
+
+| Concept | Name | Notes |
+|---------|------|-------|
+| a conversation | `threadId` | a user id for a DM, the group id for a group (`groupId` in group-only tools, the same value); `me` is My Documents |
+| one message | `msgId` | the same name in every input and reply; live messages also carry it as `id`, a send reply as `messageId` (same value, kept for older clients) |
+| the sender's own id for a message | `cliMsgId` | returned by `zalo_send_message`; `zalo_react` and `zalo_undo` need it |
+| a Zalo user | `userId` | a message's author is `senderId`; group members have `userId` (and `uid`, the same value); `@[userId]` mentions someone |
+| conversation type | `threadType` | input: the number `0` (DM) or `1` (group), or leave it out; messages show the text `"dm"` / `"group"`, which is never passed back |
+
+Two parameters were renamed to fit the table: `zalo_view_media` takes `msgId` (was `messageId`) and `zalo_delete_message` takes `senderId` (was `uidFrom`). The server also sends these rules, and a few more for the agent, as its MCP `instructions` when a client connects.
+
+### Sending text through MCP (engine 2.5.8+)
+
+- Put **real line breaks** in `text`. The two characters backslash and `n` are shown by Zalo as typed; the reply carries a warning when it sees them (the text is still sent as written).
+- Markdown is converted to Zalo formatting by default (`format: "plain"` sends it as written).
+- A text over 3000 bytes goes out as several messages, as Zalo Web sends it; the reply adds `splitInto` and `parts[]`.
 
 ### Cursor-based Polling
 
