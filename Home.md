@@ -4,6 +4,8 @@
 
 Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển khoản ngân hàng, thanh toán QR.
 
+> Tài liệu này được đối chiếu với **engine 2.5.9** (2026-10-29). Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+
 ## Bắt Đầu Nhanh
 
 ```bash
@@ -81,6 +83,8 @@ zalo-agent-cli © 2026 Arden Nguyen Duc Huy được cấp phép theo [CC BY-NC-
 ## English
 
 CLI tool for Zalo automation — multi-account, proxy support, bank transfers, QR payments.
+
+> Documented against **engine 2.5.9** (2026-10-29). An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Quick Start
 
