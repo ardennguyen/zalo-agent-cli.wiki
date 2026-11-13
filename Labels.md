@@ -1,9 +1,20 @@
 # Labels (`label`)
 
+> **Asks first (engine 3.0.0):** A `label update` that removes a label. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
+
 | Command | Description |
 |---------|-------------|
 | `label list` | List all labels |
-| `label update <json>` | Replace labels with a raw JSON payload |
+| `label update <json> [-y\|--dry-run]` | Replace labels with a raw JSON payload. Asks first when a label would be removed |
+
+**2 commands.** From an AI agent: the MCP tool `zalo_label`, whose `assign` / `unassign` put a label on a conversation and take an optional `threadType` (`"dm"` or `"group"`) per thread (engine 3.0.0).
+
+From engine 3.0.0:
+
+- **A `label update` that leaves a label out asks first** (`--yes`, `--dry-run`); the command reads the current list to know.
+- A label on a group is stored the way Zalo stores it (`g<groupId>`), so it shows in Zalo. A label an earlier version put on a group did not show; assign it again.
+- On accounts Zalo has moved to its newer label service, changes go through it, and a label list changed elsewhere since it was read is refused with a clear message instead of being overwritten.
+- An empty answer gives an empty list with `--json`.
 
 ## `label update` payload
 

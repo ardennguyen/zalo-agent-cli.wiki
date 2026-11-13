@@ -2,6 +2,8 @@
 
 > Yêu cầu tài khoản có gói **zBusiness Pro** (hồ sơ kinh doanh, nhãn Business, danh mục sản phẩm, trang giới thiệu).
 
+**11 lệnh.** `catalog delete` và `delete-product` hỏi trước (`--yes`, `--dry-run`). Từ AI agent: MCP tool `zalo_catalog` (engine 3.0.0). `account status` cho biết gói zBusiness của tài khoản và các giới hạn của gói.
+
 > [!NOTE]
 > Số danh mục bị Zalo giới hạn. Nếu `catalog create` báo `Lỗi không xác định`, nhiều khả năng bạn đã chạm trần — chạy `catalog list` và xóa bớt danh mục không dùng.
 
@@ -9,19 +11,20 @@
 
 | Lệnh | Mô tả |
 |------|-------|
-| `catalog list [-l limit] [-p page]` | Danh sách danh mục |
+| `catalog list [-l limit] [-p page]` | Danh sách danh mục: mọi trang trừ khi `-l` hoặc `-p` chọn một trang |
 | `catalog create <name>` | Tạo danh mục |
 | `catalog rename <catalogId> <name>` | Đổi tên danh mục |
-| `catalog delete <catalogId>` | Xóa danh mục |
+| `catalog delete <catalogId> [-y, --yes] [--dry-run]` | Xóa danh mục; chỉ thực hiện khi có `--yes` ([xác nhận trước thao tác phá hủy](Home#xác-nhận-trước-thao-tác-phá-hủy), engine 3.0.0) |
 
 ## Sản Phẩm
 
 | Lệnh | Mô tả |
 |------|-------|
-| `catalog products <catalogId> [-l limit] [-p page]` | Danh sách sản phẩm |
-| `catalog add-product <catalogId> <name> <price> <desc> [--photos urls...]` | Thêm sản phẩm |
-| `catalog update-product <catalogId> <productId> <name> <price> <desc> [--photos urls...]` | Cập nhật sản phẩm |
-| `catalog delete-product <catalogId> <productIds...>` | Xóa sản phẩm |
+| `catalog products <catalogId> [-l limit] [-p page]` | Danh sách sản phẩm: mọi trang trừ khi `-l` hoặc `-p` chọn một trang |
+| `catalog product <productId>` | Xem một sản phẩm (engine 3.0.0) |
+| `catalog add-product <catalogId> <name> <price> <desc> [--photos urls...]` | Thêm sản phẩm (tối đa 5 ảnh; nhiều hơn bị từ chối trước khi tải lên, engine 3.0.0) |
+| `catalog update-product <catalogId> <productId> <name> <price> <desc> [--photos urls...]` | Cập nhật sản phẩm (tối đa 5 ảnh) |
+| `catalog delete-product <catalogId> <productIds...> [-y, --yes] [--dry-run]` | Xóa sản phẩm; chỉ thực hiện khi có `--yes` (engine 3.0.0) |
 | `catalog upload-photo <filePath>` | Tải ảnh lên (trả về URL) |
 
 ```bash
@@ -36,3 +39,5 @@ zalo-agent catalog add-product <catalogId> "Lọc dầu" "50000" "Lọc dầu ch
 | Lệnh | Mô tả |
 |------|-------|
 | `catalog register <on\|off>` | Bật hoặc tắt tính năng danh mục Zalo Shop cho tài khoản này |
+
+`catalog list` hoặc `catalog products` trả rỗng thì cho danh sách rỗng khi có `--json` (engine 3.0.0). Danh mục bị đổi trên thiết bị khác tới `listen --events catalog` dưới dạng `catalog_changed`.

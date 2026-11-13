@@ -1,46 +1,131 @@
 # Tin Nhắn (`msg`)
 
+> **Hỏi trước (engine 3.0.0):** `msg undo` và `msg delete`. Mỗi lệnh chỉ thực hiện khi có `-y, --yes`; `--dry-run` để xem trước, thiếu cả hai thì không gửi gì và lệnh thoát với mã 2. Xem [Xác nhận trước thao tác phá hủy](Home#xác-nhận-trước-thao-tác-phá-hủy).
+
 | Lệnh | Mô tả |
 |------|-------|
-| `msg send <threadId> <text> [-t 0\|1] [--md] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Gửi tin nhắn văn bản |
-| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption]` | Gửi hình ảnh |
-| `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption]` | Gửi file |
+| `msg send <threadId> <text> [-t 0\|1] [--md\|--markdown] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Gửi tin nhắn văn bản |
+| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Gửi hình ảnh (jpg/jpeg/png/webp/gif hiện ngay trong khung chat; định dạng khác đến dưới dạng file) |
+| `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Gửi file (docx, pdf, zip, …). Được giao cho daemon `listen` / `mcp start` đang chạy nếu có; `--upload-timeout` (mặc định 120000) là thời gian chờ Zalo xác nhận tải lên |
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Gửi danh thiếp liên hệ |
 | `msg send-bank <threadId> <accountNum> -b BANK [-n name] [-t 0\|1]` | Gửi thẻ chuyển khoản |
-| `msg send-qr-transfer <threadId> <accountNum> -b BANK [-a amount] [-m content] [--template tpl]` | Gửi VietQR chuyển khoản |
+| `msg send-qr-transfer <threadId> <accountNum> -b BANK [-a amount] [-m content] [--template tpl] [-t 0\|1]` | Gửi VietQR chuyển khoản |
 | `msg send-voice <threadId> <voiceUrl> [-t 0\|1] [--ttl ms]` | Gửi tin nhắn thoại từ URL |
 | `msg send-link <threadId> <url> [-m caption] [-t 0\|1]` | Gửi link kèm xem trước |
-| `msg send-video <threadId> <videoUrl> --thumb <url> [-m caption] [-d ms] [-W px] [-H px]` | Gửi video từ URL |
+| `msg send-video <threadId> <videoUrlOrFile> --thumb <urlOrFile> [-t 0\|1] [-m caption] [-d ms] [-W px] [-H px] [--upload-timeout ms]` | Gửi video từ URL hoặc, từ engine 3.0.0, từ tệp cục bộ: tệp được tải lên theo từng phần (qua socket của daemon đang chạy nếu có), ảnh `--thumb` cục bộ được tải lên như một ảnh, và tin đến nơi dưới dạng video, như Zalo gửi. `-W`/`-H` mặc định 1280×720 |
 | `msg sticker <threadId> <keyword> [-t 0\|1]` | Tìm và gửi nhãn dán |
 | `msg sticker-list <keyword>` | Tìm nhãn dán (trả về danh sách ID) |
 | `msg sticker-detail <stickerIds...>` | Xem chi tiết nhãn dán |
 | `msg sticker-category <categoryId>` | Xem danh mục nhãn dán |
 | `msg react <msgId> <threadId> <emoji> [-t 0\|1] [-c cliMsgId]` | Thả cảm xúc tin nhắn (không có `-c` thì `cliMsgId` được lấy từ cache cục bộ; cả hai đều không có thì bị từ chối) |
-| `msg delete <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [--everyone]` | Xóa tin nhắn chỉ ở phía mình; `--everyone` xóa tin của người khác trong nhóm bằng quyền quản trị |
-| `msg undo <msgId> <threadId> [-t 0\|1] [-c cliMsgId]` | Thu hồi tin nhắn cho cả hai phía (giống thu hồi trên app Zalo); không có `-c` thì `cliMsgId` được lấy từ cache cục bộ |
+| `msg delete <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [--uid-from id] [--everyone] [-y\|--dry-run]` | Xóa tin nhắn chỉ ở phía mình; `--everyone` xóa tin của người khác trong nhóm bằng quyền quản trị. Hỏi trước |
+| `msg undo <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [-y\|--dry-run]` | Thu hồi tin nhắn cho cả hai phía (giống thu hồi trên app Zalo); không có `-c` thì `cliMsgId` được lấy từ cache cục bộ. Quá thời hạn thu hồi thì lệnh báo `The recall window for this message has passed`. Hỏi trước |
 | `msg forward <msgId> <threadId> [-t 0\|1]` | Chuyển tiếp một tin **đã có trong cache** (xem bên dưới) |
 | `msg pin <msgId> [threadId] [-t 0\|1]` | Ghim một tin văn bản đã có trong cache lên đầu hội thoại |
 | `msg unpin <msgId> [threadId] [-t 0\|1]` | Bỏ ghim tin nhắn |
-| `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Lấy lịch sử tin nhắn (đọc cache cục bộ trước; nếu không thì lấy trực tiếp — nhóm hỏi kho tin nhắn đám mây của Zalo rồi fallback sang WebSocket, DM dùng WebSocket) |
-| `msg typing <threadId> [-t 0\|1]` | Hiện "đang soạn tin…" trong hội thoại |
+| `msg history <threadId> [-t 0\|1] [-n limit] [--scan [n]] [--from-msg-id id] [--timeout ms] [--no-cache] [--since date] [--until date] [--last period] [--include-hidden] [--pin-stdin]` | Lấy lịch sử tin nhắn, mặc định lấy tất cả (engine 3.0.0): đọc cache cục bộ trước; nếu không thì nhóm lật kho tin nhắn đám mây của Zalo lùi đến hết rồi fallback sang WebSocket; DM chỉ đọc cache trừ khi có `--scan` (**thay đổi không tương thích** ở 3.0.0). Có khoảng thời gian thì in mọi tin trong cache thuộc khoảng đó, từ cũ đến mới (engine 3.0.0, xem bên dưới) |
+| `msg search <query> [-t thread] [--from sender\|me] [--since date] [--until date] [--last period] [--type types] [-n limit] [--cursor c] [--context n] [--exact]` | Tìm trong cache tin nhắn cục bộ, bỏ qua dấu và chữ hoa/thường; không cần đăng nhập, không dùng mạng (engine 3.0.0, xem bên dưới) |
+| `msg media <msgId> [--out file] [--stdout] [--deliver tempfile\|link\|inline] [--open]` | Lấy ảnh, tin thoại, video hoặc file trong cache, đã giải mã (engine 3.0.0, xem bên dưới) |
+| `msg typing <threadId> [-t 0\|1]` | Hiện "đang soạn tin…" trong hội thoại. Không bao giờ gửi cho người lạ trong hội thoại 1-1 khi đã biết danh sách bạn bè (xem bên dưới) |
+| `msg seen <threadId> [msgIds...] [-t 0\|1]` | Đánh dấu đã xem các tin đến trong cache được chọn (hoặc tin mới nhất), không đụng tới dấu chưa đọc (engine 3.0.0, xem bên dưới) |
 | `msg report <threadId> -r <sensitive\|annoy\|fraud\|other> [-c text] [-t 0\|1]` | Báo cáo người dùng (`-t 0`) hoặc nhóm (`-t 1`) lên Zalo; `-c` bắt buộc với `other`, các lý do khác không nhận `-c` |
 | `msg link-preview <url>` | Xem trước liên kết như Zalo hiển thị (tiêu đề, mô tả, ảnh nhỏ) |
 | `msg scan-url <url>` | Hỏi Zalo xem URL có an toàn không |
 
+**27 lệnh.**
+
 Mọi lệnh con `msg` nhận thread đều chấp nhận **`me`** cho My Documents ("Cloud của tôi"), khung chat lưu trữ của riêng bạn. `me` được chuyển thành id riêng của khung chat đó, dạng thread 1-1; truyền uid của chính bạn cũng có tác dụng tương tự, kèm một thông báo. `me` đi cùng `-t 1` sẽ bị từ chối.
+
+**Nhóm mà tài khoản đã rời bị từ chối trước khi gửi bất cứ thứ gì** (engine 3.0.0). `msg send` và các lệnh gửi khác kiểm tra cache cục bộ trước: khi tài khoản đã rời nhóm, bị mời ra hoặc bị chặn khỏi nhóm, hay nhóm đã giải tán, lệnh thoát mã 1 với `Group <id> is gone: … Nothing was sent.` Nếu tài khoản được thêm lại vào nhóm, tin nhắn tiếp theo hoặc sự kiện tham gia nhóm sẽ xóa trạng thái này. Xem [Nhóm](Nhóm#rời-nhóm-thì-lịch-sử-cục-bộ-bị-xóa-engine-300).
+
+**Người được gọi bằng biệt danh bạn đặt trước tiên** (engine 3.0.0): `msg history`, `msg search` và `--json` của chúng gọi mỗi người gửi bằng biệt danh chủ tài khoản đã đặt, rồi tới tên Zalo, rồi tên hiển thị, rồi uid, như ứng dụng Zalo. `senderName` mang giá trị đó; `senderAlias` và `senderZaloName` nằm bên cạnh với giá trị gốc (`senderZaloName` là tên mà tin nhắn mang theo). Xem [Bạn bè](Bạn-Bè#tên-biệt-danh-trước-engine-300).
 
 ## Lịch Sử Tin Nhắn
 
 | Flag | Mặc định | Mô tả |
 |------|----------|-------|
 | `-t, --type <n>` | `0` | `0` = cá nhân, `1` = nhóm |
-| `-n, --limit <n>` | `50` | Số tin gần nhất tối đa |
-| `--scan <n>` | `2000` | Số tin thô tối đa được quét (chỉ đường WebSocket) |
+| `-n, --limit <n>` | tất cả | Chỉ N tin gần nhất (engine 3.0.0; trước đây 50) |
+| `--scan [n]` | tắt (chỉ `--scan`: `2000`) | Quét thêm luồng tin cũ của socket, tối đa n tin thô. Nếu không, DM chỉ đọc cache (engine 3.0.0, **thay đổi không tương thích**: Zalo không giữ lịch sử 1-1 trên server); nhóm vẫn fallback sang quét khi kho tin lỗi hoặc rỗng |
 | `--from-msg-id <id>` | — | ID tin làm mốc để quét ngược về trước |
 | `--timeout <ms>` | `15000` | Thời gian chờ phản hồi |
 | `--no-cache` | `false` | Bỏ qua cache, lấy trực tiếp và thêm những tin `zalo.db` chưa có (không bao giờ sửa dòng đã lưu) |
+| `--since <date>`, `--until <date>` | — | Một khoảng thời gian (engine 3.0.0): `YYYY-MM-DD` là trọn ngày đó theo giờ máy, hoặc ngày kèm giờ |
+| `--last <period>` | — | `12h`, `7d`, `2w`, `3m`, `1y` tính tới bây giờ, thay cho `--since` (engine 3.0.0) |
+| `--include-hidden` | tắt | Hiện một hội thoại ẩn: hỏi mã PIN hội thoại ẩn tại một dấu nhắc không hiện ký tự. Không có flag này thì hội thoại ẩn bị từ chối (thoát mã 2, `{error, hidden: true, pinRequired: true}`) |
+| `--pin-stdin` | tắt | Đọc mã PIN đó từ đầu vào chuẩn (PIN không bao giờ là tham số dòng lệnh) |
+
+Tin có media đã tải về hiện `[Media: zalo-agent msg media <msgId>]` ở đầu ra văn bản và `mediaCached: true` trong `--json` (engine 3.0.0). Trường `localPath` của bản 2.x không còn nữa: file trong cache đã được mã hóa, nên hãy đọc chúng bằng [`msg media`](#media-trong-cache-msg-media-engine-300).
 
 Lịch sử được đọc từ cache SQLite riêng của tài khoản, do [`listen`](Lắng-Nghe) và `mcp start` ghi vào — xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ). Daemon đang chạy tự lấy bù những gì bị lỡ trong lúc mất kết nối; với phần nó không lấy lại được, và với lịch sử cũ hơn, hãy chạy [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) và xác nhận thông báo trên điện thoại — đó là cách khôi phục lịch sử mà cache chưa từng thấy. Phần lấy trực tiếp chỉ đi được tới lần đăng nhập này (với nhóm, `filtered: true` trong `--json` cho biết Zalo đã giữ lại các tin cũ hơn). Những tin lấy về mà cache chưa có sẽ được thêm vào — do chính daemon ghi khi có daemon đang chạy, vì nó là tiến trình duy nhất được ghi vào cache của tài khoản.
+
+### Lịch sử theo khoảng thời gian (engine 3.0.0)
+
+```bash
+zalo-agent msg history <threadId> --since 2026-10-01 --until 2026-10-07   # một tuần, từ cũ đến mới
+zalo-agent msg history <groupId> -t 1 --last 7d                            # bảy ngày gần nhất
+```
+
+Có `--since`, `--until` hoặc `--last` thì `msg history` in **mọi tin trong cache của hội thoại thuộc khoảng đó, từ cũ đến mới**, không phân trang. `-n` chỉ giới hạn số tin khi bạn truyền vào (`hasMore` trong `--json` cho biết giới hạn đó đã bỏ sót tin). Lệnh chỉ đọc cache cục bộ: server Zalo không có gì cũ hơn lần đăng nhập hiện tại, nên muốn có lịch sử cũ hơn thì chạy [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) trước để khôi phục.
+
+## Tìm trong cache: `msg search`
+
+`msg search` (engine 3.0.0) tìm trong `zalo.db` giống cách chính Zalo tìm. Lệnh không cần đăng nhập và không dùng mạng, nên chạy được khi offline và song song với daemon đang chạy.
+
+```bash
+zalo-agent msg search duoc                         # tìm ra "được": bỏ qua dấu và chữ hoa/thường
+zalo-agent msg search "báo giá" --exact            # dấu cũng phải khớp (chữ hoa/thường thì vẫn không)
+zalo-agent msg search hop --last 3m --type text    # ba tháng gần nhất, chỉ tin văn bản
+zalo-agent msg search hop -t <threadId> --from me  # trong một hội thoại, chỉ tin bạn gửi
+zalo-agent msg search invoice --type files,links   # file và link được so khớp theo tiêu đề
+```
+
+| Flag | Mặc định | Mô tả |
+|------|----------|-------|
+| `-t, --thread <id>` | tất cả | Chỉ trong hội thoại này |
+| `--from <userId\|me>` | bất kỳ ai | Chỉ người gửi này; `me` là tài khoản đang dùng |
+| `--since <date>`, `--until <date>` | — | `YYYY-MM-DD`, giờ địa phương, tính trọn ngày |
+| `--last <period>` | — | `7d`, `2w`, `3m`, `1y`, thay cho `--since` |
+| `--type <types>` | tất cả | Danh sách cách nhau bởi dấu phẩy: `text`, `photo`, `video`, `file`, `link`, `sticker`…; bí danh `media`, `files`, `links` |
+| `-n, --limit <n>` | tất cả | Số kết quả mỗi trang; không có thì trả mọi kết quả, không phân trang (engine 3.0.0; trước đây 20) |
+| `--cursor <cursor>` | — | Trang kế tiếp, lấy từ dòng cuối của trang trước |
+| `--context <n>` | `0` | Hiện *n* tin trước và sau mỗi kết quả (tối đa 10) |
+| `--exact` | tắt | Dấu phải khớp |
+
+Kết quả xếp mới nhất trước. Mỗi kết quả hiện tên hội thoại và một đoạn xem trước có tô sáng chỗ khớp; khi còn kết quả, dòng cuối cho `--cursor` của trang kế tiếp, và tin mới đến trong lúc đó không làm lệch được trang. Bên dưới kết quả là số kết quả theo từng loại và một dòng về độ phủ: cache lưu ngược về tới đâu, bản khôi phục từ điện thoại đã xong chưa, và lệnh `sync --from` để lấp khoảng trống còn chờ. Từ khóa bị cắt còn 100 ký tự. `--json` trả về tất cả dưới dạng dữ liệu.
+
+Hội thoại ẩn bị bỏ ra khỏi kết quả và số đếm. Kết quả có media đã tải về thì ghi `mediaCached: true`.
+
+Lần tìm đầu tiên sau khi nâng cấp sẽ chuẩn bị chỉ mục tìm kiếm một lần (khoảng 20 giây cho 400.000 tin, có dòng báo tiến độ); trong lúc đó mọi lần tìm vẫn cho kết quả đúng, và từ khoảng lần thứ năm thì trả lời trong chưa tới một giây. Chỉ mục làm `zalo.db` lớn thêm khoảng 15%. MCP tool `zalo_search_messages` tìm theo cùng cách này.
+
+## Media trong cache: `msg media` (engine 3.0.0)
+
+Từ engine 3.0.0, media tải về được mã hóa trên đĩa (xem [Bảo mật](Bảo-Mật)), nên trình xem ảnh hay script không còn mở trực tiếp các file trong thư mục media được nữa. `msg media` lấy lại một ảnh, tin thoại, video hoặc file trong cache, đã giải mã. Lệnh chỉ đọc cache: không cần đăng nhập.
+
+```bash
+zalo-agent msg media <msgId>                    # một bản sao riêng, tự xóa sau 10 phút
+zalo-agent msg media <msgId> --open             # như trên, rồi mở bằng trình xem của máy
+zalo-agent msg media <msgId> --out photo.jpg    # ghi bản rõ ra file (tạo với quyền 0600)
+zalo-agent msg media <msgId> --stdout > a.bin   # đẩy byte ra đầu ra chuẩn, để nối ống
+zalo-agent msg media <msgId> --deliver link     # một link 10 phút do daemon đang chạy phục vụ
+zalo-agent --json msg media <msgId> --deliver inline   # {data: <base64>, mimeType}
+```
+
+| Flag | Mô tả |
+|------|-------|
+| (không có), `--deliver tempfile` | Một bản sao đã giải mã, riêng tư, trong `<config-dir>/tmp/media/` (thư mục 0700, file 0600). Lệnh in đường dẫn kèm thời điểm bản sao bị xóa (`media.tempfileTtl`, 10 phút) |
+| `--out <file>` | Ghi bản rõ ra file đó |
+| `--stdout` | Ghi byte ra đầu ra chuẩn |
+| `--deliver link` | Xin `listen` / `mcp start` đang chạy một link (`/zalo/media/<token>`, 10 phút). Với `mcp start --http`, link nằm trên cổng MCP và `publicUrl`, và link kiểu `bearer` cần thêm token của server; nếu không thì nằm trên một listener `127.0.0.1`. Không có daemon thì lệnh thoát với mã 1 và nói rõ |
+| `--deliver inline` | Kèm `--json`: `{data: <base64>, mimeType}`, cho ảnh hoặc tin thoại tới `media.inlineMaxBytes` (5 MB) |
+| `--open` | Mở bản sao bằng trình xem của máy |
+
+Chỉ dùng một trong `--out`, `--stdout` hoặc `--deliver`. Tin có media chưa được tải về thì lệnh thoát với mã 1 và đưa lệnh `sync-media -T <threadId>` để tải; tin trong hội thoại ẩn bị từ chối, và dòng cache không qua được kiểm tra toàn vẹn (row MAC) cũng vậy. `--json`: `{msgId, threadId, mediaType, delivery, path|url, mimeType, size, expiresAt}`. Bản tương ứng bên MCP là `zalo_view_media`; quy tắc giao media (`media.*`) nằm ở [Cấu hình](Cấu-Hình).
+
+## Đang soạn tin và đã xem (engine 3.0.0)
+
+- **`msg typing`** không bao giờ báo cho người lạ biết bạn đang soạn tin, giống Zalo: hội thoại 1-1 với người không phải bạn bè bị từ chối (thoát mã 1, không gửi gì) khi đã biết danh sách bạn bè (MCP server tải danh sách này lúc khởi động). Lệnh chạy một lần thì chưa có danh sách, nên vẫn gửi và nói là không kiểm tra được (`friendCheck: "unknown"` kèm `note`). `--json`: `{success, threadId, threadType, friendCheck: "friend"|"unknown"|"group", note?}`.
+- **`msg seen <threadId> [msgIds...]`** gửi một xác nhận đã xem cho các tin đến (incoming) có trong cache được nêu tên (tối đa 50), hoặc khi không nêu tin nào thì cho tin đến mới nhất trong cache. Lệnh không đụng tới dấu chưa đọc thủ công. Người gửi thấy "Đã xem" trừ khi bạn ẩn trạng thái đã xem (`profile set seen-status 0`), và Zalo cũng dời vị trí đã đọc của chính bạn lên tới các tin đó. Tin không có trong cache, thuộc hội thoại khác, là tin của chính bạn, không có `cliMsgId`, được mã hóa đầu-cuối hoặc được sync khôi phục với id người gửi đã mã hóa thì không được gửi, và được liệt kê trong `notSent` kèm lý do. `--json`: `{success, threadId, threadType, sent, msgIds, notSent, guessed, senderReceipt, note}`; thoát mã 1 khi không gửi được tin nào. Muốn đánh dấu đã đọc cả hội thoại, dùng [`conv read`](Hội-Thoại#đánh-dấu-đã-đọc-engine-300).
 
 ## Mức độ khẩn (`--urgency`)
 
@@ -91,9 +176,9 @@ Xem [chi tiết](https://example.com)"
 zalo-agent msg send <threadId> "Hello World" --style 0:5:bold 6:5:italic
 ```
 
-### Tin nhắn dài (engine 2.5.8+)
+### Tin nhắn dài (engine 2.5.8+; mọi hệ chữ từ 2.5.9)
 
-Zalo từ chối một tin quá lớn (văn bản thuần quá 3000 ký tự, hoặc tin có định dạng mà chữ cộng dữ liệu style vượt khoảng 3 KB; một chữ Hán, Nhật, Hàn, Thái hay Hindi là 3 byte, một chữ Kirin hay Ả Rập là 2, mỗi gạch đầu dòng hay chữ đậm thêm dữ liệu style). Zalo Web không bao giờ gửi tin như vậy: nó cắt rồi gửi lần lượt các phần. `msg send` làm đúng như thế: văn bản quá 3000 byte được cắt ở dòng mới, không có thì ở cuối câu hoặc dấu cách (cả dấu câu của các chữ viết khác như `。` `।` `؟` `។`; từ engine 2.5.9), không bao giờ cắt giữa một ký tự (emoji, lá cờ, âm tiết Thái hay Devanagari cùng dấu của nó) hay `@mention`, và các phần được gửi cách nhau 300 ms. `--urgency` và `--quote` chỉ áp dụng cho phần đầu; nếu Zalo từ chối một phần thì các phần sau không được gửi và thông báo lỗi nêu đã gửi được mấy phần. Văn bản vừa một tin được gửi nguyên văn. Với `--json`, kết quả có thêm `splitInto` và `parts[]` (`msgId`, `cliMsgId` của từng phần).
+Zalo từ chối một tin quá lớn (văn bản thuần quá 3000 ký tự, hoặc tin có định dạng mà chữ cộng dữ liệu style vượt khoảng 3 KB; một chữ Hán, Nhật, Hàn, Thái hay Hindi là 3 byte, một chữ Kirin hay Ả Rập là 2, mỗi gạch đầu dòng hay chữ đậm thêm dữ liệu style). Zalo cũng không gửi tin như vậy: Zalo cắt văn bản rồi gửi lần lượt các phần. `msg send` làm đúng như thế: văn bản quá 3000 byte được cắt ở dòng mới, không có thì ở cuối câu hoặc dấu cách (cả dấu câu của các chữ viết khác như `。` `।` `؟` `។`; từ engine 2.5.9), không bao giờ cắt giữa một ký tự (emoji, lá cờ, âm tiết Thái hay Devanagari cùng dấu của nó) hay `@mention`, và các phần được gửi cách nhau 300 ms. `--urgency` và `--quote` chỉ áp dụng cho phần đầu; nếu Zalo từ chối một phần thì các phần sau không được gửi và thông báo lỗi nêu đã gửi được mấy phần. Văn bản vừa một tin được gửi nguyên văn. Với `--json`, kết quả có thêm `splitInto` và `parts[]` (`msgId`, `cliMsgId` của từng phần).
 
 ## Nhắc Tên (Mention)
 
@@ -149,8 +234,8 @@ zalo-agent msg history <threadId> -t 1 -n 50    # rồi --quote một trong các
 ```
 
 > **Không thể trích dẫn tin bạn vừa gửi nếu không có daemon đang chạy.**
-> `msg send` không ghi vào `zalo.db`, và endpoint lịch sử của nhóm đã được đo là
-> không trả về tin nào trong cùng ngày. Vì vậy `send` rồi `send --quote <msgId đó>`
+> `msg send` không ghi vào `zalo.db`, và việc lấy lịch sử nhóm có thể không trả về
+> tin nào trong cùng ngày. Vì vậy `send` rồi `send --quote <msgId đó>`
 > sẽ thất bại khi không có `listen`/`mcp` — không có gì bổ sung tin đó vào cache
 > được. Hãy trích dẫn một tin cũ hơn, hoặc giữ daemon chạy.
 
@@ -164,7 +249,8 @@ phần trích dẫn có thể không hiện tên tác giả; hãy tải lại h�
 thật sự, kèm nhãn "đã chuyển tiếp" của Zalo. Danh thiếp, sticker, link, video và tin
 thoại được dựng lại từ dữ liệu đã lưu; còn ảnh, file, GIF và hình vẽ tay được tải lên
 lại từ bản sao cục bộ, nên sẽ bị từ chối nếu `sync-media` chưa tải file đính kèm đó
-về. Chú thích của tin gốc bị bỏ đi, và tin nào không thể dựng lại đúng thì bị từ chối
+về (từ engine 3.0.0 bản trong cache được mã hóa: một bản đã giải mã được tải lên và
+xóa ngay khi lệnh gửi xong). Chú thích của tin gốc bị bỏ đi, và tin nào không thể dựng lại đúng thì bị từ chối
 thay vì gửi dưới dạng văn bản thường. `<threadId>` có thể là `me`.
 
 ## Ghim Tin Nhắn
@@ -199,3 +285,7 @@ zalo-agent msg react <msgId> <threadId> "/-heart"
 > trả về `Tham số không hợp lệ` (mã 114). Áp dụng cho cả `msg send --react`.
 
 `send` cũng có thể tự thả cảm xúc lên tin vừa gửi qua `--react <icon>`.
+
+## Giới hạn đã biết
+
+- Gửi **tệp cục bộ** bằng `msg send-video` là tính năng mới ở engine 3.0.0; gửi bằng URL là cách đã dùng lâu. Nếu tải tệp cục bộ lên thất bại, hãy đưa video lên một nơi truy cập được rồi gửi URL của nó.

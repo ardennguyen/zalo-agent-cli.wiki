@@ -2,6 +2,8 @@
 
 > Requires a **zBusiness Pro** account (business profile, Business badge, product catalogs, storefront page).
 
+**11 commands.** `catalog delete` and `delete-product` ask first (`--yes`, `--dry-run`). From an AI agent: the MCP tool `zalo_catalog` (engine 3.0.0). `account status` shows the account's zBusiness package and its limits.
+
 > [!NOTE]
 > Catalogs count against a Zalo-side cap. If `catalog create` fails with `Lỗi không xác định`, you are probably at the limit — run `catalog list` and delete an unused one first.
 
@@ -9,19 +11,20 @@
 
 | Command | Description |
 |---------|-------------|
-| `catalog list [-l limit] [-p page]` | List catalogs |
+| `catalog list [-l limit] [-p page]` | List catalogs: every page unless `-l` or `-p` asks for one |
 | `catalog create <name>` | Create catalog |
 | `catalog rename <catalogId> <name>` | Rename |
-| `catalog delete <catalogId>` | Delete |
+| `catalog delete <catalogId> [-y, --yes] [--dry-run]` | Delete; acts only with `--yes` ([confirmation guard](Home#confirmation-before-destructive-actions), engine 3.0.0) |
 
 ## Products
 
 | Command | Description |
 |---------|-------------|
-| `catalog products <catalogId> [-l limit] [-p page]` | List products |
-| `catalog add-product <catalogId> <name> <price> <desc> [--photos urls...]` | Add product |
-| `catalog update-product <catalogId> <productId> <name> <price> <desc> [--photos urls...]` | Update |
-| `catalog delete-product <catalogId> <productIds...>` | Delete |
+| `catalog products <catalogId> [-l limit] [-p page]` | List products: every page unless `-l` or `-p` asks for one |
+| `catalog product <productId>` | Show one product (engine 3.0.0) |
+| `catalog add-product <catalogId> <name> <price> <desc> [--photos urls...]` | Add product (up to 5 photos; more is refused before any upload, engine 3.0.0) |
+| `catalog update-product <catalogId> <productId> <name> <price> <desc> [--photos urls...]` | Update (up to 5 photos) |
+| `catalog delete-product <catalogId> <productIds...> [-y, --yes] [--dry-run]` | Delete; acts only with `--yes` (engine 3.0.0) |
 | `catalog upload-photo <filePath>` | Upload photo (returns URL) |
 
 ```bash
@@ -36,3 +39,5 @@ zalo-agent catalog add-product <catalogId> "Lọc dầu" "50000" "Lọc dầu ch
 | Command | Description |
 |---------|-------------|
 | `catalog register <on\|off>` | Turn the Zalo Shop catalog feature on or off for this account |
+
+An empty `catalog list` or `catalog products` answer gives empty lists with `--json` (engine 3.0.0). A catalog changed on another device reaches `listen --events catalog` as `catalog_changed`.

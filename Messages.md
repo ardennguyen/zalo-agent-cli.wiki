@@ -1,46 +1,131 @@
 # Messages (`msg`)
 
+> **Asks first (engine 3.0.0):** `msg undo` and `msg delete`. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
+
 | Command | Description |
 |---------|-------------|
-| `msg send <threadId> <text> [-t 0\|1] [--md] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Send text message |
-| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption]` | Send images |
-| `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption]` | Send files |
+| `msg send <threadId> <text> [-t 0\|1] [--md\|--markdown] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Send text message |
+| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Send images (jpg/jpeg/png/webp/gif render inline; other formats arrive as files) |
+| `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Send files (docx, pdf, zip, …). Handed to a running `listen` / `mcp start` daemon when one is up; `--upload-timeout` (default 120000) is the wait for Zalo's upload confirmation |
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Send contact card |
 | `msg send-bank <threadId> <accountNum> -b BANK [-n name] [-t 0\|1]` | Send bank card |
-| `msg send-qr-transfer <threadId> <accountNum> -b BANK [-a amount] [-m content] [--template tpl]` | Send VietQR transfer |
+| `msg send-qr-transfer <threadId> <accountNum> -b BANK [-a amount] [-m content] [--template tpl] [-t 0\|1]` | Send VietQR transfer |
 | `msg send-voice <threadId> <voiceUrl> [-t 0\|1] [--ttl ms]` | Send voice from URL |
 | `msg send-link <threadId> <url> [-m caption] [-t 0\|1]` | Send link with preview |
-| `msg send-video <threadId> <videoUrl> --thumb <url> [-m caption] [-d ms] [-W px] [-H px]` | Send video from URL |
+| `msg send-video <threadId> <videoUrlOrFile> --thumb <urlOrFile> [-t 0\|1] [-m caption] [-d ms] [-W px] [-H px] [--upload-timeout ms]` | Send a video from a URL or, from engine 3.0.0, a local file: it goes up in chunks (on the running daemon's socket when one is up), a local `--thumb` image goes up as a photo, and it arrives as a video, as Zalo sends one. `-W`/`-H` default to 1280×720 |
 | `msg sticker <threadId> <keyword> [-t 0\|1]` | Search and send sticker |
 | `msg sticker-list <keyword>` | Search stickers (returns IDs) |
 | `msg sticker-detail <stickerIds...>` | Get sticker details |
 | `msg sticker-category <categoryId>` | Get sticker category |
 | `msg react <msgId> <threadId> <emoji> [-t 0\|1] [-c cliMsgId]` | React to a message (the `cliMsgId` comes from the local cache when `-c` is omitted; refused when neither has it) |
-| `msg delete <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [--everyone]` | Delete a message from your own view only; `--everyone` is a moderator delete of someone else's message in a group |
-| `msg undo <msgId> <threadId> [-t 0\|1] [-c cliMsgId]` | Recall/undo a message for both sides (Zalo-app-style recall); the `cliMsgId` comes from the local cache when `-c` is omitted |
+| `msg delete <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [--uid-from id] [--everyone] [-y\|--dry-run]` | Delete a message from your own view only; `--everyone` is a moderator delete of someone else's message in a group. Asks first |
+| `msg undo <msgId> <threadId> [-t 0\|1] [-c cliMsgId] [-y\|--dry-run]` | Recall/undo a message for both sides (Zalo-app-style recall); the `cliMsgId` comes from the local cache when `-c` is omitted. Past the recall window it says `The recall window for this message has passed`. Asks first |
 | `msg forward <msgId> <threadId> [-t 0\|1]` | Forward a **cached** message (see below) |
 | `msg pin <msgId> [threadId] [-t 0\|1]` | Pin a cached text message to the top of its conversation |
 | `msg unpin <msgId> [threadId] [-t 0\|1]` | Unpin a message |
-| `msg history <threadId> [-t 0\|1] [-n limit] [--scan n] [--from-msg-id id] [--timeout ms] [--no-cache]` | Fetch message history (from the local cache first; otherwise live — groups ask Zalo's cloud-message store and fall back to WebSocket, DMs use WebSocket) |
-| `msg typing <threadId> [-t 0\|1]` | Show the "typing…" indicator in a conversation |
+| `msg history <threadId> [-t 0\|1] [-n limit] [--scan [n]] [--from-msg-id id] [--timeout ms] [--no-cache] [--since date] [--until date] [--last period] [--include-hidden] [--pin-stdin]` | Fetch message history, everything by default (engine 3.0.0): the local cache first; otherwise a group pages Zalo's cloud-message store back until it has no more, falling back to WebSocket; a DM is the cache only unless `--scan` (**breaking** in 3.0.0). With a period, every cached message of it, oldest first (engine 3.0.0, see below) |
+| `msg search <query> [-t thread] [--from sender\|me] [--since date] [--until date] [--last period] [--type types] [-n limit] [--cursor c] [--context n] [--exact]` | Search the local message cache, accents and case ignored; no login, no network (engine 3.0.0, see below) |
+| `msg media <msgId> [--out file] [--stdout] [--deliver tempfile\|link\|inline] [--open]` | Get a cached photo, voice message, video or file, decrypted (engine 3.0.0, see below) |
+| `msg typing <threadId> [-t 0\|1]` | Show the "typing…" indicator in a conversation. Never sent to a stranger in a 1-1 when the friend list is known (see below) |
+| `msg seen <threadId> [msgIds...] [-t 0\|1]` | Mark chosen cached incoming messages seen (or the newest one), without touching the unread mark (engine 3.0.0, see below) |
 | `msg report <threadId> -r <sensitive\|annoy\|fraud\|other> [-c text] [-t 0\|1]` | Report a user (`-t 0`) or a group (`-t 1`) to Zalo; `-c` is required with `other` and refused otherwise |
 | `msg link-preview <url>` | The preview Zalo would show for a link (title, description, thumbnail) |
 | `msg scan-url <url>` | Ask Zalo whether a URL is safe to open |
 
+**27 commands.**
+
 Every `msg` subcommand that takes a thread accepts **`me`** for My Documents ("Cloud của tôi"), your own cloud chat. It resolves to that chat's own id as a 1-1 thread; passing your own uid does the same, with a notice. `me` with `-t 1` is refused.
+
+**A group the account has left is refused before anything is sent** (engine 3.0.0). `msg send` and the other send commands check the local cache first: when the account left the group, was removed or blocked from it, or the group was disbanded, they exit 1 with `Group <id> is gone: … Nothing was sent.` If the account has been added back, the next message or the join event clears this. See [Groups](Groups#leaving-a-group-deletes-its-local-history-engine-300).
+
+**People are named by your alias for them first** (engine 3.0.0): `msg history`, `msg search` and their `--json` name each sender by the alias the account owner set, then their Zalo name, then their display name, then the uid, as Zalo's own apps do. `senderName` carries that value; `senderAlias` and `senderZaloName` sit beside it with the raw values (`senderZaloName` is the name the message carried). See [Friends](Friends#names-alias-first-engine-300).
 
 ## Message History
 
 | Flag | Default | Description |
 |------|---------|-------------|
 | `-t, --type <n>` | `0` | `0` = DM, `1` = group |
-| `-n, --limit <n>` | `50` | Max most-recent messages to return |
-| `--scan <n>` | `2000` | Max raw global messages to scan (WebSocket path only) |
+| `-n, --limit <n>` | all | Only the most recent N messages (engine 3.0.0; it was 50) |
+| `--scan [n]` | off (alone: `2000`) | Also scan the socket's old-message stream, at most n raw messages. A DM is otherwise answered from the cache only (engine 3.0.0, **breaking**: Zalo keeps no 1-1 server history); a group falls back to the scan when its store fails or is empty |
 | `--from-msg-id <id>` | — | Anchor message ID to scan older messages from |
 | `--timeout <ms>` | `15000` | How long to wait for a response |
 | `--no-cache` | `false` | Skip the cache, fetch live, and add anything `zalo.db` lacked (a cached row is never changed) |
+| `--since <date>`, `--until <date>` | — | A period (engine 3.0.0): `YYYY-MM-DD` is the whole local day, or a date and time |
+| `--last <period>` | — | `12h`, `7d`, `2w`, `3m`, `1y` up to now, instead of `--since` (engine 3.0.0) |
+| `--include-hidden` | off | Show a hidden conversation: asks for the hidden-chat PIN at a prompt that does not echo. Without it a hidden conversation is refused (exit 2, `{error, hidden: true, pinRequired: true}`) |
+| `--pin-stdin` | off | Read that PIN from standard input instead (the PIN is never a command-line argument) |
+
+A message whose media has been downloaded shows `[Media: zalo-agent msg media <msgId>]` in the text output and `mediaCached: true` in `--json` (engine 3.0.0). The `localPath` field of 2.x is gone: the cached files are encrypted, so read them with [`msg media`](#cached-media-msg-media-engine-300).
 
 History is served from the per-account SQLite cache that [`listen`](Listener) and `mcp start` populate — see [Local Cache & Sync](Local-Cache-&-Sync). A running daemon catches up by itself on what it missed while disconnected; for what it cannot reach, and for older history, run [`zalo-agent sync`](Local-Cache-&-Sync) and confirm the prompt on your phone — that restores history the cache never saw. The live fetch reaches back only to this login (for a group, `filtered: true` in `--json` says Zalo withheld older messages). Whatever it fetches that the cache lacks is added — by the daemon itself when one is running, since it is the account's one writer.
+
+### History by period (engine 3.0.0)
+
+```bash
+zalo-agent msg history <threadId> --since 2026-10-01 --until 2026-10-07   # one week, oldest first
+zalo-agent msg history <groupId> -t 1 --last 7d                            # the last seven days
+```
+
+With `--since`, `--until` or `--last`, `msg history` prints **every cached message of the conversation in that period, oldest first**, with no paging. `-n` caps it only when you pass it (`hasMore` in `--json` says the cap left some out). It reads only the local cache: Zalo's server has nothing older than the current login, so restore older history with [`zalo-agent sync`](Local-Cache-&-Sync) first.
+
+## Searching the cache: `msg search`
+
+`msg search` (engine 3.0.0) searches `zalo.db` the way Zalo's own search does. It needs no login and no network, so it works offline and beside a running daemon.
+
+```bash
+zalo-agent msg search duoc                         # finds "được": accents and case are ignored
+zalo-agent msg search "báo giá" --exact            # accents must match too (case still does not)
+zalo-agent msg search hop --last 3m --type text    # the last three months, text only
+zalo-agent msg search hop -t <threadId> --from me  # in one conversation, only what you sent
+zalo-agent msg search invoice --type files,links   # files and links match on their titles
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `-t, --thread <id>` | all | Only this conversation |
+| `--from <userId\|me>` | anyone | Only this sender; `me` is the active account |
+| `--since <date>`, `--until <date>` | — | `YYYY-MM-DD`, local time, whole days |
+| `--last <period>` | — | `7d`, `2w`, `3m`, `1y`, instead of `--since` |
+| `--type <types>` | all | Comma list: `text`, `photo`, `video`, `file`, `link`, `sticker`…; aliases `media`, `files`, `links` |
+| `-n, --limit <n>` | all | Results per page; without it every hit, no paging (engine 3.0.0; it was 20) |
+| `--cursor <cursor>` | — | The next page, from the last line of the previous one |
+| `--context <n>` | `0` | Show *n* messages before and after each hit (at most 10) |
+| `--exact` | off | Accents must match |
+
+Results come newest first. Each hit shows the conversation name and a preview with the match highlighted; when there are more, the last line gives the `--cursor` for the next page, which a message arriving meanwhile cannot shift. Under the results come the matches by type and a coverage line: how far back the cache reaches, whether a phone restore has finished, and the `sync --from` command that closes any pending gap. The keyword is cut to 100 characters. `--json` returns all of it as data.
+
+Hidden conversations are left out of the hits and the counts. A hit whose media is downloaded says `mediaCached: true`.
+
+The first search after upgrading prepares the search index once (about 20 seconds per 400,000 messages, with a progress line); every search is correct meanwhile, and from about the fifth they answer in a fraction of a second. The index adds about 15% to `zalo.db`. The MCP tool `zalo_search_messages` searches the same way.
+
+## Cached media: `msg media` (engine 3.0.0)
+
+Downloaded media is encrypted on disk from engine 3.0.0 (see [Security](Security)), so an image viewer or a script can no longer open the files in the media folder. `msg media` gets one cached photo, voice message, video or file back, decrypted. It reads the cache only: no login.
+
+```bash
+zalo-agent msg media <msgId>                    # a private copy, deleted after 10 minutes
+zalo-agent msg media <msgId> --open             # the same, opened with this machine's viewer
+zalo-agent msg media <msgId> --out photo.jpg    # the plaintext in a file (created 0600)
+zalo-agent msg media <msgId> --stdout > a.bin   # the bytes on standard output, for a pipe
+zalo-agent msg media <msgId> --deliver link     # a 10-minute link served by the running daemon
+zalo-agent --json msg media <msgId> --deliver inline   # {data: <base64>, mimeType}
+```
+
+| Flag | Description |
+|------|-------------|
+| (none), `--deliver tempfile` | A private decrypted copy under `<config-dir>/tmp/media/` (folder 0700, file 0600). The path is printed with the time it is deleted (`media.tempfileTtl`, 10 minutes) |
+| `--out <file>` | Write the plaintext to that file |
+| `--stdout` | Write the bytes to standard output |
+| `--deliver link` | Ask the running `listen` / `mcp start` for a link (`/zalo/media/<token>`, 10 minutes). Under `mcp start --http` it is on the MCP port and `publicUrl`, and a `bearer` link also needs the server's token; otherwise it is on a `127.0.0.1` listener. Without a daemon it exits 1 and says so |
+| `--deliver inline` | With `--json`: `{data: <base64>, mimeType}`, for a picture or voice message up to `media.inlineMaxBytes` (5 MB) |
+| `--open` | Open the copy with this machine's viewer |
+
+Use one of `--out`, `--stdout` or `--deliver`. A message whose media is not downloaded yet exits 1 with the `sync-media -T <threadId>` command that fetches it; a message in a hidden chat is refused, and so is a cached row that fails its integrity check (row MAC). `--json`: `{msgId, threadId, mediaType, delivery, path|url, mimeType, size, expiresAt}`. The MCP twin is `zalo_view_media`; the delivery rules (`media.*`) are in [Configuration](Configuration).
+
+## Typing and seen (engine 3.0.0)
+
+- **`msg typing`** never tells a stranger you are typing, as Zalo never does: a 1-1 conversation with someone who is not a friend is refused (exit 1, nothing sent) when the friend list is known (the MCP server loads it at start). A one-shot command has none loaded, so it sends and says it could not check (`friendCheck: "unknown"` and a `note`). `--json`: `{success, threadId, threadType, friendCheck: "friend"|"unknown"|"group", note?}`.
+- **`msg seen <threadId> [msgIds...]`** sends one seen receipt for the cached incoming messages named (at most 50) or, with none named, for the newest cached incoming one. It never touches the manual unread mark. The sender sees "Seen" unless your seen status is hidden (`profile set seen-status 0`), and Zalo also moves your own read position up to them. A message that is not cached, belongs to another conversation, is your own, has no `cliMsgId`, is end-to-end encrypted or was restored by sync under an encrypted sender id is not sent, and is listed in `notSent` with the reason. `--json`: `{success, threadId, threadType, sent, msgIds, notSent, guessed, senderReceipt, note}`; exit 1 when nothing could be sent. To mark a whole conversation read, use [`conv read`](Conversations#marking-read-engine-300).
 
 ## Urgency
 
@@ -91,9 +176,9 @@ See [details](https://example.com)"
 zalo-agent msg send <threadId> "Hello World" --style 0:5:bold 6:5:italic
 ```
 
-### Long messages (engine 2.5.8+)
+### Long messages (engine 2.5.8+; every script from 2.5.9)
 
-Zalo refuses one oversized message (a plain text past 3000 characters, or a styled one whose text plus style data passes about 3 KB; a Chinese, Japanese, Korean, Thai or Hindi character is 3 bytes, a Cyrillic or Arabic one 2, and every bullet or bold word adds style data). Zalo Web never sends one: it cuts the text and sends the parts in order. `msg send` does the same: a text over 3000 bytes is split at a newline, else a sentence end or a space (the sentence marks of other scripts count too, such as `。` `।` `؟` `។`; from engine 2.5.9), never inside a character (an emoji, a flag, a Thai or Devanagari syllable with its marks) or an `@mention`, and the parts go out 300 ms apart. `--urgency` and `--quote` apply to the first part; if Zalo refuses a part the rest are not sent and the error says how many already went out. A text that fits is sent exactly as written. With `--json` the reply adds `splitInto` and `parts[]` (`msgId`, `cliMsgId` of each).
+Zalo refuses one oversized message (a plain text past 3000 characters, or a styled one whose text plus style data passes about 3 KB; a Chinese, Japanese, Korean, Thai or Hindi character is 3 bytes, a Cyrillic or Arabic one 2, and every bullet or bold word adds style data). Zalo does not send one either: it cuts the text and sends the parts in order. `msg send` does the same: a text over 3000 bytes is split at a newline, else a sentence end or a space (the sentence marks of other scripts count too, such as `。` `।` `؟` `។`; from engine 2.5.9), never inside a character (an emoji, a flag, a Thai or Devanagari syllable with its marks) or an `@mention`, and the parts go out 300 ms apart. `--urgency` and `--quote` apply to the first part; if Zalo refuses a part the rest are not sent and the error says how many already went out. A text that fits is sent exactly as written. With `--json` the reply adds `splitInto` and `parts[]` (`msgId`, `cliMsgId` of each).
 
 ## Mentions
 
@@ -149,8 +234,8 @@ zalo-agent msg history <threadId> -t 1 -n 50    # then --quote one of these msgI
 ```
 
 > **You cannot quote a message you just sent unless a daemon is running.**
-> `msg send` does not write to `zalo.db`, and a group's history endpoint has been
-> measured returning nothing from the same day. So `send` followed by
+> `msg send` does not write to `zalo.db`, and a group's history fetch may return
+> nothing from the same day. So `send` followed by
 > `send --quote <that msgId>` fails with no `listen`/`mcp` up — nothing can
 > backfill it. Quote an older message, or keep a daemon running.
 
@@ -162,7 +247,9 @@ quote may show no author; re-fetch that thread with `msg history` first.
 `msg forward` works on **cached** messages. Text goes out as a real forward, with
 Zalo's "forwarded" badge. Cards, stickers, links, videos and voice notes are rebuilt
 from the cached payload; photos, files, GIFs and doodles are re-uploaded from the
-local copy, so they are refused unless `sync-media` has downloaded that attachment.
+local copy, so they are refused unless `sync-media` has downloaded that attachment
+(from engine 3.0.0 the cached copy is encrypted: a decrypted copy is uploaded and
+removed as soon as the send returns).
 A caption on the original is dropped, and a forward that cannot be built faithfully
 is refused rather than sent as plain text. `<threadId>` may be `me`.
 
@@ -198,3 +285,7 @@ zalo-agent msg react <msgId> <threadId> "/-heart"
 > `Tham số không hợp lệ` (code 114). Applies to `msg send --react` too.
 
 `send` can also auto-react to the message it just sent via `--react <icon>`.
+
+## Known limits
+
+- Sending a **local file** with `msg send-video` is new in engine 3.0.0; sending by URL is the long-established path. If a local upload fails, upload the video somewhere reachable and send its URL.

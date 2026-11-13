@@ -1,8 +1,12 @@
 # MCP Server (Tích hợp AI Agent)
 
-Kết nối Claude Code, Google Gemini Connected Apps (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 25 tools cho AI agent đọc, chờ tin nhắn đến, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, gắn/gỡ nhãn hội thoại, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, và kiểm tra hoặc khôi phục cache cục bộ.
+Kết nối Claude Code, Google Gemini Connected Apps (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 37 tools cho AI agent đọc, chờ tin nhắn đến, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, gắn/gỡ nhãn hội thoại, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, kiểm tra hoặc khôi phục cache cục bộ, chạy các lời gọi đọc/ghi khác của Zalo (`zalo_read`, `zalo_write`), và từ engine 3.0.0 làm được mọi việc khác của CLI cá nhân: hội thoại, hồ sơ, trả lời tự động, tin nhắn nhanh, danh mục sản phẩm, ngân hàng, zCloud, sticker và liên kết.
 
-> Yêu cầu Node.js 22+. Wrapper [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) (v2.0+; **từ v2.0.5 trở đi yêu cầu `@ardennguyen/zalo-agent-cli` 2.5.0 trở lên**) là pass-through launcher đầy đủ: khi gọi không kèm subcommand, nó chạy `zalo-agent mcp start` và chuyển tiếp toàn bộ flag (`--account`, `--http`, `--auth`, `--host`, `--cert`, `--key`, `--client-id`, `--client-secret`, `--issuer-url`, `-w`/`--webhook`, `--webhook-secret`, `--config`, `--no-delivered-receipts`, `--no-self-heal`, `-d`/`--daemon`, `--stop`, `--status`, cùng các flag thư mục lưu trữ toàn cục); khi gọi kèm subcommand CLI (`zalo-mcp login`, `zalo-mcp --account <ID> msg list --json`, v.v.), nó chuyển thẳng đối số sang `zalo-agent`. Lưu ý thư mục `zalo-mcp` đã triển khai phục vụ phiên bản `@ardennguyen/zalo-agent-cli` đang cài trong `node_modules/` của nó — chạy `zalo-mcp.ps1 update` / `./zalo-mcp.sh update` (hoặc `npm install -g @ardennguyen/zalo-mcp@latest` nếu cài toàn cục) để kéo các tool mới phát hành. Dòng log khởi động của chính launcher che `--auth`, `--client-secret` và `--webhook-secret`.
+> **Engine 3.0.0 thay đổi hợp đồng của tool.** Tool chỉ nhận và trả về `msgId` và `userId` (các tên cũ `id`, `messageId` và `uid` đã bị bỏ), `threadType` là `"dm"` hoặc `"group"` ở mọi tham số và kết quả, mọi id là chuỗi, thao tác phá hủy được hỏi trước ([Xác nhận trước thao tác phá hủy](#xác-nhận-trước-thao-tác-phá-hủy-engine-300)), mọi người được gọi bằng biệt danh bạn đặt trước tiên ([Tên: biệt danh của bạn trước](#tên-biệt-danh-của-bạn-trước-engine-300)), và server HTTP mặc định chạy [on-demand](#hiện-diện-on-demand-engine-300). Client viết cho 2.5.x mà truyền `threadType: 0`/`1` hoặc đọc `messageId` cần được cập nhật. Xem [Một khái niệm, một tên](#một-khái-niệm-một-tên-engine-258).
+
+> **Những điều về Zalo cần biết trước khi chạy server.** Zalo chỉ giữ **một lần đăng nhập web cho mỗi tài khoản**, và server *chính là* lần đăng nhập đó. Đăng nhập cùng tài khoản vào Zalo trên trình duyệt sẽ đăng xuất server: server vẫn chạy nhưng từ chối mọi lệnh gọi với `SIGNED_OUT` cho tới khi bạn thêm lại tài khoản bằng QR. Muốn đọc tin song song với server, hãy dùng **điện thoại** hoặc **ứng dụng Zalo trên máy tính**: đó là các lần đăng nhập riêng, chạy song song được với server. Mỗi lần đăng nhập bằng QR cũng thêm một mục thiết bị trên điện thoại và đăng xuất mục web cũ hơn; đó là điều bình thường, không phải bị tấn công.
+
+> Yêu cầu Node.js 22+. Wrapper [`zalo-mcp`](https://github.com/ardennguyen/zalo-mcp) (**v2.1.0 yêu cầu `@ardennguyen/zalo-agent-cli` 3.0.0 trở lên**; v2.0.5–v2.0.9 chạy engine 2.5.x) là pass-through launcher đầy đủ: khi gọi không kèm subcommand, nó chạy `zalo-agent mcp start` và chuyển tiếp toàn bộ flag (`--account`, `--http`, `--auth`, `--host`, `--cert`, `--key`, `--client-id`, `--client-secret`, `--public-url`, `--issuer-url`, `-w`/`--webhook`, `--webhook-secret`, `--config`, `--no-delivered-receipts`, `--no-self-heal`, `-d`/`--daemon`, `--stop`, `--status`, cùng các flag thư mục lưu trữ toàn cục); khi gọi kèm subcommand CLI (`zalo-mcp login`, `zalo-mcp --account <ID> conv recent --json`, v.v.), nó chuyển thẳng đối số sang `zalo-agent`. Lưu ý thư mục `zalo-mcp` đã triển khai phục vụ phiên bản `@ardennguyen/zalo-agent-cli` đang cài trong `node_modules/` của nó — chạy `zalo-mcp.ps1 update` / `./zalo-mcp.sh update` (hoặc `npm install -g @ardennguyen/zalo-mcp@latest` nếu cài toàn cục) để kéo các tool mới phát hành. Dòng log khởi động của chính launcher che `--auth`, `--client-secret` và `--webhook-secret`, nhưng vẫn nên đặt bí mật trong biến môi trường: cờ lộ trong danh sách tiến trình.
 
 ---
 
@@ -32,7 +36,7 @@ zalo-agent mcp start
   }
 }
 ```
-*(Truyền `["mcp", "start", "--account", "<ACCOUNT_ID>"]` để ghim một tài khoản đã đăng ký và chạy nhiều tài khoản live cùng lúc.)*
+*(Truyền `["mcp", "start", "--account", "<ACCOUNT_ID>"]` để ghim một tài khoản đã đăng ký và chạy nhiều tài khoản live cùng lúc.)* Server stdio giữ kết nối suốt khi client chạy (always-on).
 
 ### 💬 "Tôi muốn Claude trả lời tin nhắn giúp"
 
@@ -46,20 +50,29 @@ Claude: [gọi zalo_send_message với threadId, text, threadType]
 
 ### 📡 "Tôi muốn chạy MCP trên VPS (HTTP, HTTPS, hoặc OAuth 2.0 cho Gemini & Claude)"
 
-Server chạy 24/7, AI agent kết nối qua HTTP/HTTPS thay vì stdio.
+Server giữ tài khoản Zalo; AI agent kết nối qua HTTP/HTTPS thay vì stdio. Đặt token trong biến môi trường, không bao giờ trên dòng lệnh, nơi `ps` nhìn thấy:
 
 ```bash
-# HTTP + Bearer token
-zalo-agent mcp start --http 3847 --auth my-secret-token --host 0.0.0.0
+# ~/.zalo-agent-cli/.env (mọi lệnh đều đọc), hoặc EnvironmentFile của unit; chmod 600
+ZALO_MCP_AUTH_TOKEN=<64 ký tự hex, tạo bằng: openssl rand -hex 32>
+ZALO_MCP_PUBLIC_URL=https://zalo.example.com      # địa chỉ mà reverse proxy phục vụ
 
-# HTTPS gốc + OAuth 2.0 (tự động thử bind song song cả port 3100 lẫn port 443)
-zalo-agent mcp start --http 3100 --auth my-secret-token --host 0.0.0.0 \
+# Sau reverse proxy (Caddy, nginx): bind loopback (mặc định), để proxy lo TLS
+zalo-agent mcp start --http 3847 -d
+
+# Trong mạng LAN, không proxy: bind địa chỉ LAN của máy, không dùng 0.0.0.0 trên máy nhiều giao diện mạng
+ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847 -d
+
+# HTTPS gốc + OAuth 2.0 (tự thử bind thêm port 443)
+zalo-agent mcp start --http 3100 --host 192.168.1.20 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem -d
 ```
 
-MCP client kết nối qua `POST https://your-vps:3100/mcp` kèm `Authorization: Bearer my-secret-token`, hoặc qua **OAuth 2.0 / 2.1 Authorization Server** tích hợp sẵn (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/token`, `/revoke`) cho các cloud connector như **Google Gemini Connected Apps** và **Claude Custom Connectors**.
+MCP client kết nối qua `POST https://zalo.example.com/mcp` kèm `Authorization: Bearer <token>`, hoặc qua **OAuth 2.0 / 2.1 Authorization Server** tích hợp sẵn (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/token`, `/revoke`) cho các cloud connector như **Google Gemini Connected Apps** và **Claude Custom Connectors**. OAuth issuer và mọi link server đưa ra (trang duyệt, trang PIN, link media, trang QR) đều dựng từ `publicUrl`. Bộ cấu hình VPS đầy đủ (unit, proxy, key provider, timer) nằm ở [Cài đặt VPS](Cài-Đặt-VPS) và [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM).
 
-> Server mặc định bind `127.0.0.1`; đổi bằng `--host`. **Luôn đi kèm `--auth` (hoặc `--client-secret`) khi bind ra ngoài loopback** — nếu không, bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn.
+> Server mặc định bind `127.0.0.1` trừ khi `--host` / `ZALO_MCP_HOST` nói khác. **Không bao giờ bind địa chỉ ngoài loopback mà thiếu token** (`ZALO_MCP_AUTH_TOKEN` hoặc `--client-secret`): nếu không, bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn. Khởi động như vậy server in `WARNING: no --auth token`.
+
+Server HTTP mặc định chạy **on-demand**: socket Zalo chỉ mở khi có việc cần, và tin đến trong lúc nghỉ được lấy lại ở lần kết nối kế tiếp. Muốn webhook thời gian thực, đặt `presence.mode: "always-on"` — xem [Hiện diện on-demand](#hiện-diện-on-demand-engine-300).
 
 ### 🔔 "Tôi muốn nhận thông báo khi agent offline"
 
@@ -94,63 +107,176 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 
 | Tool | Mô tả | Tham số chính |
 |------|--------|---------------|
-| `zalo_get_messages` | Lấy tin nhắn trong buffer mà consumer này chưa đánh dấu đã đọc (polling theo cursor). Mỗi tin có `readOnZalo` (xem bên dưới) | `threadId?`, `since`, `limit`, `consumer?` |
-| `zalo_send_message` | Gửi tin nhắn text, tệp/ảnh đính kèm (`filePath` hoặc `files`), thẻ xem trước link (`link`), hoặc danh thiếp (`cardUserId`) đến thread. `@[uid]` trong nội dung là mention (chỉ trong nhóm); `quoteMsgId` trả lời trích dẫn một tin văn bản đã có trong cache; `urgency` đánh dấu tin Quan trọng hoặc Khẩn cấp; `threadId: "me"` là My Documents. Trả về `cliMsgId` | `threadId`, `text?`, `filePath?`, `files?`, `link?`, `cardUserId?`, `threadType?` (0=DM, 1=Nhóm; bỏ trống = loại đã lưu trong cache), `quoteMsgId?`, `urgency?` |
+| `zalo_get_messages` | Lấy tin nhắn trong buffer mà consumer này chưa đánh dấu đã đọc (polling theo cursor). Mỗi tin có `readOnZalo` và `replyTo` (xem bên dưới); một lần thu hồi hiện thành một mục có `type` là `"undo"`, và [sự kiện hệ thống](#sự-kiện-hệ-thống-trong-buffer-engine-300) (`storage_quota`, `account_state`, `queue_overflow`, `group_gone`) xuất hiện đúng thứ tự cùng các tin | `threadId?`, `since`, `limit?` (bỏ trống là mọi tin chưa đọc trong buffer; engine 3.0.0, trước đây 20), `consumer?` |
+| `zalo_send_message` | Gửi text, tệp/ảnh đính kèm (`filePath` hoặc `files`), thẻ xem trước link (`link`), danh thiếp (`cardUserId`), `sticker` (theo từ khóa), tin nhắn thoại (`voiceUrl`), `video` (URL hoặc tệp cục bộ), `bankCard` hoặc ảnh VietQR `qrTransfer` — mỗi lần gọi một loại. `@[uid]` trong nội dung là mention (chỉ trong nhóm; `@[-1]` là @All); `quoteMsgId` trả lời trích dẫn một tin văn bản đã có trong cache; `urgency` đánh dấu tin Quan trọng hoặc Khẩn cấp; `threadId: "me"` là My Documents. Trả về `msgId` và `cliMsgId`. Bị từ chối với nhóm tài khoản đã rời | `threadId`, `text?`, `filePath?`, `files?`, `link?`, `cardUserId?`, `sticker?`, `voiceUrl?`, `video?`, `bankCard?`, `qrTransfer?`, `threadType?` (`"dm"` hoặc `"group"`; bỏ trống = loại đã lưu trong cache), `quoteMsgId?`, `urgency?`, `format?` |
 | `zalo_list_threads` | Liệt kê threads đang có trong buffer, kèm số tin chưa đọc của consumer này và `readState` của từng thread | `type` (dm/group/all), `consumer?` |
-| `zalo_search_threads` | Tìm thread theo tên, fuzzy match không phân biệt dấu tiếng Việt | `query`, `type` (dm/group/all), `limit` |
+| `zalo_search_threads` | Tìm thread theo tên, fuzzy match không phân biệt dấu tiếng Việt. Nhóm đã rời bị bỏ ra (khi đã xóa) hoặc được đánh dấu `gone` (khi giữ) | `query`, `type` (dm/group/all), `limit?` (bỏ trống là mọi kết quả khớp) |
 | `zalo_mark_read` | Đánh dấu đã đọc các tin trong buffer tới cursor **cho consumer này**. Không xóa tin nào | `cursor`, `consumer?` |
-| `zalo_get_history` | Lấy tin nhắn cũ: đọc cache cục bộ trước (mọi thứ listener đã lưu và `sync` đã khôi phục — có thể là toàn bộ lịch sử), chỉ hỏi server Zalo khi cache không có gì cho thread đó. `source` cho biết nguồn nào | `threadId`, `threadType?`, `limit`, `before?` (cursor của cache), `lastMsgId?` (cursor của server) |
-| `zalo_view_media` | Mở file ảnh/audio/video đã nhận bằng trình xem của hệ thống, tự tải trước nếu cần. Mở được mọi tin có trong cache, không chỉ tin trong buffer | `msgId`, `threadId?`, `open` |
+| `zalo_get_history` | Lấy tin nhắn cũ: đọc cache cục bộ trước (mọi thứ listener đã lưu và `sync` đã khôi phục — có thể là toàn bộ lịch sử), chỉ hỏi server Zalo khi cache không có gì cho thread đó (kho tin của nhóm, lật lùi đến hết; DM chỉ khi có `scan`, vì Zalo không giữ lịch sử 1-1 trên server). Không có `limit` thì trả mọi tin (engine 3.0.0; trước đây 50, tối đa 200). `source` cho biết nguồn nào. Có khoảng thời gian thì trả các tin trong cache thuộc khoảng đó, từ cũ đến mới (engine 3.0.0, xem bên dưới) | `threadId`, `threadType?`, `limit?` (một trang; bỏ trống = tất cả), `scan?` (giới hạn quét socket, tắt nếu không đưa), `before?` (cursor của cache), `lastMsgId?` (cursor của server), `since?` / `until?` (epoch ms) hoặc `last?` (`12h`, `7d`, …) |
+| `zalo_view_media` | Trả ảnh, sticker, tin nhắn thoại, video hoặc file đã nhận: nằm ngay trong kết quả, dưới dạng link ngắn hạn, hoặc một bản giải mã riêng ([Trả media](#trả-media-engine-300)). Dùng được cho mọi tin trong cache, tự tải trước nếu cần | `msgId`, `threadId?`, `deliver?` (`inline`｜`link`｜`tempfile`), `open?` |
 | `zalo_react` | Thả cảm xúc vào một tin nhắn, giống `msg react`. Bị từ chối, không gửi gì, khi `cliMsgId` của tin không được truyền vào và cũng không có trong cache | `msgId`, `threadId`, `reaction`, `threadType?`, `cliMsgId?` |
-| `zalo_undo` | Thu hồi một tin của chính bạn ở cả hai phía, giống `msg undo` — cùng quy tắc `cliMsgId` | `msgId`, `threadId`, `threadType?`, `cliMsgId?` |
-| `zalo_get_group_members` | Danh sách thành viên nhóm, giống `group members`, kèm `userId` (`uid` là cùng giá trị, giữ lại cho client cũ) và tên hiển thị của từng người (lấy từ cache, không có thì hỏi Zalo). Không ghi gì vào `zalo.db` | `groupId` |
-| `zalo_list_conversations` | Các hội thoại gần đây từ cache cục bộ, mới nhất trước, giống `conv recent`, mỗi hội thoại kèm `readState`. Không giới hạn ở những gì đến sau khi server khởi động | `type` (dm/group/all), `limit` (cho mỗi loại) |
+| `zalo_undo` | Thu hồi một tin của chính bạn ở cả hai phía, giống `msg undo` — cùng quy tắc `cliMsgId`. Được bảo vệ | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `confirm?`, `dryRun?`, `ticket?` |
+| `zalo_get_group_members` | Danh sách thành viên nhóm, giống `group members`, mỗi người có `userId`, `displayName` (biệt danh của bạn trước), `alias` và `zaloName`. Không ghi gì vào `zalo.db` | `groupId` |
+| `zalo_list_conversations` | Các hội thoại gần đây từ cache cục bộ, mới nhất trước, giống `conv recent`, mỗi hội thoại kèm `readState`. Không giới hạn ở những gì đến sau khi server khởi động. Nhóm đã rời bị bỏ ra (khi đã xóa) hoặc kèm `gone`, `leftAt`, `goneReason` (khi giữ) | `type` (dm/group/all), `limit?` (cho mỗi loại; bỏ trống là mọi hội thoại trong cache) |
 | `zalo_coverage` | Báo cáo chỉ đọc về các khoảng trống còn chờ trong cache, kèm lệnh `zalo-agent sync --from <ngày>` để khôi phục | — |
-| `zalo_sync` | Chỉ gọi khi chủ tài khoản yêu cầu rõ: bắt đầu khôi phục tin nhắn (xác nhận trên điện thoại) hoặc đồng bộ cảm xúc; trả về ngay job ID | `requestId`, `stage?`, `days?`, `from?`, `waitMs?`, `applyRemovals?` |
+| `zalo_sync` | Chỉ gọi khi chủ tài khoản yêu cầu rõ: bắt đầu khôi phục tin nhắn (xác nhận trên điện thoại), hoặc một stage `reactions`, `cloud`, `media` hay `boards`; trả về ngay job ID. Mọi stage chạy đến khi xong (engine 3.0.0): `boards` qua mọi hội thoại (`threadId` thì lấy đúng hội thoại đó, dù cũ đến đâu), `cloud` và `reactions` đến khi server báo hết | `requestId`, `stage?`, `days?`, `from?`, `waitMs?`, `fullResync?`, `shardSize?`, `applyRemovals?`, `threadId?`, `kinds?`, `limit?`, `full?` |
 | `zalo_sync_status` | Đọc tiến độ và kết quả của job sync mà không tạo thêm lời nhắc trên điện thoại | `jobId?` |
-| `zalo_search_messages` | Tìm kiếm nội dung tin nhắn trên toàn bộ cache SQLite cục bộ (`zalo.db`), không gọi mạng | `query`, `threadId?`, `senderId?`, `since?`, `until?`, `limit?` |
+| `zalo_search_messages` | Tìm kiếm nội dung tin nhắn trên toàn bộ cache cục bộ đã mã hóa (`zalo.db`), không gọi mạng. Mặc định bỏ qua dấu, mới nhất trước, theo trang, mỗi kết quả có `snippet` (engine 3.0.0) | `query`, `threadId?`, `senderId?`, `since?`, `until?`, `last?`, `types?`, `accents` (`fold`｜`exact`), `limit?` (bỏ trống là mọi kết quả, không phân trang; engine 3.0.0), `cursor?`, `context?` |
 | `zalo_lookup_user` | Tra cứu người dùng Zalo theo số điện thoại, username, userId, hoặc xem hồ sơ tài khoản đang đăng nhập (`self: true`) | Một trong `self: true`, `phone`, `username`, `userId` |
 | `zalo_forward_message` | Chuyển tiếp một tin nhắn đã có trong cache (`msgId`) sang DM hoặc nhóm khác (tương đương `msg forward`) | `msgId`, `threadId`, `threadType?` |
-| `zalo_delete_message` | Xóa tin nhắn ở phía mình (`everyone: false`) hoặc xóa cho mọi người trong nhóm (`everyone: true`) | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `senderId?`, `everyone?` |
-| `zalo_reminder` | Tạo, liệt kê, xem chi tiết, xem phản hồi, sửa hoặc xóa nhắc hẹn trong DM hoặc nhóm | `action`, `threadId?`, `reminderId?`, `title?`, `time?`, `repeat?` |
-| `zalo_note` | Tạo/sửa ghi chú nhóm, liệt kê bảng tin nhóm, hoặc ghim/bỏ ghim tin nhắn văn bản trong cache | `action`, `groupId?`, `threadId?`, `noteId?`, `title?`, `pin?`, `msgId?` |
-| `zalo_poll` | Tạo, xem chi tiết, bình chọn, rút phiếu, thêm lựa chọn, khóa hoặc chia sẻ bình chọn nhóm | `action`, `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?` |
-| `zalo_wait_for_message` | Chờ tin nhắn mới tiếp theo trong buffer theo cơ chế long-poll không tốn vòng lặp polling (tương đương `GET /events/wait` cho các remote HTTPS/OAuth2 MCP client) | `threadId?`, `since?`, `timeoutSec` (mặc định 55, tối đa 300) |
-| `zalo_label` | Liệt kê, gắn nhãn, gỡ nhãn, hoặc cập nhật bộ nhãn hội thoại (`label list` / `label update`) | `action` (`list`｜`assign`｜`unassign`｜`update`), `labelId?`, `labelText?`, `threadId?`, `threadIds?`, `labelData?`, `version?` |
-| `zalo_group` | Rời nhóm (có thể rời im lặng), xem thông tin nhóm, tạo nhóm, thêm thành viên, xóa thành viên (tương đương `group leave [-s]` / `info` / `create` / `add-member` / `remove-member`) | `action` (`leave`｜`info`｜`create`｜`add_members`｜`remove_member`), `groupId?`, `name?`, `userIds?`, `userId?`, `silent?`, `confirm?` |
-| `zalo_friend` | Trạng thái kết bạn, lời mời đã gửi / đã nhận, gửi / chấp nhận / từ chối / huỷ lời mời, danh sách bạn bè (tương đương `friend request-status` / `sent-requests` / `recommendations` / `add` / `accept` / `reject` / `undo-request` / `list`) | `action` (`status`｜`sent_requests`｜`received_requests`｜`send`｜`accept`｜`reject`｜`undo`｜`list`), `userId?`, `message?`, `limit?` |
+| `zalo_delete_message` | Xóa tin nhắn ở phía mình (`everyone: false`) hoặc xóa cho mọi người trong nhóm (`everyone: true`). Được bảo vệ | `msgId`, `threadId`, `threadType?`, `cliMsgId?`, `senderId?`, `everyone?`, `confirm?`, `dryRun?`, `ticket?` |
+| `zalo_reminder` | Tạo, liệt kê, xem chi tiết, xem phản hồi, sửa hoặc xóa nhắc hẹn trong DM hoặc nhóm (`remove` được bảo vệ) | `action` (`create`｜`list`｜`info`｜`responses`｜`edit`｜`remove`), `threadId?`, `threadType?`, `reminderId?`, `title?`, `time?`, `emoji?`, `repeat?`, `page?`, `count?` (`list`: mọi nhắc nhở nếu không đưa) |
+| `zalo_note` | Tạo/sửa ghi chú nhóm, liệt kê bảng tin nhóm, hoặc ghim/bỏ ghim tin nhắn văn bản trong cache | `action` (`create`｜`edit`｜`list`｜`pin_message`｜`unpin_message`), `groupId?`, `threadId?`, `threadType?`, `noteId?`, `title?`, `pin?`, `msgId?`, `page?`, `count?` (`list`: mọi mục bảng tin nếu không đưa) |
+| `zalo_poll` | Tạo, xem chi tiết, bình chọn, rút phiếu, thêm lựa chọn, khóa (được bảo vệ) hoặc chia sẻ bình chọn nhóm | `action` (`create`｜`info`｜`vote`｜`unvote`｜`add_options`｜`lock`｜`share`), `groupId?`, `pollId?`, `question?`, `options?`, `optionIds?`, `multi?`, `allowAddOptions?`, `anonymous?`, `hidePreview?`, `expireMinutes?`, `voteNewOptions?` |
+| `zalo_wait_for_message` | Chờ tin nhắn mới tiếp theo trong buffer theo cơ chế long-poll không tốn vòng lặp polling (tương đương `GET /events/wait` cho các remote HTTPS/OAuth2 MCP client); một lần thu hồi hay một sự kiện hệ thống cũng đánh thức nó | `threadId?`, `since?`, `timeoutSec` (mặc định 55, tối đa 300), `limit?` (bỏ trống là mọi tin đang chờ; engine 3.0.0, trước đây 1), `settleMs?` (≤ 5000) |
+| `zalo_label` | Liệt kê, gắn nhãn, gỡ nhãn, hoặc cập nhật bộ nhãn hội thoại (`label list` / `label update`); `update` có xóa một nhãn thì được bảo vệ | `action` (`list`｜`assign`｜`unassign`｜`update`), `labelId?`, `labelText?`, `threadId?`, `threadIds?`, `threadType?`, `labelData?`, `version?` |
+| `zalo_group` | Mọi lệnh `group`: thông tin, tạo, đổi tên, thành viên, quản trị viên, trưởng nhóm, thành viên bị chặn, cài đặt, yêu cầu tham gia, link mời và lời mời, ảnh đại diện, rời, giải tán | `action` (30 action, bên dưới), `groupId?`, `name?`, `userIds?`, `userId?`, `silent?`, `newOwner?`, `randomOwner?`, `groupIds?`, `filePath?`, `link?`, `settings?`, `page?`, `limit?`, `blockFutureInvites?` |
+| `zalo_friend` | Mọi lệnh `friend`: trạng thái và danh sách lời mời, gửi / chấp nhận / từ chối / huỷ lời mời, bạn bè, biệt danh, lần online cuối, xóa bạn, chặn, chặn nhật ký, tìm theo số điện thoại, QR, nhóm chung, thông tin doanh nghiệp | `action` (21 action, bên dưới), `userId?`, `userIds?`, `phones?`, `message?`, `alias?`, `limit?`, `unblock?`, `askAnyway?`, `cached?`, `isOA?` |
+| `zalo_read` | Chạy một trong 41 lời gọi chỉ-đọc của Zalo mà không tool nào khác phủ tới (danh mục và tìm sticker/GIF, hạng hồ sơ, danh sách chặn, biệt danh, gói dịch vụ và dung lượng của tài khoản qua `account-status`, `voice-transcript` cục bộ, …), hoặc liệt kê tất cả khi bỏ trống `name` (engine 3.0.0, tương đương `read run`) | `name?`, `args?` |
+| `zalo_write` | Thực hiện một trong 27 lời gọi thay đổi trạng thái của Zalo mà không tool nào khác phủ tới (trả lời nhắc hẹn, ghi chú/nhắc hẹn nhóm có lặp lại, ghim, thu hồi nhiều tin, …), hoặc liệt kê tất cả kèm mức `risk` khi bỏ trống `name`. Lời gọi thật luôn cần `confirm: true`, kể cả với `confirmMode: "off"`; `dryRun: true` trả về yêu cầu mà không gửi (engine 3.0.0, tương đương `write run`) | `name?`, `args?`, `dryRun?`, `confirm?`, `ticket?` |
+| `zalo_conversation` | Mọi lệnh `conv` cùng `msg typing`, `msg seen` và `msg report`: ghim, lưu trữ, tắt thông báo, đã đọc/chưa đọc, đã xem, trò chuyện ẩn và mã PIN, tự xóa, chặn chia sẻ, xóa hoặc quên hội thoại, đang soạn tin, báo cáo (engine 3.0.0) | `action` (24 action, bên dưới), `threadId?`, `threadIds?`, `threadType?`, `markOnly?`, `msgIds?`, … |
+| `zalo_profile` | Ảnh đại diện, tiểu sử, tên, cài đặt riêng tư, trạng thái online, ngôn ngữ, thiết bị đã liên kết, dung lượng `usage`, và `presence_resume` (engine 3.0.0) | `action` (15 action, bên dưới), … |
+| `zalo_auto_reply` | `list`, `create`, `update`, `delete` (được bảo vệ) quy tắc trả lời tự động (engine 3.0.0) | `action`, `autoReplyId?`, `content?`, `enabled?`, `startTime?`, `endTime?`, `scope?` (`all`｜`friends`｜`strangers`), `userIds?` |
+| `zalo_quick_message` | `list`, `add`, `update`, `remove` (được bảo vệ) tin nhắn nhanh, và `enable` / `disable` tính năng này (engine 3.0.0) | `action`, `quickMessageId?`, `quickMessageIds?`, `keyword?`, `title?` |
+| `zalo_catalog` | Danh mục và sản phẩm Zalo Shop: `list`, `create`, `rename`, `delete` (được bảo vệ), `products`, `product`, `add_product`, `update_product`, `delete_product` (được bảo vệ), `upload_photo`, `register` (engine 3.0.0) | `action`, `catalogId?`, `productId?`, `productIds?`, `name?`, `price?`, `description?`, `photoUrls?`, `filePath?`, `enabled?` |
+| `zalo_bank` | `banks` (ngân hàng được hỗ trợ, `query`), `accounts` (đã lưu, có `bankAccountId`), `add`, `update`, `remove` (được bảo vệ) (engine 3.0.0) | `action`, `bank?`, `accountNumber?`, `holderName?`, `bankAccountId?` |
+| `zalo_cloud` | Chỉ mục zCloud cục bộ: `summary` (`top`; bỏ trống là mọi hội thoại), `plan` và `apply` (được bảo vệ; xóa các tin chứa mục trong kế hoạch trên mọi thiết bị, không hoàn tác được, theo trang 60 mục, dừng một hội thoại ở lần lỗi đầu tiên; mọi mục khớp nếu không có `limit`) (engine 3.0.0) | `action`, `threadIds?`, `kinds?`, `olderThanDays?`, `largerThanMb?`, `limit?`, `onlySavedLocally?`, `includeGroups?`, `includeMyCloud?` |
+| `zalo_sticker` | `search` sticker theo từ khóa, và `detail` (engine 3.0.0) | `action`, `keyword?`, `stickerIds?` |
+| `zalo_link` | `preview` một liên kết, và `scan` xem Zalo có coi nó là an toàn không (engine 3.0.0) | `action`, `url` |
+| `zalo_official` | Chạy một lệnh API [Official Account](Official-Account-(VN)) (`oa …`, `zbs …`, `social …`) theo tên lệnh CLI, trên các lần đăng nhập chính thức của chủ tài khoản, không bao giờ dùng tài khoản cá nhân. Bỏ `command` để liệt kê mọi lệnh cùng đối số và tùy chọn; lệnh có bảo vệ nhận `confirm` / `dryRun` (engine 3.0.0) | `command?`, `args?`, `options?` (tên cờ CLI không có dấu gạch), `confirm?`, `dryRun?`, `ticket?` |
 
-> **Lưu ý về `zalo_group`.** `groupId` là số (tìm bằng `zalo_search_threads`) và bắt buộc trừ `create`; danh sách thành viên vẫn do `zalo_get_group_members` trả về, `info` không kèm. `create` và `add_members` nhận 1–100 `userIds` dạng số; Zalo có thể từ chối một số người, phản hồi nêu ai đã `added` và ai `failed` (`add_members` mà Zalo không nhận ai thì là lỗi). `remove_member` nhận một `userId` và báo lỗi nếu Zalo từ chối (chỉ chủ nhóm hoặc quản trị viên mới xóa được thành viên). `leave` nhận `silent: true` để rời mà không đăng thông báo thường lệ vào nhóm; khi bạn không còn ở trong nhóm (Zalo trả mã 167) hoặc xóa người không có trong nhóm (mã 165), tool giải thích bằng lời. Chủ nhóm vẫn rời được nhóm của mình. `added` của `create` chỉ gồm các thành viên bạn đã yêu cầu, dù Zalo cũng tính cả người tạo nhóm. `leave` và `remove_member` không hoàn tác được từ tool nên cần `confirm: true`. Đó chỉ là một tham số, không phải hộp thoại, nên luồng tự động/headless không bị chặn: gửi `confirm: true`, hoặc tắt bước kiểm tra bằng `"groupConfirm": false` trong `mcp-config.json` hay `ZALO_MCP_GROUP_CONFIRM=0` (biến môi trường được ưu tiên; `1` bật lại). Tool đã được chạy thử trên tài khoản thật với các nhóm tạm thời (tạo, xem thông tin, thêm, xóa, rời im lặng). Đã đo trên tài khoản thật: với `silent: true`, thành viên thường không thấy thông báo "đã rời nhóm" nhưng chủ nhóm vẫn thấy. Chủ nhóm rời nhóm thì quyền chủ nhóm được chuyển trước, nên người nhận thấy thông báo: hãy chuyển quyền (`group transfer-owner`) rồi rời với tư cách thành viên thường để thông báo không đến những người còn lại.
+Mọi thao tác được bảo vệ còn nhận `confirm`, `dryRun` và `ticket` ([Xác nhận trước thao tác phá hủy](#xác-nhận-trước-thao-tác-phá-hủy-engine-300)). Tên action theo lệnh con CLI, dùng `_` thay cho `-`. Các tool của engine 3.0.0, `zalo_friend`, `zalo_group` và `zalo_send_message` từ chối tham số không nhận thay vì bỏ qua.
+
+#### Action của các tool lớn
+
+| Tool | Action |
+|---|---|
+| `zalo_group` | `info`, `create`, `rename`, `add_members`, `remove_member`, `leave` (`silent`; chủ nhóm truyền `newOwner` hoặc `randomOwner`), `avatar` (`filePath`), `add_admin` / `remove_admin` (`userIds`), `transfer_owner` (`userId`), `block_member` / `unblock_member` (`userIds`), `blocked` (mọi trang nếu không có `page` hay `limit`), `upgrade_community`, `settings` (`settings`: `blockName`, `signAdminMsg`, `enableMsgHistory`, `joinAppr`, `lockCreatePost`, `lockCreatePoll`, `lockSendMsg`, `lockViewMember`, `setTopicOnly`, mỗi cái true/false; đọc lại sau khi ghi), `disperse`, `pending` / `approve` / `reject_member` (`userIds`), `enable_link` / `disable_link` / `link_info`, `link_preview` / `join` (`link`), `invite_boxes`, `invite_info` / `join_invite`, `delete_invite` (`groupIds`, `blockFutureInvites`), `invite_to` (`userId` + `groupIds`), `members_info` (`userIds`). Được bảo vệ: `leave`, `remove_member`, `remove_admin`, `transfer_owner`, `block_member`, `disable_link`, `disperse`, và `settings` khi tắt `joinAppr` |
+| `zalo_friend` | `status`, `sent_requests`, `received_requests`, `send`, `accept`, `reject`, `undo`, `list`, `alias`, `alias_list`, `online`, `close`, `last_online` (`askAnyway`, `cached`, `isOA`), `remove`, `block`, `unblock`, `block_feed` (`unblock: true` để hiện lại nhật ký), `find_phones` (`phones`), `qr`, `common_groups` (`userIds`), `biz`. Được bảo vệ: `reject`, `undo`, `remove`, `block` |
+| `zalo_conversation` | `pinned`, `pin`, `unpin`, `archived`, `archive`, `unarchive`, `muted`, `mute` (`durationSeconds`, mặc định -1 = cho tới khi bật lại), `unmute`, `read` (`markOnly`), `seen` (`msgIds`), `unread`, `block_sharing` (`enabled`; cần zBusiness Max), `hidden`, `hide`, `unhide`, `hidden_pin`, `hidden_pin_reset`, `auto_delete_status`, `auto_delete` (`ttl`: `off`｜`1d`｜`7d`｜`14d`), `delete` (tùy chọn `senderId`, `cliMsgId`, `msgId`), `forget` (`orphans`), `typing`, `report` (`reason`: `sensitive`｜`annoy`｜`fraud`｜`other`, `content`). Được bảo vệ: `unhide`, `hidden_pin_reset`, `delete`, `forget` |
+| `zalo_profile` | `avatar` (`filePath`), `bio`, `update` (`name`, `dob`, `gender`), `settings`, `set` (`setting`: `online-status`, `seen-status`, `birthday`, `receive-msg`, `accept-call`, `add-by-phone`, `add-by-qr`, `add-by-group`, `add-by-card`, `recommend`, `focused-tabs`; `value`), `avatars` (cả thư viện ảnh, hoặc một trang với `limit` / `page`), `full_avatar` (`userId`), `avatar_url` (`userIds`), `delete_avatar` (`photoIds`, được bảo vệ), `reuse_avatar` (`photoId`), `active` (`enabled`: trạng thái hiện diện của phiên này, không phải cài đặt riêng tư về trạng thái online), `lang` (`language`: `vi`｜`en`), `devices`, `usage` (chỉ đọc, đúng những gì `db usage --json` in ra), `presence_resume` (được bảo vệ, như `presence resume`) |
+
+> **Lưu ý về `zalo_group`.** `groupId` là số (tìm bằng `zalo_search_threads`) và bắt buộc trừ `create`; danh sách thành viên vẫn do `zalo_get_group_members` trả về, `info` không kèm. `create` và `add_members` nhận 1–100 `userIds` dạng số; Zalo có thể từ chối một số người, phản hồi nêu ai đã `added` và ai `failed` (`add_members` mà Zalo không nhận ai thì là lỗi). `remove_member` nhận một `userId` và báo lỗi nếu Zalo từ chối (chỉ chủ nhóm hoặc quản trị viên mới xóa được thành viên). `leave` nhận `silent: true` để rời mà không đăng thông báo thường lệ vào nhóm; khi bạn không còn ở trong nhóm (Zalo trả mã 167) hoặc xóa người không có trong nhóm (mã 165), tool giải thích bằng lời. Chủ của một nhóm còn thành viên khác rời nhóm bằng cách nêu chủ nhóm kế tiếp, `newOwner` (`userId` của một thành viên: quyền chủ nhóm được chuyển trước, rồi tài khoản rời nhóm), hoặc với `randomOwner: true` (Zalo chọn một thành viên). `added` của `create` chỉ gồm các thành viên bạn đã yêu cầu, dù Zalo cũng tính cả người tạo nhóm. `rename` nhận `groupId` và `name`; mọi thành viên đều thấy tên mới, và không được bảo vệ vì đổi tên thì đổi lại được. Với `silent: true`, thành viên thường không thấy thông báo "đã rời nhóm" nhưng chủ nhóm vẫn thấy; chủ nhóm rời nhóm thì quyền chủ nhóm được chuyển trước, nên chủ nhóm mới thấy thông báo.
 >
-> **Lưu ý về `zalo_friend`.** `userId` là số và bắt buộc với `status`, `send`, `accept`, `reject`, `undo`; tìm bằng `zalo_lookup_user`. Zalo không có danh sách lời mời đến, nên `received_requests` đọc các mục "lời mời kết bạn đã nhận" trong danh sách gợi ý kết bạn (mới nhất trước, kèm lời nhắn của người gửi). `status` trả `is_friend`, `is_requested`, `is_requesting` dạng boolean; chiều của hai cờ sau chưa được đo trên tài khoản thật, vì vậy dùng hai danh sách lời mời để biết chiều. Khi Zalo từ chối `send` (đã là bạn, bị chặn, gửi quá nhiều), lỗi nêu lý do bằng đúng lời của CLI. Zalo giới hạn số lời mời một tài khoản được gửi, nên gửi có chừng mực. Tool mới chỉ được kiểm thử offline.
+> **Rời nhóm thì lịch sử cục bộ của nhóm bị xóa.** Khi `leave` hoặc `disperse` thành công — và khi tài khoản bị xóa hay bị chặn khỏi nhóm, hoặc nhóm bị giải tán — lịch sử đã lưu của nhóm bị xóa ngay, như ứng dụng Zalo làm (tin nhắn, cảm xúc, ghim và ghi chú, nhắc hẹn, chỉ mục cloud, media đã tải mà không hội thoại nào khác dùng; link media và link xuất dữ liệu trỏ vào nhóm bị thu hồi). Kết quả có thêm `localHistory: {mode, leftAt, purged}`. Với `groups.onLeave: "keep"` thì lịch sử được giữ, nhóm được liệt kê kèm `gone: true`, `leftAt`, `goneReason` (`leave`, `removed`, `blocked`, `disbanded`), và `zalo_send_message` từ chối gửi vào nhóm đó kèm lý do. Mỗi lần rời là một sự kiện [`group_gone`](#sự-kiện-hệ-thống-trong-buffer-engine-300). Xem [Nhóm](Nhóm).
+>
+> **Lưu ý về `zalo_friend`.** `userId` là số và bắt buộc với `status`, `send`, `accept`, `reject`, `undo` và `alias`; tìm bằng `zalo_lookup_user`. Zalo không có danh sách lời mời đến, nên `received_requests` đọc các mục "lời mời kết bạn đã nhận" trong danh sách gợi ý kết bạn (mới nhất trước, kèm lời nhắn của người gửi). `status` trả `is_friend`, `is_requested`, `is_requesting` dạng boolean; dùng hai danh sách lời mời để biết lời mời đi theo chiều nào. Khi Zalo từ chối `send` (đã là bạn, bị chặn, gửi quá nhiều), lỗi nêu lý do bằng đúng lời của CLI. `alias` đặt biệt danh cho một người bạn (`userId` + `alias`; `alias` rỗng thì xóa biệt danh), và từ đó mọi kết quả gọi người đó bằng biệt danh này; `alias_list` trả về `{count, aliases: [{userId, alias}]}`. `last_online` trả `{userId, lastOnline, hiddenBy: "you"|"them"|null, …}`: khi chính bạn ẩn trạng thái online thì không hỏi Zalo và trả `hiddenBy: "you"` (`askAnyway: true` vẫn hỏi), còn `cached: true` trả lời từ trạng thái online mà server đang chạy lưu lại. `online` và `close` đã bị Zalo ngừng (404) và tool nói rõ điều đó. Zalo giới hạn số lời mời một tài khoản được gửi, nên gửi có chừng mực.
+>
+> **Lưu ý về `zalo_conversation`.** `read` làm đúng như "Đánh dấu đã đọc" của Zalo: gửi biên nhận đã xem cho mọi tin đến trong cache sau vị trí đã đọc (tối đa 50), và gỡ dấu chưa đọc thủ công nếu đang bật. **Người gửi thấy "Đã xem"** trừ khi trạng thái đã xem của bạn đang ẩn (`zalo_profile` `set` `seen-status` 0); `markOnly: true` chỉ gỡ dấu chưa đọc thủ công. Kết quả là `{success, threadId, threadType, markOnly, seen, reactions, unreadMark, senderReceipt, note}`. `seen` đánh dấu đã xem các tin được chọn trong cache (`msgIds`, tối đa 50) mà không đụng dấu chưa đọc. `typing` bị từ chối với người lạ trong hội thoại 1-1 (Zalo không bao giờ báo "đang soạn tin" cho người lạ). `forget` chỉ xóa bản sao trên máy này, không liên hệ Zalo. Trò chuyện ẩn: xem [Trò chuyện ẩn và trang nhập PIN](#trò-chuyện-ẩn-và-trang-nhập-pin-engine-300).
+
+### Xác nhận trước thao tác phá hủy (engine 3.0.0)
+
+Các thao tác mà Zalo hỏi trước đều được bảo vệ: `zalo_undo`, `zalo_delete_message`, `zalo_group` `leave` / `remove_member` / `remove_admin` / `transfer_owner` / `block_member` / `disable_link` / `disperse` (và lệnh `settings` tắt duyệt thành viên), `zalo_friend` `reject` / `undo` / `remove` / `block`, `zalo_conversation` `delete` / `hidden_pin_reset` / `unhide` / `forget`, `zalo_reminder` `remove`, `zalo_poll` `lock`, `zalo_label` `update` khi xóa một nhãn, `zalo_catalog` `delete` / `delete_product`, `zalo_bank` `remove`, `zalo_auto_reply` `delete`, `zalo_quick_message` `remove`, `zalo_profile` `delete_avatar` và `presence_resume`, `zalo_cloud` `apply`, và mọi `zalo_write`. Mỗi thao tác nhận:
+
+- `dryRun: true` — trả về `{dryRun: true, sent: false, action, wouldDo, target, irreversible}` và không gửi gì. `dryRun` trên thao tác không được bảo vệ bị từ chối (trước đây bị bỏ qua và thao tác vẫn chạy).
+- `confirm: true` — thực hiện, trong phạm vi `confirmMode` của server cho phép.
+- `ticket` — gọi lại một lời gọi mà người dùng đã duyệt trên trang dùng một lần (bên dưới).
+
+Một lời từ chối có `confirmationRequired: true` (JSON trước: `{"error":"Not done: confirmation needed: …","confirmationRequired":true,"action":…,"wouldDo":…,"target":{…},"irreversible":…,"retryWith":{"confirm":true}}`) nghĩa là chưa gửi gì. Ai xác nhận do `confirmMode` của từng triển khai quyết định (`mcp-config.json`, `ZALO_MCP_CONFIRM_MODE[_<ownId>]`, hoặc [chính sách chạy](Chính-Sách-&-Hạn-Mức), đổi được khi server đang chạy):
+
+| `confirmMode` | Ai xác nhận |
+|---|---|
+| `agent` (mặc định) | Bên gọi gửi `confirm: true`. Chỉ dẫn của server dặn agent: lần đầu gặp một thao tác được bảo vệ thì dừng lại hỏi bạn muốn xử lý thế nào (luôn hỏi bạn trước, tự xác nhận một số loại, hoặc không bao giờ làm), ghi nhớ câu trả lời, và chỉ gửi `confirm: true` ở những chỗ bạn cho phép |
+| `human` | Server hỏi **bạn**; `confirm` của agent không thay được câu trả lời của bạn. Qua stdio, client có elicitation dạng form hiện một form có/không nêu rõ thao tác. Mọi trường hợp khác — transport HTTP (không giữ trạng thái: mỗi request là một server mới), client không có elicitation, hoặc chỉ có elicitation dạng URL — câu hỏi thành một **trang duyệt dùng một lần**: phản hồi có `confirmationRequired: true`, `secureUrl` (`<publicUrl>/zalo/secure/<token>`), `ticketExpiresAt` (5 phút) và `retryWith: {ticket}`. Đưa link cho người dùng; khi họ duyệt xong, gọi lại đúng lời gọi đó kèm `ticket`. Mỗi ticket dùng được một lần, gắn với tài khoản, thao tác và đối tượng |
+| `off` | Không hỏi (`dryRun` vẫn dùng được); `zalo_write` vẫn cần `confirm` |
+
+**Trang duyệt hỏi gì** (`approval.secret`, `ZALO_MCP_APPROVAL_SECRET[_<ownId>]`), để một agent mở được link nó chuyển đi cũng không tự duyệt được thao tác của chính nó:
+
+| `approval.secret` | Trang hỏi |
+|---|---|
+| `auto` (mặc định) | Mật khẩu người duyệt khi đã đặt và link đi qua agent; nếu không thì một cú bấm |
+| `password` | Mật khẩu người duyệt, đặt bằng `zalo-agent mcp approver set` (gõ ở dấu nhắc ẩn hoặc truyền qua `--stdin`; chỉ lưu dạng băm scrypt có salt; `mcp approver status` / `remove`) |
+| `pin` | Mã PIN trò chuyện ẩn, kèm cơ chế khóa |
+| `none` | Một cú bấm là duyệt (yếu hơn) |
+
+Phản hồi ghi `approverSecret: true|false`. Sai bí mật 6 lần thì phải chờ tăng dần như với PIN. `mcp start` cảnh báo một lần khi `confirmMode` là `human` mà link tới tay agent không kèm bí mật nào.
+
+**Link đi đâu** (`approval.deliver`, `ZALO_MCP_APPROVAL_DELIVER[_<ownId>]`): `result` (mặc định: trong kết quả tool), `webhook` (chỉ tới webhook MCP dưới dạng `{event: "approval_requested", accountId, kind, action, wouldDo, target, secureUrl, expiresAt, approverSecret}`, xếp hàng và ký như mọi sự kiện, cho giao diện duyệt riêng của CRM; kết quả tool chỉ có `confirmationRequired` hoặc `pinRequired`, `approvalPending: true`, `ticket`, `ticketExpiresAt` và `deliveredTo: "webhook"`, và không dựng lại được link từ ticket đó), hoặc `both`. Không cấu hình webhook thì `webhook` từ chối mọi trang (đóng an toàn). Client có elicitation dạng URL chỉ nhận link qua lời nhắc của chính nó, không bao giờ trong kết quả tool.
+
+`groupConfirm: false` và `ZALO_MCP_GROUP_CONFIRM=0` vẫn dùng được, như bí danh cũ (đã lỗi thời) của `off`. CLI có cùng cơ chế: `--yes` để thực hiện, `--dry-run` để xem trước, thiếu cả hai thì lệnh phá hủy không gửi gì và thoát với mã 2.
+
+### Trò chuyện ẩn và trang nhập PIN (engine 3.0.0)
+
+Như Zalo, một hội thoại ẩn bị bỏ khỏi mọi danh sách, tìm kiếm, lịch sử, buffer, lần chờ và webhook, theo chính sách `hiddenChats` của server (`ZALO_MCP_HIDDEN_CHATS[_<ownId>]`):
+
+| `hiddenChats` | Agent thấy gì |
+|---|---|
+| `exclude` (mặc định) | Không thấy gì của trò chuyện ẩn |
+| `contentless` | Bị bỏ khỏi danh sách; một sự kiện trong đó đến dưới dạng `{event, hidden: true}`, không thread id, không nội dung (webhook cũng vậy) — đúng chấm chưa đọc mà Zalo hiển thị |
+| `include` | Thấy hết |
+
+**Mã PIN không bao giờ đi qua agent hay vào log.** `zalo_conversation` `hidden` (không có PIN thì chỉ cho biết số lượng), `unhide` và `hidden_pin` trả `pinRequired: true` kèm một `secureUrl` dùng một lần (5 phút), `ticketExpiresAt` và `retryWith.ticket`: chủ tài khoản gõ PIN trên trang đó, rồi lời gọi được lặp lại kèm `ticket`. Client khai báo elicitation dạng URL được mở trang trực tiếp. PIN được kiểm tra trong bộ nhớ với mã băm Zalo trả về, không lưu; sai 6 lần thì phải chờ tăng dần, và PIN sai bị từ chối kể cả khi không có gì bị ẩn. Input `pin` / `newPin` chỉ được nhận khi `allowPinArgument: true` (PIN khi đó nằm trong log của client). `hide` cần đã đặt PIN; `hidden_pin_reset` gỡ PIN và, như Zalo làm trên thiết bị yêu cầu, xóa lịch sử của mọi hội thoại ẩn với tài khoản này. Media của trò chuyện ẩn bị `zalo_view_media` từ chối, và link media của nó hết hiệu lực khi hội thoại bị ẩn. `archived` và `muted` cũng theo chính sách này.
+
+### Trả media (engine 3.0.0)
+
+Media đã tải được mã hóa trên đĩa, nên `zalo_view_media` **trả** media thay vì trả đường dẫn, theo một trong ba cách (`deliver` của lời gọi, nếu không có thì theo `media.deliver` của server cho từng loại):
+
+| Cách trả | Agent nhận được | Mặc định cho |
+|---|---|---|
+| `inline` | Nội dung `image` / `audio` của MCP nằm cạnh JSON, tới `media.inlineMaxBytes` (5 MB) | ảnh, GIF, doodle, sticker, tin nhắn thoại |
+| `link` | `url` = `<publicUrl>/zalo/media/<token>`, dùng được trong `media.linkTtl` (10 phút), hỗ trợ range (tua video được); `auth: "bearer"` nghĩa là yêu cầu tải còn cần `Authorization` của chính server này. Khi chạy stdio, một listener `127.0.0.1` phục vụ link | video, file |
+| `tempfile` | `path` tới một bản giải mã riêng trong `<config-dir>/tmp/media/`, bị xóa lúc `expiresAt` (`media.tempfileTtl`, 10 phút); chỉ cho client chạy trên cùng máy với server | — |
+
+Kết quả là `{success, msgId, mediaType, delivery, mimeType, size, …}`, kèm `notes` khi cách trả khác cách được yêu cầu (inline quá giới hạn kích thước hoặc kiểu client không hiển thị được thì thành link; tempfile cho client HTTP ở máy khác thành link; cách bị loại khỏi `media.allowDeliver` thì bị từ chối khi được yêu cầu). Sticker được tải khi cần và gửi inline. `open: true` mở tempfile bằng trình xem của máy, chỉ trên server stdio (`media.autoOpen`: bật với stdio, tắt qua HTTP). `zalo_get_history`, `zalo_search_messages` và `zalo_get_messages` không còn `localPath`: tin có media đã tải ghi `mediaCached: true`. Dòng không qua được kiểm tra toàn vẹn (row MAC) bị từ chối. Lệnh CLI tương ứng là `zalo-agent msg media <msgId>`.
+
+**Ai được tải link** (`media.linkAuth`, `ZALO_MCP_MEDIA_LINK_AUTH[_<ownId>]`): `bearer` (cần cả token của server), `capability` (chỉ cần link: mỗi link rời khỏi máy này phục vụ tối đa `media.capability.maxClients` = 3 địa chỉ client, mỗi địa chỉ trong `media.capability.ttl` = 15 phút), hoặc `auto` (mặc định). Mỗi địa chỉ client được 60 request một phút và 10 token lạ một phút, quá thì `429`. Link hết hiệu lực khi đăng xuất hoặc bị đá ra, khi hội thoại của nó bị ẩn, khi rekey, khi đổi chính sách link và khi khởi động lại (`410`). Đứng sau reverse proxy thì đặt `trustedProxies` (`ZALO_MCP_TRUSTED_PROXIES`), nếu không mọi client trông như chính proxy. Các khóa nằm ở [Cấu hình](Cấu-Hình).
 
 ### Một khái niệm, một tên (engine 2.5.8+)
 
 | Khái niệm | Tên | Ghi chú |
 |-----------|-----|---------|
 | hội thoại | `threadId` | DM: id người kia; nhóm: id nhóm (tool chỉ dành cho nhóm gọi là `groupId`, cùng giá trị); `me` là My Documents |
-| một tin nhắn | `msgId` | cùng một tên ở mọi tham số và kết quả; tin live còn mang thêm `id`, kết quả gửi còn mang thêm `messageId` (cùng giá trị, giữ lại cho client cũ) |
-| id phía client của tin | `cliMsgId` | `zalo_send_message` trả về; `zalo_react` và `zalo_undo` cần |
-| người dùng | `userId` | tác giả của tin là `senderId`; thành viên nhóm có `userId` (và `uid`, cùng giá trị); `@[userId]` để tag |
-| loại hội thoại | `threadType` | tham số: số `0` (DM) hoặc `1` (nhóm), hoặc bỏ trống; tin nhắn hiện chữ `"dm"` / `"group"`, đừng truyền chữ đó lại |
+| một tin nhắn | `msgId` | cùng một tên ở mọi tham số và kết quả |
+| id phía client của tin | `cliMsgId` | `zalo_send_message` trả về, và có trên mọi tin (engine 3.0.0); `zalo_react` và `zalo_undo` cần |
+| người dùng | `userId` | tác giả của tin là `senderId`; thành viên nhóm có `userId`; `@[userId]` để tag |
+| loại hội thoại | `threadType` | `"dm"` hoặc `"group"`, ở cả tham số lẫn kết quả; bỏ trống thì dùng loại đã lưu. (CLI vẫn dùng `-t 0\|1`.) |
+| id khác | `groupIds`, `photoId(s)`, `autoReplyId`, `quickMessageId(s)`, `catalogId`, `productId(s)`, `bankAccountId`, `stickerIds` | mỗi loại đối tượng một tên, lấy từ action liệt kê tương ứng |
+| con trỏ đọc | `cursor` | `zalo_get_messages` và `zalo_wait_for_message` trả về, `zalo_mark_read` nhận lại, và truyền vào `since` để đọc tiếp |
 
-Hai tham số đã đổi tên cho khớp bảng: `zalo_view_media` nhận `msgId` (trước là `messageId`) và `zalo_delete_message` nhận `senderId` (trước là `uidFrom`). Server cũng gửi các quy tắc này, cùng vài quy tắc khác cho agent, dưới dạng `instructions` của MCP khi client kết nối.
+Hai tham số đã đổi tên cho khớp bảng từ 2.5.8: `zalo_view_media` nhận `msgId` (trước là `messageId`) và `zalo_delete_message` nhận `senderId` (trước là `uidFrom`). **Engine 3.0.0 bỏ luôn các tên cũ trong kết quả:** tin nhắn live không còn `id`, kết quả gửi không còn `messageId`, thành viên nhóm không còn `uid`, và `zalo_list_conversations` không còn trường `type` riêng. `threadType` là `"dm"` / `"group"` ở mọi nơi; tham số không còn nhận số `0` và `1`. Mọi id là chuỗi, kể cả id nhỏ. Server cũng gửi các quy tắc này, cùng vài quy tắc khác cho agent, dưới dạng `instructions` của MCP khi client kết nối.
+
+### Tên: biệt danh của bạn trước (engine 3.0.0)
+
+Mọi kết quả gọi một người đúng như Zalo hiển thị cho bạn: **biệt danh (alias) bạn đặt cho họ**, rồi tên Zalo, rồi tên hiển thị, rồi UID. Trường tên sẵn có mang giá trị đó — `senderName` trên tin nhắn và trong `replyTo`, `displayName` trên thành viên, bạn bè và hồ sơ — và giá trị gốc nằm bên cạnh: `senderAlias` / `alias` (biệt danh hoặc `null`) và `senderZaloName` / `zaloName` (tên mà tin mang theo; không bao giờ bị ghi đè trong database). **Đổi nghĩa:** `senderName` trước đây là tên mà tin mang theo; giờ đó là `senderZaloName`. `senderDisplayName` / `senderDisplayNameSource` giữ nguyên (nguồn `alias`, `phonebook`, `zalo`, `display`, `uid`). Server đang chạy đọc danh sách biệt danh lúc khởi động, đọc lại trong vài giây sau khi một biệt danh được đặt, đổi hoặc xóa trên bất kỳ thiết bị nào, và mỗi 30 phút; hội thoại 1-1 mang tên theo biệt danh, nhóm thì không bao giờ.
 
 ### Gửi văn bản qua MCP (engine 2.5.8+)
 
 - Đặt **xuống dòng thật** trong `text`. Hai ký tự dấu gạch chéo ngược và `n` sẽ hiện nguyên như vậy trên Zalo; kết quả có cảnh báo khi thấy chúng (tin vẫn được gửi nguyên văn).
-- Markdown mặc định được chuyển thành định dạng Zalo (`format: "plain"` gửi nguyên văn).
-- Văn bản quá 3000 byte được gửi thành nhiều tin, như Zalo Web; kết quả có thêm `splitInto` và `parts[]`.
+- Markdown mặc định được chuyển thành định dạng Zalo (`format: "plain"` gửi nguyên văn). Xem [Gửi Markdown](#gửi-markdown-engine-256).
+- Văn bản quá 3000 byte được gửi thành nhiều tin, như Zalo (cắt ở xuống dòng, không có thì ở cuối câu hoặc dấu cách, không bao giờ cắt giữa một ký tự, emoji hay mention, cách nhau 300 ms); kết quả có thêm `splitInto` và `parts[]` (mỗi phần `{msgId, cliMsgId}`; id ở ngoài là của phần đầu). `urgency` và `quoteMsgId` chỉ áp dụng cho phần đầu.
 
 ### Cơ chế Cursor
 
 ```
-Lần 1:        zalo_get_messages()           → { messages: [...], cursor: 5, hasMore: false }
-Lần 2:        zalo_get_messages(since: 5)   → chỉ tin nhắn mới sau cursor 5
-Đánh dấu đọc: zalo_mark_read(cursor: 5)     → các lần gọi sau không có `since` bắt đầu sau 5
+Lần 1:        zalo_get_messages()                → { messages: [...], cursor: <c>, hasMore: false }
+Lần 2:        zalo_get_messages(since: <c>)    → chỉ tin nhắn mới sau cursor <c>
+Đánh dấu đọc: zalo_mark_read(cursor: <c>)     → các lần gọi sau không có `since` bắt đầu sau <c>
 ```
 
 `zalo_mark_read` dời **read cursor** của consumer này và không xóa tin nào: tin chỉ rời buffer khi quá cũ hoặc buffer đầy (`limits.bufferMaxAge`, `limits.bufferMaxSize`). Nó áp dụng toàn cục, không theo từng thread — mọi tin trong buffer (mọi thread) tính đến cursor đã cho. Nhiều bot có thể dùng chung một server: mỗi bot truyền tên `consumer` riêng cho `zalo_get_messages`, `zalo_list_threads` và `zalo_mark_read` và giữ cursor riêng, nên một bot đánh dấu đã đọc không làm mất tin của bot khác. Lời gọi không kèm tên dùng consumer `default`.
+
+**Cursor đã lưu vẫn dùng được sau khi daemon khởi động lại** (engine 3.0.0). Buffer chỉ nằm trong bộ nhớ, nhưng bot thường lưu cursor của mình. Cursor bắt đầu theo đồng hồ (một số cỡ epoch-ms lúc khởi động), nên luôn lớn hơn mọi cursor trước lần khởi động lại, và một `since` mới hơn tin mới nhất trong buffer được coi là cursor cũ: đọc lại từ đầu buffer (có thể lặp vài tin, không bao giờ mất tin). `zalo_mark_read` với cursor như vậy không đánh dấu gì. Đừng giả định cursor là số nhỏ hay bắt đầu từ 1.
+
+Tin đến trong lúc socket đang nghỉ hoặc mất kết nối, và được lấy lại từ hàng đợi offline của Zalo, mang `catchUp: true`.
+
+### Sự kiện hệ thống trong buffer (engine 3.0.0)
+
+Không phải client MCP nào cũng là agent: người dùng đọc qua client cũng cần thấy dung lượng và trạng thái tài khoản của mình. Các sự kiện này xuất hiện trong `zalo_get_messages`, đánh thức `zalo_wait_for_message` và `GET /events/wait`, đúng thứ tự cùng các tin, dưới dạng mục có `system: true` (không có `msgId`), một `type`, các trường của sự kiện và một câu `text` dễ đọc. Chỉ lần đọc hay chờ không nêu `threadId` mới nhận được chúng, và chúng không hiện trong `zalo_list_threads`. Cùng các sự kiện đó được gửi tới [webhook](#giao-webhook-engine-256).
+
+| `type` | Khi nào | Trường |
+|---|---|---|
+| `storage_quota` | Dung lượng gần chạm hoặc vượt hạn mức của tài khoản (hay tenant), thời gian ân hạn sắp hết, vừa dọn bớt, hoặc đã trở lại trong hạn mức | `level` (`warn`, `over`, `grace_ending`, `purged`, `ok`), `scope` (`account`/`tenant`, `tenantId`), `usedBytes`, `limitBytes`, `overSince`, `purgeAt`, `daysLeft`, `freedBytes`/`media`/`messages` |
+| `account_state` | Trạng thái tài khoản đổi | `state` (`idle`, `connecting`, `connected`, `kicked`, `yielded`, `login_needed`, `signed_out`, `maintenance`), `previous`, `at`, `detail` (`presence`: `on-demand`/`always-on`); chỉ có id, không có tên |
+| `queue_overflow` | Zalo báo đã bỏ một phần hàng đợi offline | `fromTs`, `toTs`, `queues`, `direct`, `groups`, `pending`, `command` (lệnh `sync --from` cho phần còn thiếu); phần thiếu của nhóm được vá từ kho tin đám mây của nhóm trước |
+| `session_expiring` | Phiên đăng nhập đã lưu sắp hết hạn: một lần cho mỗi mốc (còn 14, 7, 3, 1 ngày, rồi khi đã hết hạn); phiên kéo dài khoảng 90 ngày từ lần đăng nhập QR và Zalo không gia hạn | `expiresAt`, `daysLeft`, `expired`, `threshold`, `command` (`zalo-agent --account <id> login`, rồi khởi động lại daemon; đăng nhập lại giữ nguyên mã thiết bị) |
+| `group_gone` | Tài khoản rời, bị xóa hoặc bị chặn khỏi một nhóm, hoặc nhóm bị giải tán | `threadId`, `reason`, `leftAt`, `mode` (`purge`/`keep`), số mục `purged` |
+
+Dung lượng hiện tại đọc bằng `zalo_profile` `usage` (đúng những gì `db usage --json` in ra: database, media và outbox webhook tính bằng byte, hạn mức, `ok`/`warn`/`over` và ngày xóa, các quy tắc lưu giữ, lần xóa gần nhất); `zalo_read` `account-status` mang nó ở mục `storage`. Hạn mức và quy tắc do người vận hành đặt, không bao giờ do agent: xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
+
+### Tin trả lời và tin thu hồi (engine 3.0.0)
+
+- **`replyTo`:** mọi tin từ `zalo_wait_for_message`, `zalo_get_messages`, `zalo_get_history` (cả cache lẫn server) và `zalo_search_messages`, cũng như trong webhook, đều mang `replyTo` = `{ msgId, cliMsgId, senderId, senderName, senderAlias, senderZaloName, text, timestamp, hasAttachment }` của tin được trích dẫn, hoặc `null`. `senderName` theo biệt danh trước. `senderId` là `null` khi Zalo chỉ cho một id đã mã hóa (tin khôi phục từ điện thoại); `text` rỗng và `hasAttachment` là `true` khi tin được trích là ảnh hay file. Tin trả lời gửi từ điện thoại chỉ nêu tin được trích bằng `cliMsgId` của nó: khi đó `replyTo.msgId` được tìm lại trong cache cục bộ, trong cùng hội thoại, và là `null` nếu tin đó chưa có trong cache. Mỗi tin cũng mang `cliMsgId` của chính nó, nên vẫn so khớp được `replyTo.cliMsgId` với một tin bạn đã có.
+- **Thu hồi:** khi ai đó thu hồi một tin, `zalo_wait_for_message` thức dậy và `zalo_get_messages` liệt kê một mục có `type` là `"undo"`, với `msgId` là tin đã bị thu hồi (`null` nếu chỉ biết `cliMsgId` của nó) và `text` rỗng; webhook gửi nó dưới dạng `event: "undo"`. Thu hồi do chính tài khoản này làm (qua `zalo_undo`) không được liệt kê.
 
 #### Lệnh CLI Zero-Polling (`mcp wait` & `mcp mark-read`)
 
@@ -158,7 +284,7 @@ Mọi script hoặc bot chạy cục bộ trên cùng máy có thể tương tá
 
 ```bash
 # Long-poll chờ tin nhắn mới từ buffer của MCP daemon (hoặc tiếp tục sau cursor đã lưu)
-zalo-agent mcp wait [since] [-t <threadId>] [--timeout 55] [-c <consumer>] --json
+zalo-agent mcp wait [since] [-t <threadId>] [--timeout 55] [-n <số tin>] [--settle <ms>] [-c <consumer>] --json
 
 # Đánh dấu đã đọc tới <cursor> cho consumer tương ứng
 zalo-agent mcp mark-read <cursor> [-c <consumer>] --json
@@ -166,30 +292,67 @@ zalo-agent mcp mark-read <cursor> [-c <consumer>] --json
 
 ### Người dùng đã đọc tin chưa?
 
-`readOnZalo` trên từng tin, và `readState` trên từng thread hay hội thoại, cho biết chính tài khoản đã đọc tới đâu trên Zalo — tức người dùng trên điện thoại hoặc Zalo Web — theo báo cáo mới nhất mà listener nhận được (xem [Lắng nghe](Lắng-Nghe)). `readState` có dạng `{lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`; `unreadAfter` chỉ đếm tin đã có trong cache nên là giá trị tối thiểu. `zalo_mark_read` không bao giờ làm thay đổi hai giá trị này, và `null` nghĩa là chưa nhận được báo cáo nào — không phải "đã đọc".
+`readOnZalo` trên từng tin, và `readState` trên từng thread hay hội thoại, cho biết chính tài khoản đã đọc tới đâu trên Zalo — tức người dùng trên điện thoại hoặc ứng dụng Zalo trên máy tính — theo báo cáo mới nhất mà listener nhận được (xem [Lắng nghe](Lắng-Nghe)). `readState` có dạng `{lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`; `unreadAfter` chỉ đếm tin đã có trong cache nên là giá trị tối thiểu. `zalo_mark_read` không bao giờ làm thay đổi hai giá trị này, và `null` nghĩa là chưa nhận được báo cáo nào — không phải "đã đọc".
 
 ### Tìm thread rồi lấy lịch sử
 
 ```
 zalo_search_threads(query: "shop a")            → { results: [{ threadId, name, type, ... }] }
-zalo_get_history(threadId: "...", threadType: 1) → { source: "cache", messages: [...], cursor: <timestamp cũ nhất>, hasMore: true }
-zalo_get_history(threadId: "...", threadType: 1, before: <cursor>) → trang tiếp theo, tin nhắn cũ hơn
+zalo_get_history(threadId: "...", threadType: "group") → { source: "cache", messages: [...], cursor: <timestamp cũ nhất>, hasMore: true }
+zalo_get_history(threadId: "...", threadType: "group", before: <cursor>) → trang tiếp theo, tin nhắn cũ hơn
 ```
 
 Cache được phân trang bằng `before` (`cursor` của lần gọi trước, dạng epoch ms). Khi kết quả có `source` là `"server"`, hãy phân trang bằng `lastMsgId`. Qua đường server, Zalo chỉ trả tin nhắn của hội thoại kể từ lần đăng nhập này — với nhóm là kho tin nhắn đám mây trước, rồi tới socket — và `filtered: true` nghĩa là tin cũ hơn đã bị giữ lại; chỉ `zalo-agent sync` mới khôi phục được chúng vào cache. Những gì đường server trả về cũng được lưu vào cache.
 
+**Lấy theo khoảng thời gian** (engine 3.0.0): truyền `since` và/hoặc `until` (epoch ms), hoặc `last` (`12h`, `7d`, `2w`, `3m`, `1y`) thay cho `since`, và kết quả chứa các tin trong cache thuộc khoảng đó **từ cũ đến mới**: tất cả, hoặc `limit` tin mỗi trang kèm `hasMore` và `nextSince`. Gọi lại với `since: nextSince` và giữ nguyên `until` để lấy phần còn lại: không tin nào bị lặp hay bị sót.
+
+```
+zalo_get_history(threadId: "...", last: "7d")                          → { source: "cache", since, until, count, messages: [...], hasMore: true, nextSince: <ms> }
+zalo_get_history(threadId: "...", since: <nextSince>, until: <until>)  → trang tiếp theo, vẫn từ cũ đến mới
+```
+
+Khoảng thời gian chỉ đọc cache, vì server Zalo không có gì cũ hơn lần đăng nhập hiện tại: khoảng nào cache không có tin thì trả `count: 0` kèm `note`, và lịch sử cũ hơn được khôi phục bằng `zalo-agent sync`. Không dùng khoảng thời gian cùng với `before` hay `lastMsgId`.
+
+### Hiện diện on-demand (engine 3.0.0)
+
+`mcp start --http` (và `listen --daemon`) mặc định chạy **on-demand**: socket Zalo chỉ được giữ khi có việc cần — một lệnh gọi tool, `zalo_wait_for_message` / `GET /events/wait`, một lease của CRM, một yêu cầu CLI chuyển qua daemon (tải tệp lên, một stage `sync`, `mcp wait`), `presence wake` — và tạm nghỉ (park) sau `presence.idleTimeout` (5 phút, không bao giờ sớm hơn `presence.minConnected` kể từ lúc kết nối). Tin đến trong lúc nghỉ được lấy lại từ hàng đợi offline của Zalo ở lần kết nối kế tiếp, nên lần chờ và webhook nhận được chúng lúc đó, gắn `catchUp: true`. **Muốn thời gian thực, đặt `presence.mode: "always-on"`** (chính sách chạy, khối `presence` trong `mcp-config.json`, hoặc `ZALO_PRESENCE_MODE[_<ownId>]`). Server stdio luôn always-on. `--no-self-heal` với on-demand bị từ chối lúc khởi động. Quy tắc đầy đủ, lease và giới hạn: [Hiện diện](Hiện-Diện).
+
+**Mỗi tool có một lớp** quyết định nó làm gì khi socket đang thức dậy:
+
+| Lớp | Tool | Khi socket đang thức |
+|---|---|---|
+| `none` | gửi không kèm tệp, tra cứu, mọi tool dạng action, `zalo_view_media`, … | Chạy ngay; việc đánh thức chạy song song |
+| `fresh` | `zalo_get_messages`, `zalo_get_history`, `zalo_search_messages`, `zalo_list_conversations`, `zalo_coverage` | Chờ tối đa `presence.warmWait` (10 giây) cho kết nối và lần lấy bù, rồi trả lời, kèm `presence: {state, catchUp, coveredUntil}` nếu vẫn đang thức |
+| `socket` | `zalo_sync`, `zalo_forward_message`, `zalo_send_message` có tệp hoặc video | Chờ tối đa `warmWait`, rồi trả lỗi có thể thử lại `Error: WARMING: … (retryAfterSec N)`: gọi lại sau N giây |
+| `wait` | `zalo_wait_for_message` | Giữ socket trong lúc chờ (`presence.waitHoldsSocket`) |
+
+**Hai trạng thái không tự hồi phục.** Ở cả hai, daemon vẫn chạy (trạng thái, admin API và việc thêm lại bằng QR vẫn hoạt động) và từ chối mọi lệnh gọi tool, lease, lần chờ và yêu cầu CLI:
+
+| Trạng thái | Khi nào | Lỗi của tool | Cách kết thúc |
+|---|---|---|---|
+| `yielded` | On-demand: một phiên khác của cùng lần đăng nhập đã lấy socket (một bản sao khác của thông tin đăng nhập, một tab khác của cùng trình duyệt) | `Error: YIELDED: …` | Người dùng đóng phiên kia rồi xác nhận: `zalo_profile` `action: "presence_resume"` (được bảo vệ: `confirm: true` theo `confirmMode`; là lệnh gọi duy nhất được cho qua khi đang `yielded`), `zalo-agent presence resume --yes`, hoặc `POST /zalo/admin/presence/resume`. Không bao giờ tự thử lại |
+| `signed_out` | Mọi chế độ: Zalo liên tục từ chối lần đăng nhập đã lưu — một trình duyệt khác đã đăng nhập Zalo bằng QR, và Zalo chỉ giữ một lần đăng nhập web cho mỗi tài khoản | `Error: SIGNED_OUT: …` | Thêm lại tài khoản bằng QR (`zalo-agent login`, hoặc QR add của fleet controller). Đừng thử lại |
+
+Server always-on (hoặc `presence.onKick: "exit"`) vẫn thoát với **mã 3** khi bị đá ra, để lại `kicked.json`. Daemon bị đăng xuất chỉ thoát với **mã 4** khi đặt `ZALO_EXIT_ON_SIGNED_OUT=1`. Unit systemd đi kèm không khởi động lại với cả hai mã.
+
 ### MCP **không** expose những gì
 
-25 tool trên phủ việc đọc, chờ tin nhắn đến, tìm kiếm, tra cứu người dùng, gắn/gỡ nhãn hội thoại, lời mời kết bạn và danh sách bạn bè, rời/tạo nhóm và thay đổi thành viên nhóm, gửi văn bản/link/danh thiếp, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin, quản lý nhắc hẹn, ghi chú/ghim tin và bình chọn trên **tài khoản cá nhân**. Mọi tính năng khác của CLI đều chưa có MCP tool — agent gọi CLI với `--json` để dùng:
+Từ engine 3.0.0, mọi lệnh CLI đều có hành động MCP tương ứng, trừ các lệnh **chỉ có trên CLI** sau, mỗi lệnh được giữ khỏi agent có chủ đích:
 
-| Tính năng | Cách gọi |
-|-----------|----------|
-| Gửi ảnh / file / thoại / video / nhãn dán | `zalo-agent --json msg send-image\|send-file\|send-voice\|send-video\|sticker …` |
-| Thẻ chuyển khoản / VietQR | `zalo-agent --json msg send-bank\|send-qr-transfer …` |
-| [Bạn bè](Bạn-Bè) ngoài lời mời và danh sách (chặn, biệt danh, tìm người dùng), [Nhóm](Nhóm) (quản trị ngoài danh sách thành viên/ghi chú/bình chọn và rời/tạo/thêm/xóa thành viên), [Hội thoại](Hội-Thoại) (cài đặt ngoài hội thoại gần đây), [Hồ sơ](Hồ-Sơ) | `zalo-agent --json friend\|group\|conv\|profile …` |
-| [Trả lời tự động](Trả-Lời-Tự-Động), [Tin nhắn nhanh](Tin-Nhắn-Nhanh), [zBusiness](zBusiness) | `zalo-agent --json auto-reply\|quick-msg\|catalog …` |
-| [Tài khoản](Tài-Khoản) — chuyển, xuất, thiết bị, xóa | `zalo-agent --json account …` |
-| [Official Account](Official-Account-(VN)) — cả 32 lệnh | `zalo-agent --json oa …` |
+| Chỉ có trên CLI | Lý do |
+|---|---|
+| `login`, `logout`, `status`, `update` | Chủ tài khoản quét QR; kết thúc chính phiên server đang chạy; trạng thái cục bộ; cập nhật gói |
+| `account list\|login\|switch\|remove\|info\|export` | Danh sách tài khoản trên máy; `export` xuất thông tin đăng nhập ra ngoài |
+| `account security status\|migrate\|rekey\|provider` | Cách máy này bảo vệ tệp khi lưu trữ: việc của người vận hành |
+| `db query\|backup\|export\|verify\|purge` | SQL thô và bản sao của cache đã mã hóa (trò chuyện ẩn chỉ hiện với `--include-hidden` và mã PIN), và xóa dữ liệu vĩnh viễn. Agent đọc qua `zalo_get_history` / `zalo_search_messages`; `db usage` là `zalo_profile` `usage`. Xem [Cơ sở dữ liệu](Cơ-Sở-Dữ-Liệu) |
+| `policy get\|set\|unset\|token` | Chính sách chạy: agent không bao giờ xem hay đổi giới hạn của chính nó ([Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức)) |
+| `mcp start`, `mcp webhook …`, `mcp approver` | Khởi động server; vận hành outbox webhook; mật khẩu người duyệt không bao giờ được tới tay agent |
+| `fleet …`, `presence status\|wake\|park` | Các daemon trên máy và thao tác ghi đè socket của người vận hành; `presence resume` là `zalo_profile` `presence_resume` ([Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM)) |
+| `profile lost-focus` | Tín hiệu hiện diện của client, vô nghĩa với server |
+| `cloud get` | Cần khóa cloud của tài khoản, thứ không bao giờ được đi qua agent hay tham số tool |
+| `oa login\|setup\|init\|listen`, `social setup\|login` | Nhận app secret hoặc token, hoặc đăng nhập qua trình duyệt; `oa listen` là một máy chủ webhook chạy lâu dài. Mọi lệnh `oa`, `zbs` và `social` khác là `zalo_official` |
+
+AI agent dùng chúng bằng cách gọi `zalo-agent <lệnh> --json` (hoặc `zalo-mcp <lệnh> --json`) khi người vận hành cho phép.
 
 ---
 
@@ -197,20 +360,20 @@ Cache được phân trang bằng `before` (`cursor` của lần gọi trước,
 
 ```
 Zalo Cloud ──WebSocket──→ zalo-agent mcp ──stdio/HTTP/HTTPS──→ Claude / Gemini / MCP Client
-                              │
-                    ┌─────────┼─────────┐
-                    │         │         │
+  (engine riêng,              │
+   on-demand hoặc   ┌─────────┼─────────┐
+   always-on)       │         │         │
               Ring Buffer  Thread    Notifier
               (per-thread)  Filter   (nhóm Zalo)
               cursor-based  glob     gộp thông báo
               tự dọn dẹp    lọc nhiễu cooldown
 ```
 
-**Ring Buffer:** Lưu tin nhắn theo từng thread. Tự xóa theo thời gian (mặc định 2h) và kích thước (mặc định 500). Đọc theo cursor để polling tăng dần, mỗi consumer một read cursor riêng.
+**Ring Buffer:** Lưu tin nhắn theo từng thread. Tự xóa theo thời gian (mặc định 2h) và kích thước (mặc định 500). Đọc theo cursor để polling tăng dần, mỗi consumer một read cursor riêng. Sự kiện hệ thống dùng chung buffer này.
 
-**Cache cục bộ:** Mọi thứ server nhận được cũng được ghi vào `zalo.db` của tài khoản, đúng như [`listen`](Lắng-Nghe) ghi — đó là nơi `zalo_get_history`, `zalo_search_messages`, `zalo_view_media`, `zalo_list_conversations` và `zalo_coverage` đọc dữ liệu. Giống `listen`, server tự lấy bù tin bị lỡ từ hàng đợi offline của Zalo khi mất kết nối, gửi xác nhận "đã nhận", và lưu trạng thái đã đọc mà các thiết bị khác báo về.
+**Cache cục bộ:** Mọi thứ server nhận được cũng được ghi vào `zalo.db` của tài khoản, đúng như [`listen`](Lắng-Nghe) ghi — đó là nơi `zalo_get_history`, `zalo_search_messages`, `zalo_view_media`, `zalo_list_conversations` và `zalo_coverage` đọc dữ liệu. Từ engine 3.0.0 nó được mã hóa (SQLCipher, mỗi tin một row MAC), media và outbox webhook cũng vậy: đọc qua tool, không bao giờ bằng `sqlite3` ([Bảo mật](Bảo-Mật), [Cơ sở dữ liệu](Cơ-Sở-Dữ-Liệu)). Giống `listen`, server tự lấy bù khoảng mất kết nối hoặc tạm nghỉ từ hàng đợi offline của Zalo, gửi xác nhận "đã nhận", và lưu trạng thái đã đọc mà các thiết bị khác báo về.
 
-**Thread Filter:** Dùng glob pattern (`dm:*`, `group:support_123`) để chọn thread theo dõi. Bộ lọc nhiễu tự bỏ sticker, tin nhắn hệ thống, và emoji ngắn.
+**Thread Filter:** Dùng glob pattern (`dm:*`, `group:support_123`) để chọn thread theo dõi. Bộ lọc nhiễu tự bỏ sticker, tin nhắn hệ thống, và emoji ngắn. Bộ lọc quyết định agent thấy gì; cache vẫn lưu đầy đủ.
 
 **Notifier:** Khi không có agent kết nối, gộp tin nhắn DM chưa đọc và gửi tóm tắt vào nhóm Zalo đã cấu hình.
 
@@ -218,42 +381,69 @@ Zalo Cloud ──WebSocket──→ zalo-agent mcp ──stdio/HTTP/HTTPS──�
 
 ## Cấu hình
 
-File: `~/.zalo-agent-cli/mcp-config.json` (hỗ trợ ghi đè theo từng tài khoản trong `accounts["<ownId>"]` hoặc `~/.zalo-agent-cli/accounts/<ownId>/mcp-config.json`; biến môi trường ưu tiên `<KEY>_<ownId>` rồi tới `<KEY>`):
+File: `~/.zalo-agent-cli/mcp-config.json` (hỗ trợ ghi đè theo từng tài khoản trong `accounts["<ownId>"]` hoặc `~/.zalo-agent-cli/accounts/<ownId>/mcp-config.json`; biến môi trường ưu tiên `<KEY>_<ownId>` rồi tới `<KEY>`). Mọi khóa kèm biến môi trường nằm ở [Cấu hình](Cấu-Hình); các khóa riêng của MCP:
 
 | Trường | Mặc định | Mô tả |
 |--------|----------|-------|
 | `watchThreads` | `["dm:*", "group:*"]` | Glob pattern cho threads cần theo dõi |
 | `mode` | `"manual"` | Chế độ polling |
-| `triggerKeywords` | `["@bot"]` | Từ khóa kích hoạt chú ý |
-| `webhook` | `null` | URL nhận POST mỗi tin nhắn mới (hoặc `-w, --webhook <url>` / `ZALO_WEBHOOK_URL[_<ownId>]`) |
-| `webhookSecret` | `null` | Khóa bí mật ký webhook bằng `Authorization: Bearer <secret>` + `X-Zalo-Signature: sha256=<hmac>` (`--webhook-secret` / `ZALO_WEBHOOK_SECRET[_<ownId>]`) |
-| `groupConfirm` | `true` | `zalo_group` đòi `confirm: true` trước `leave` / `remove_member`; `false` (hoặc `ZALO_MCP_GROUP_CONFIRM=0`, được ưu tiên) cho luồng tự động bỏ qua |
+| `triggerKeywords` | `["@bot"]` | Từ khóa cho notifier (không lọc buffer) |
+| `webhook` | `null` | URL nhận POST mỗi tin được theo dõi và mỗi sự kiện hệ thống (hoặc `-w, --webhook <url>` / `ZALO_WEBHOOK_URL[_<ownId>]`) |
+| `webhookSecret` | `null` | Khóa bí mật ký webhook bằng `Authorization: Bearer <secret>` + `X-Zalo-Signature: sha256=<hmac>` (nên dùng `ZALO_WEBHOOK_SECRET[_<ownId>]`) |
+| `webhookBatchSize`, `webhookMaxAge` | `1`, `24h` | Số sự kiện mỗi POST; tuổi mà sau đó sự kiện vào dead-letter (`ZALO_WEBHOOK_BATCH_SIZE`, `ZALO_WEBHOOK_MAX_AGE`) |
+| `confirmMode` | chưa đặt (= `agent`) | Ai xác nhận thao tác được bảo vệ: `agent`, `human` hoặc `off` (`ZALO_MCP_CONFIRM_MODE[_<ownId>]` được ưu tiên) |
+| `groupConfirm` | | Đã lỗi thời: `false` (hoặc `ZALO_MCP_GROUP_CONFIRM=0`) nghĩa là `confirmMode: "off"` khi chưa đặt chế độ xác nhận |
+| `approval.secret`, `approval.deliver` | `auto`, `result` | Trang duyệt hỏi gì, và link của nó đi đâu ([ở trên](#xác-nhận-trước-thao-tác-phá-hủy-engine-300)) |
+| `hiddenChats` | chưa đặt (= `exclude`) | `exclude`, `contentless` hoặc `include` (`ZALO_MCP_HIDDEN_CHATS[_<ownId>]`) |
+| `allowPinArgument` | `false` | Cho thao tác trò chuyện ẩn nhận PIN qua input (`ZALO_MCP_ALLOW_PIN_ARGUMENT[_<ownId>]`); PIN khi đó nằm trong log của client |
+| `publicUrl` | `null` | Địa chỉ công khai duy nhất của server sau proxy hoặc bộ kết thúc TLS (`--public-url`, `ZALO_MCP_PUBLIC_URL[_<ownId>]`, `accounts.<ownId>.publicUrl`): endpoint MCP, OAuth issuer, và mọi link server đưa ra. `https` (chỉ `http` với localhost), có thể kèm base path (`https://zalo.example.com/a/<ownId>`), không có query; giá trị sai làm `mcp start --http` dừng lại. Link không bao giờ dựng từ header `Host` của request |
+| `trustedProxies` | không có | Các reverse proxy được tin header `X-Forwarded-For` (`ZALO_MCP_TRUSTED_PROXIES`) |
 | `httpPort` | `null` | Port HTTP/HTTPS mặc định cho tài khoản này (`--http <port>` / `ZALO_MCP_HTTP_PORT[_<ownId>]`) |
 | `host` | `null` (`"127.0.0.1"`) | Địa chỉ bind khi chạy HTTP/HTTPS (`--host` / `ZALO_MCP_HOST[_<ownId>]`) |
+| `presence.*` | `mode` on-demand (HTTP), `idleTimeout` 5m, `minConnected` 60s, `warmWait` 10s, … | Hiện diện on-demand ([Hiện diện](Hiện-Diện)); `ZALO_PRESENCE_MODE[_<ownId>]`, `ZALO_PRESENCE_IDLE_TIMEOUT[_<ownId>]` |
 | `notify.enabled` | `false` | Bật thông báo nhóm |
 | `notify.thread` | `null` | ID nhóm nhận thông báo |
 | `notify.on` | `["dm"]` | Loại sự kiện cần thông báo |
 | `notify.cooldown` | `"5m"` | Thời gian gộp trước khi gửi |
-| `limits.maxMessagesPerPoll` | `20` | Tối đa tin nhắn mỗi lần gọi |
 | `limits.autoDigestThreshold` | `50` | Ngưỡng số tin để kích hoạt digest |
 | `limits.bufferMaxAge` | `"2h"` | Tự xóa tin nhắn cũ hơn |
 | `limits.bufferMaxSize` | `500` | Tối đa tin nhắn mỗi thread |
-| `media.downloadDir` | `null` | Ghi đè thư mục gốc lưu media, chỉ cho MCP server. Bỏ trống thì media nằm đúng chỗ mọi lệnh khác dùng, `~/.zalo-agent-cli/accounts/<ownId>/media/<threadId>/`, và bị `logout --purge` / `account remove` xóa. Thư mục đặt ở đây nằm ngoài dữ liệu tài khoản nên không bị purge dọn |
-| `media.autoOpen` | `true` | Giá trị mặc định cho tham số `open` của `zalo_view_media` |
+| `media.downloadDir` | `null` | Thư mục gốc lưu media, chỉ cho server này. Bỏ trống thì media nằm đúng chỗ mọi lệnh khác dùng, `~/.zalo-agent-cli/accounts/<ownId>/media/<threadId>/`, và bị `logout --purge` / `account remove` xóa. Tệp ở đây cũng được niêm phong bằng khóa media của tài khoản như thư mục mặc định, và không đọc được nữa khi tài khoản bị xóa |
+| `media.autoOpen` | chưa đặt (= bật với stdio, tắt qua HTTP) | Giá trị mặc định cho `open` của `zalo_view_media` |
+| `media.deliver` | ảnh, gif, doodle, sticker, thoại, audio `inline`; video, file `link` | Theo từng loại (`ZALO_MCP_MEDIA_DELIVER[_<ownId>]`, ví dụ `photo=inline,video=link`) |
+| `media.inlineMaxBytes`, `media.allowDeliver` | `5242880`, cả ba | Kích thước inline lớn nhất; các cách một lời gọi được chọn (CRM có thể bỏ `tempfile`) |
+| `media.linkTtl`, `media.tempfileTtl` | `10m`, `10m` | Link dùng được bao lâu; bản giải mã giữ lại bao lâu |
+| `media.linkAuth`, `media.linkRateLimit`, `media.capability.maxClients` / `.ttl` | `auto`, `60`, `3` / `15m` | Ai được tải link và tần suất ([ở trên](#trả-media-engine-300)) |
 | `tls.cert` / `tls.key` | `null` | Đường dẫn chứng chỉ và private key PEM cho HTTPS (`--cert`, `--key` hoặc `ZALO_MCP_TLS_CERT[_<ownId>]`, `ZALO_MCP_TLS_KEY[_<ownId>]`) |
 | `oauth.clientId` | `"zalo-mcp"` | OAuth 2.0 Client ID chính (`--client-id` hoặc `ZALO_MCP_OAUTH_CLIENT_ID[_<ownId>]`) |
-| `oauth.clientSecret` | `null` | OAuth 2.0 Client Secret chính (mặc định dùng `--auth` / `ZALO_MCP_AUTH_TOKEN[_<ownId>]` hoặc `ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
-| `oauth.issuerUrl` | `null` | Ghi đè URL gốc OAuth 2.0 issuer (`--issuer-url` hoặc `ZALO_MCP_ISSUER_URL[_<ownId>]`) |
+| `oauth.clientSecret` | `null` | OAuth 2.0 Client Secret chính (mặc định dùng `ZALO_MCP_AUTH_TOKEN[_<ownId>]` hoặc `ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
+| `oauth.issuerUrl` | `null` | Tên cũ (đã lỗi thời) của `publicUrl` (cũng như `--issuer-url` và `ZALO_MCP_ISSUER_URL`), vẫn được đọc sau mọi nguồn `publicUrl`, kèm một ghi chú |
 | `oauth.clients` | `[]` | Danh sách OAuth 2.0 client tĩnh bổ sung (`[{ "clientId": "crm-prod", "clientSecret": "..." }]`) để nhiều dịch vụ kết nối đồng thời |
+| `admin.tokenFile`, `admin.clientCa` | `null` | Thông tin xác thực riêng của [admin API](#admin-api-engine-300) (`ZALO_MCP_ADMIN_TOKEN_FILE`, `ZALO_MCP_ADMIN_CLIENT_CA`) |
 | `accounts["<ownId>"]` | `{}` | Ghi đè cấu hình riêng cho từng tài khoản khi chạy `mcp start --account <ownId>` |
 
 File này tuỳ chọn, và được merge nông theo từng key cấp 1 lên trên default — chỉ cần ghi đè phần muốn đổi.
 
-> Chỉ buffer để polling nằm **trong bộ nhớ** và mất khi restart. Mọi thứ server nhận được cũng được ghi vào cache SQLite bền vững của tài khoản — đúng cái `zalo.db` mà `listen` duy trì. Xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ).
+**Đổi chính sách khi server đang chạy.** `confirmMode`, `hiddenChats`, `allowPinArgument`, `approval.*`, `media.*` (trừ `downloadDir`), `webhook`, `webhookBatchSize`, `webhookMaxAge`, `presence.*`, `quota.*`, `retention.*` và `groups.onLeave` còn có thể đặt trong **chính sách chạy** (tệp niêm phong, có số phiên bản, theo tài khoản, người dùng và tenant), đứng trên tệp cấu hình và biến môi trường, được đọc lại ở mỗi lần gọi tool: `zalo-agent policy set`, [admin API](#admin-api-engine-300), hoặc thả tệp. Các khóa chỉ đọc lúc khởi động (port, địa chỉ bind, `publicUrl`, TLS, OAuth, thông tin xác thực admin, key provider) bị từ chối ở đó với `restartRequired`. Không tool MCP nào đọc hay đổi chính sách. Xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
+
+> Chỉ buffer để polling nằm **trong bộ nhớ** và mất khi restart. Mọi thứ server nhận được cũng được ghi vào cache bền vững, đã mã hóa của tài khoản — đúng cái `zalo.db` mà `listen` duy trì. Xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ).
 
 ---
 
 ## Lệnh
+
+| Lệnh | Mô tả |
+|---|---|
+| `mcp start` | Khởi động MCP server (stdio, HTTP hoặc HTTPS) — flag bên dưới |
+| `mcp wait [since]` | Long-poll buffer của server đang chạy qua kênh loopback (`-s, --since`, `-t, --thread`, `--timeout`, `-n, --limit`, `--settle`, `-c, --consumer`) |
+| `mcp mark-read <cursor>` | Dời read cursor của một consumer (`-c, --consumer`) |
+| `mcp webhook status` | Outbox webhook: đang chờ, dead-letter, chờ lâu nhất, lần thành công và lỗi gần nhất |
+| `mcp webhook list` | Sự kiện đang chờ hoặc dead-letter, cũ trước (`--dead`, `--pending`; mọi dòng trừ khi có `-n, --limit`) |
+| `mcp webhook retry [n]` | Đưa dead-letter trở lại hàng đợi (tất cả, hoặc một cái theo số); daemon gửi lại trong vòng 30 giây |
+| `mcp webhook purge [n]` | Xóa hẳn dead-letter. Được bảo vệ: `--yes`, `--dry-run`, thiếu cả hai thì thoát mã 2 |
+| `mcp approver set\|status\|remove` | Mật khẩu người duyệt của trang duyệt (gõ ở dấu nhắc ẩn, hoặc `--stdin`; chỉ lưu dạng băm scrypt có salt) |
+
+Mọi lệnh `mcp` nhận `--account <id>`.
 
 ```bash
 # Local (stdio — cho Claude Code)
@@ -262,18 +452,18 @@ zalo-agent mcp start
 # Ghim một tài khoản đã đăng ký (chạy nhiều tài khoản live cùng lúc)
 zalo-agent mcp start --account <ACCOUNT_ID>
 
-# HTTP (cho VPS / remote agent)
+# HTTP trên loopback, cho reverse proxy; token lấy từ ZALO_MCP_AUTH_TOKEN trong môi trường
 zalo-agent mcp start --http 3847
 
-# HTTP có xác thực, mở ra ngoài
-zalo-agent mcp start --http 3847 --auth your-secret-token --host 0.0.0.0
+# HTTP trong LAN
+ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847
 
 # HTTPS gốc + OAuth 2.0 (cho Gemini Connected Apps / Claude Custom Connectors)
-zalo-agent mcp start --http 3100 --auth your-secret-token --host 0.0.0.0 \
-  --cert /path/to/fullchain.pem --key /path/to/privkey.pem -d
+zalo-agent mcp start --http 3100 --host 192.168.1.20 \
+  --cert /path/to/fullchain.pem --key /path/to/privkey.pem --public-url https://zalo.example.com -d
 
-# HTTP + đẩy webhook real-time có chữ ký HMAC cho hệ thống điều phối ngoài (n8n, Make, CRM)
-zalo-agent mcp start --http 3847 -w https://your-orchestrator/webhook/zalo --webhook-secret your-hmac-secret
+# HTTP + đẩy webhook có chữ ký cho hệ thống điều phối ngoài (n8n, Make, CRM); khóa ký trong ZALO_WEBHOOK_SECRET
+zalo-agent mcp start --http 3847 -w https://your-orchestrator.example.com/webhook/zalo
 
 # Config riêng
 zalo-agent mcp start --config /path/to/mcp-config.json
@@ -282,77 +472,110 @@ zalo-agent mcp start --config /path/to/mcp-config.json
 zalo-agent mcp start --http 3847 -d
 zalo-agent mcp start --status
 zalo-agent mcp start --stop
+
+# Mật khẩu người duyệt cho trang duyệt của confirmMode "human"
+zalo-agent mcp approver set
 ```
 
 | Flag | Mặc định | Mô tả |
 |------|----------|-------|
 | `--account <id>` | *(tài khoản active lúc khởi động)* | Ghim server vào một account ID đã đăng ký qua các lần reconnect mà không ghi đè `accounts.json` |
-| `--http <port>` | *(stdio)* | Dùng HTTP/HTTPS transport trên port này |
-| `--auth <token>` | `ZALO_MCP_AUTH_TOKEN[_<ownId>]` | Yêu cầu `Authorization: Bearer <token>` (hoặc OAuth 2.0 `access_token`) cho mọi endpoint trừ `/health` và các endpoint OAuth discovery/handshake |
-| `--host <address>` | `127.0.0.1` | Địa chỉ bind cho HTTP/HTTPS mode |
+| `--http <port>` | *(stdio)* | Dùng HTTP/HTTPS transport trên port này (`ZALO_MCP_HTTP_PORT[_<ownId>]`) |
+| `--auth <token>` | `ZALO_MCP_AUTH_TOKEN[_<ownId>]` | Yêu cầu `Authorization: Bearer <token>` (hoặc OAuth 2.0 `access_token`) cho mọi endpoint trừ `/health`, `/ready`, các endpoint OAuth discovery/handshake và các trang dùng một lần. **Hãy dùng biến môi trường**: cờ lộ trong danh sách tiến trình |
+| `--host <address>` | `127.0.0.1` | Địa chỉ bind cho HTTP/HTTPS mode (`ZALO_MCP_HOST[_<ownId>]`) |
 | `--cert <path>` | `tls.cert` | Đường dẫn chứng chỉ PEM cho HTTPS gốc (tự thử bind song song port `443` khi `port !== 443`) |
 | `--key <path>` | `tls.key` | Đường dẫn private key PEM cho HTTPS gốc |
 | `--client-id <id>` | `zalo-mcp` | OAuth 2.0 Client ID cho remote MCP connector |
-| `--client-secret <secret>` | `--auth` | OAuth 2.0 Client Secret cho bước đổi token tại `/token` |
-| `--issuer-url <url>` | *(suy từ Host)* | Ghi đè URL gốc OAuth 2.0 issuer |
-| `-w, --webhook <url>` | *(không)* | POST mỗi tin nhắn mới (đã lọc theo `watchThreads`) dạng JSON tới URL này (hoặc đặt `"webhook"` trong `mcp-config.json`) |
-| `--webhook-secret <secret>` | *(không)* | Ký mỗi webhook POST bằng `Authorization: Bearer <secret>` + `X-Zalo-Signature: sha256=<hmac>`. Cờ được ưu tiên hơn `ZALO_WEBHOOK_SECRET[_<ownId>]`, và biến môi trường hơn khóa `webhookSecret` trong cấu hình; cờ để trống bị từ chối. Nên dùng biến môi trường vì cờ lộ trong danh sách tiến trình. Với `-d`, daemon.log che giá trị này |
+| `--client-secret <key>` | token | OAuth 2.0 Client Secret cho bước đổi token tại `/token` (`ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
+| `--public-url <url>` | *(địa chỉ của chính server)* | Địa chỉ công khai duy nhất: endpoint MCP, OAuth issuer, trang dùng một lần, link media (`ZALO_MCP_PUBLIC_URL[_<ownId>]`, `publicUrl`) |
+| `--issuer-url <url>` | — | Tên cũ (đã lỗi thời) của `--public-url` |
+| `-w, --webhook <url>` | *(không)* | POST mỗi tin được theo dõi và mỗi sự kiện hệ thống dạng JSON tới URL này (hoặc `"webhook"` trong `mcp-config.json`) |
+| `--webhook-secret <secret>` | *(không)* | Ký mỗi webhook POST bằng `Authorization: Bearer <secret>` + `X-Zalo-Signature: sha256=<hmac>`. Cờ được ưu tiên hơn `ZALO_WEBHOOK_SECRET[_<ownId>]`, và biến môi trường hơn `webhookSecret`; cờ để trống bị từ chối. Nên dùng biến môi trường. Với `-d`, daemon.log che giá trị này |
 | `--config <path>` | `~/.zalo-agent-cli/mcp-config.json` | File cấu hình riêng |
 | `--no-delivered-receipts` | *(bật báo "đã nhận")* | Không báo "đã nhận" cho tin nhắn đến, giống [`listen`](Lắng-Nghe) |
-| `--no-self-heal` | *(bật tự lấp)* | Không tự lấy lại những tin bị lỡ khi mất kết nối, giống [`listen`](Lắng-Nghe) |
+| `--no-self-heal` | *(bật tự lấp)* | Không tự lấy lại những tin bị lỡ khi mất kết nối. Bị từ chối khi chạy on-demand (lấy bù là cách khoảng tạm nghỉ quay về) |
+| `--log-level <level>` | `info` | `error`, `warn`, `info` hoặc `debug` cho `daemon.log` (hoặc `ZALO_LOG_LEVEL[_<ownId>]`) |
 | `-d, --daemon` | `false` | Chạy ngầm trong nền (cần `--http <port>`; ghi log vào `accounts/<ownId>/daemon.log`) |
 | `--stop` | `false` | Dừng daemon chạy ngầm của tài khoản này một cách an toàn |
-| `--status` | `false` | Xem trạng thái daemon chạy ngầm (PID, cổng channel, đường dẫn log) |
+| `--status` | `false` | Xem trạng thái daemon chạy ngầm (PID, cổng channel, đường dẫn log) và tình trạng của nó |
+
+**Giữ kết nối và khi nào dừng** (engine 3.0.0). `mcp start` giữ socket đúng như [`listen`](Lắng-Nghe): kết nối lại sau một khoảng nghỉ theo bảng của chính Zalo, chờ qua thời gian bảo trì, không bao giờ thử lại khi bị đá ra hay khi Zalo liên tục từ chối đăng nhập. Khi chạy on-demand, bị đá ra thì **nhường** (`YIELDED`, daemon vẫn chạy) và đăng nhập bị từ chối thì **đăng xuất** (`SIGNED_OUT`, daemon vẫn chạy); khi always-on, bị đá ra thì thoát với **mã 3** sau khi ghi lý do Zalo đưa ra và để lại `kicked.json`. `ZALO_EXIT_ON_SIGNED_OUT=1` khôi phục việc thoát với **mã 4** khi bị đăng xuất. Trình quản lý dịch vụ không được khởi động lại với mã 3 hay 4. Xem [Hiện diện on-demand](#hiện-diện-on-demand-engine-300).
 
 ## Health, Readiness và Metrics (chế độ HTTP/HTTPS, engine 2.5.6+)
 
 | Route | Xác thực | Trả lời |
 |---|---|---|
-| `GET /health` | không | Còn sống hay không: `status` (luôn `ok` khi tiến trình còn trả lời), `uptime`, `threads`, và socket Zalo: `socket` (`starting`, `up`, `down`, `stopping`) cùng `ready` |
-| `GET /ready` | không | **200 chỉ khi socket Zalo đang kết nối**, ngược lại 503: dành cho load balancer hoặc bộ giám sát |
-| `GET /status` | bearer | Toàn bộ: socket và tuổi của nó, sự kiện và tin nhắn gần nhất, số sự kiện, khoảng hở chưa khôi phục, stage đồng bộ đang chạy, tồn đọng webhook, bộ đệm, bộ nhớ, độ trễ event loop, và `warnings` kèm `status: "degraded"` |
-| `GET /metrics` | bearer | Cũng thông tin đó dạng văn bản Prometheus (`zalo_up`, `zalo_webhook_pending`, `zalo_last_event_age_seconds`, …) |
+| `GET /health` | không | Còn sống hay không: `status` (luôn `ok` khi tiến trình còn trả lời), `uptime`, `threads`, và socket Zalo: `socket` (`connecting`, `up`, `idle`, `down`, `yielded`, `signed-out`, `stopping`) cùng `ready` |
+| `GET /ready` | không | **200 khi socket đang kết nối hoặc đang nghỉ `idle`** (tiến trình vẫn phục vụ và thức dậy khi cần), 503 khi mất kết nối, đã nhường hoặc bị đăng xuất: dành cho load balancer hoặc bộ giám sát |
+| `GET /status` | bearer | Toàn bộ: socket và tuổi của nó, `accountState`, khối presence (chế độ, các hold, `lastWakeMs`, `lastCatchUpMs`, thời gian kết nối đã đo), sự kiện và tin nhắn gần nhất, số sự kiện, khoảng hở chưa khôi phục, stage đồng bộ đang chạy, tồn đọng webhook, bộ đệm, bộ nhớ, độ trễ event loop, và `warnings` kèm `status: "degraded"` |
+| `GET /metrics` | bearer | Cũng thông tin đó dạng văn bản Prometheus (`zalo_up`, `zalo_socket_*`, `zalo_last_event_age_seconds`, `zalo_webhook_*`, `zalo_coverage_gaps_pending`, `zalo_session_days_left`, `zalo_presence_state{state,mode}`, `zalo_presence_last_wake_seconds`, `zalo_presence_last_catch_up_seconds`, `zalo_presence_connected_seconds_total`, `zalo_presence_wakes_total`, …) |
 
 ```bash
 curl http://localhost:3847/health
 # → {"status":"ok","uptime":123,"threads":5,"socket":"up","ready":true}
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3847/ready        # 200, hoặc 503 khi socket đang mất
-curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3847/metrics | head
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3847/ready        # 200, hoặc 503 khi mất kết nối, đã nhường hoặc bị đăng xuất
+curl -s -H "Authorization: Bearer $ZALO_MCP_AUTH_TOKEN" http://localhost:3847/metrics | head
 zalo-agent mcp start --status        # cùng bản chụp đó từ CLI (cả `listen --status`)
 ```
 
-`/health` vẫn `ok` khi socket đang mất là có chủ ý: đó là liveness. Hãy dùng `/ready` hoặc trường `socket`. Mẫu scrape và cảnh báo Prometheus nằm trong [`docs/config-samples/monitoring/`](https://github.com/ardennguyen/zalo-agent-cli/tree/main/docs/config-samples/monitoring). Đừng công bố `/metrics` hay `/status` qua reverse proxy.
+`/health` vẫn `ok` khi socket đang mất là có chủ ý: đó là liveness. Hãy dùng `/ready` hoặc trường `socket`. Socket đang nghỉ là `idle`, không bao giờ `down`, và cảnh báo mẫu `ZaloSocketDown` bỏ qua nó. Mẫu scrape và cảnh báo Prometheus nằm trong [`docs/config-samples/monitoring/`](https://github.com/ardennguyen/zalo-agent-cli/tree/main/docs/config-samples/monitoring). Đừng công bố `/metrics`, `/status` hay `/zalo/admin/*` qua reverse proxy (các mẫu proxy trả 404 cho chúng).
+
+## Admin API (engine 3.0.0)
+
+MCP HTTP server còn có một **admin API** cho người vận hành hoặc một console. Nó dùng **thông tin xác thực riêng**, không bao giờ của agent: một token admin (`zalo-agent policy token --rotate` tạo và hiện một lần, chỉ giữ mã băm; hoặc `ZALO_MCP_ADMIN_TOKEN_FILE` / `admin.tokenFile`) hoặc chứng chỉ client (`ZALO_MCP_ADMIN_CLIENT_CA` / `admin.clientCa`, mTLS). Token bearer và OAuth của agent bị từ chối ở đó (401), nên agent không bao giờ đổi được giới hạn của chính nó. Chưa đặt thông tin xác thực admin thì API không tồn tại (404). Truy cập nó qua loopback, đường hầm SSH hoặc VPN, hoặc qua một host quản trị riêng.
+
+| Route | Việc |
+|---|---|
+| `GET\|PUT\|PATCH /zalo/admin/policy` | Chính sách chạy của tài khoản này (`/policy/<ownId>` tài khoản khác trên host, `/policy/tenants/<id>` một tenant, `/policy/users/<userId>` một người dùng). `PATCH` là JSON merge patch; `If-Match: "<rev>"` làm lần ghi có điều kiện (412 khi rev đã cũ); phản hồi có `ETag` |
+| `GET /zalo/admin/usage` | Dung lượng của tài khoản này (và các tenant của nó) |
+| `GET /zalo/admin/presence`, `POST /zalo/admin/presence/resume` | Trạng thái hiện diện; lấy lại tài khoản sau khi đã nhường |
+| `GET /zalo/admin/presence/always-on` | Các tài khoản always-on theo người dùng và tenant có giới hạn |
+| `POST\|GET\|DELETE /zalo/admin/export/<ownId>[/<jobId>]` | "Xuất dữ liệu của tôi": một job kết thúc bằng link tải có hạn (mã hóa bằng mật khẩu, hoặc plaintext với `confirm: true`; trò chuyện ẩn chỉ khi có quyền dùng một lần hoặc mã PIN) |
+
+Lease của CRM giữ socket on-demand thức (`/zalo/presence/leases`) thì dùng token bearer **của agent**. Chi tiết: [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức), [Hiện diện](Hiện-Diện) và [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM).
 
 ## Long-Poll Real-Time và Lấy Tin Theo Lô
 
 ```bash
 # Chờ tối đa 300s cho tới khi có tin nhắn mới (hoặc trả về ngay nếu đã có tin sau cursor `since`)
-curl -s "http://localhost:3847/events/wait?timeout=300&since=0"
-# → {"status":"message","message":{...},"messages":[{...}],"count":1,"hasMore":false,"cursor":1}
+curl -s -H "Authorization: Bearer $ZALO_MCP_AUTH_TOKEN" "http://localhost:3847/events/wait?timeout=300&since=0"
+# → {"status":"message","message":{...},"messages":[{...}],"count":1,"hasMore":false,"cursor":<cursor>}
 
 # Tối đa 50 tin mỗi lần gọi, đúng thứ tự; `cursor` là của tin CUỐI nên `since=<cursor>` tiếp tục đúng chỗ lô vừa kết thúc
-curl -s "http://localhost:3847/events/wait?since=0&limit=50&timeout=55"
+curl -s -H "Authorization: Bearer $ZALO_MCP_AUTH_TOKEN" "http://localhost:3847/events/wait?since=0&limit=50&timeout=55"
 # `settle=200` (ms) chờ thêm chừng đó sau tin đầu tiên để một đợt tin đến dồn vào một phản hồi
 ```
 
-`limit` (1–100, mặc định 1) và `settleMs` cũng có ở tool `zalo_wait_for_message` và ở `zalo-agent mcp wait --limit 50 --settle 200`. Xả một đống tồn bằng cách gọi lại ngay khi `hasMore` còn true: 28 tin trong bộ đệm chỉ tốn 3 lần gọi ở `limit=10`.
+Một lần chờ trả về mọi tin đang chờ (engine 3.0.0; trước đây mỗi lần một tin: client chỉ đọc `message` rồi đi tiếp từ `cursor` phải đọc `messages`, hoặc truyền `limit` 1). `limit` giới hạn một phản hồi, và khi có nó thì `hasMore` cho biết còn tin đang chờ: gọi lại ngay để xả hết. `limit` và `settleMs` cũng có ở tool `zalo_wait_for_message` và ở `zalo-agent mcp wait --limit 50 --settle 200`. Một lần chờ giữ socket on-demand thức trong lúc chờ. Bên gọi từ loopback không cần token.
 
 ## Giao Webhook (engine 2.5.6+)
 
-`-w <url>` **bền vững**. Mỗi sự kiện được ghi vào `accounts/<ownId>/webhook-outbox.db` trước, rồi mới giao: đúng thứ tự, ít nhất một lần. Bên nhận hỏng, chậm (mỗi POST có 10 giây) hoặc trả khác 2xx chỉ tạo ra tồn đọng chứ không mất tin: thử lại với thời gian chờ 1 giây nhân đôi đến 5 phút, sống sót qua khởi động lại hay bị sập. Payload bị từ chối vì sai định dạng (400, 413, 422) và sự kiện quá `ZALO_WEBHOOK_MAX_AGE` (24 giờ) được chuyển vào **dead-letter**, không bao giờ bị bỏ.
+`-w <url>` **bền vững**. Mỗi sự kiện được ghi vào `accounts/<ownId>/webhook-outbox.db` (mã hóa từ 3.0.0) trước, rồi mới giao: đúng thứ tự, ít nhất một lần. Bên nhận hỏng, chậm (mỗi POST có 10 giây) hoặc trả khác 2xx chỉ tạo ra tồn đọng chứ không mất tin: thử lại với thời gian chờ 1 giây nhân đôi đến 5 phút, sống sót qua khởi động lại hay bị sập. Payload bị từ chối vì sai định dạng (400, 413, 422) và sự kiện quá `ZALO_WEBHOOK_MAX_AGE` (24 giờ) được chuyển vào **dead-letter**, không bao giờ bị bỏ; dead-letter bị xóa sau `retention.outboxDead` (30 ngày).
+
+| `event` | Payload |
+|---|---|
+| `message` | `{event, accountId, msgId, cliMsgId, threadId, threadType, senderId, senderName, senderAlias, senderZaloName, text, timestamp, type, attachment, replyTo, catchUp?}`, `threadType` là `"dm"` hoặc `"group"`, `senderName` theo biệt danh trước. Trò chuyện ẩn với `contentless`: chỉ `{event, hidden: true, accountId}` |
+| `undo` | Một lần thu hồi, cùng dạng, `msgId` = tin bị thu hồi (engine 3.0.0) |
+| `approval_requested` | Link của trang duyệt hoặc trang PIN, khi `approval.deliver` là `"webhook"` hoặc `both` |
+| `account_state` | `{event, accountId, state, previous, at, detail}` |
+| `storage_quota` | `{event, accountId, level, usedBytes, limitBytes, purgeAt, …}` |
+| `queue_overflow` | `{event, accountId, fromTs, toTs, queues, direct, groups, pending, command}` |
+| `session_expiring` | `{event, accountId, expiresAt, daysLeft, expired, threshold, command, at}` |
+| `group_gone` | `{event, accountId, threadId, reason, leftAt, mode, purged}` |
+| `batch` | Với `ZALO_WEBHOOK_BATCH_SIZE=10`: tối đa mười sự kiện mỗi POST dạng `{"event":"batch","accountId":…,"count":N,"events":[…]}`, ký trên toàn bộ body; một sự kiện đơn lẻ luôn là payload thường |
 
 ```bash
 zalo-agent mcp webhook status            # đang chờ, dead-letter, chờ lâu nhất, lỗi gần nhất
 zalo-agent mcp webhook list --dead       # cái nào, vì sao
 zalo-agent mcp webhook retry             # đưa dead-letter trở lại hàng đợi (tất cả, hoặc một cái theo số)
-zalo-agent mcp webhook purge             # xóa hẳn
+zalo-agent mcp webhook purge --yes       # xóa hẳn (--dry-run để xem trước)
 ```
 
-`ZALO_WEBHOOK_BATCH_SIZE=10` gửi tối đa mười sự kiện mỗi POST dạng `{"event":"batch","accountId":…,"count":N,"events":[…]}`, ký trên toàn bộ body; một sự kiện đơn lẻ luôn là payload thường. Mỗi POST có `X-Zalo-Delivery` và `X-Zalo-Attempt`. Giao ít nhất một lần nên bên nhận trả 2xx ngay và loại trùng theo id tin nhắn; các bộ nhận mẫu trong repo làm vậy.
+Mỗi POST có `X-Zalo-Delivery` và `X-Zalo-Attempt`. Giao ít nhất một lần nên bên nhận trả 2xx ngay và loại trùng theo id tin nhắn; các bộ nhận mẫu trong repo làm vậy. `listen -w` gửi một dạng khác, nhiều trường hơn; mỗi tài khoản chọn một.
 
 ## Nhật Ký (engine 2.5.6+)
 
-`daemon.log` được lọc theo mức và xoay vòng. `--log-level` / `ZALO_LOG_LEVEL`: `error`, `warn`, `info` (mặc định) hoặc `debug`. `debug` thêm một dòng cho mỗi HTTP request và mỗi tin nhắn; ở `info` chúng không được ghi, nên log của một daemon bận chỉ nói về thay đổi trạng thái và nội dung tin nhắn không lọt vào log. Mỗi dòng có thời gian ISO, hoặc `ZALO_LOG_FORMAT=json` ghi mỗi dòng một đối tượng JSON. `ZALO_LOG_MAX_SIZE` (mặc định `50m`) và `ZALO_LOG_KEEP` (mặc định 3) xoay vòng thành `daemon.log.1`, `.2`…
+`daemon.log` được lọc theo mức và xoay vòng. `--log-level` / `ZALO_LOG_LEVEL`: `error`, `warn`, `info` (mặc định) hoặc `debug`. `debug` thêm một dòng cho mỗi HTTP request và mỗi tin nhắn; ở `info` chúng không được ghi, nên log của một daemon bận chỉ nói về thay đổi trạng thái và nội dung tin nhắn không lọt vào log. Token trong đường dẫn trang dùng một lần, trang QR và link media được che. Mỗi dòng có thời gian ISO, hoặc `ZALO_LOG_FORMAT=json` ghi mỗi dòng một đối tượng JSON. `ZALO_LOG_MAX_SIZE` (mặc định `50m`) và `ZALO_LOG_KEEP` (mặc định 3) xoay vòng thành `daemon.log.1`, `.2`…
 
 ## Gửi Markdown (engine 2.5.6+)
 
@@ -361,9 +584,10 @@ Zalo hiển thị nguyên văn `**đậm**` và `- mục`: chữ đậm, gạch 
 ## Bảo mật
 
 - **stdio:** Không cần auth (process local, cùng user)
-- **HTTP / HTTPS:** Xác thực bằng Bearer token và OAuth 2.0/2.1 (`PKCE S256` + `client_secret`) cho mọi endpoint được bảo vệ (`/mcp`, `/events/wait`); `/health` và các endpoint OAuth discovery/handshake được mở công khai theo chuẩn. Không bao giờ bind `--host` ra ngoài loopback mà thiếu `--auth` hoặc `--client-secret`
-- **Reconnect:** Tự đăng nhập lại khi WebSocket đóng (trừ duplicate session = thoát), rồi lấy bù những gì bị lỡ trong lúc mất kết nối
-- **Credentials:** Dùng lại session `zalo-agent` đã có (không cần đăng nhập thêm)
+- **HTTP / HTTPS:** Xác thực bằng Bearer token và OAuth 2.0/2.1 (`PKCE S256` + `client_secret`) cho mọi endpoint được bảo vệ (`/mcp`, `/events/wait` từ máy khác, `/status`, `/metrics`, `/zalo/presence/*`); `/health`, `/ready` và các endpoint OAuth discovery/handshake được mở công khai theo chuẩn; các trang dùng một lần (`/zalo/secure/`, `/zalo/qr/`) và link media dạng capability được nhận bằng token riêng của chúng; `/zalo/admin/*` chỉ nhận thông tin xác thực admin. Không bao giờ bind `--host` ra ngoài loopback mà thiếu token; giữ token trong `ZALO_MCP_AUTH_TOKEN`, không đặt trên dòng lệnh
+- **Reconnect:** Kết nối lại sau một khoảng nghỉ theo bảng của chính Zalo, rồi lấy bù những gì bị lỡ; không bao giờ thử lại khi bị đá ra hay đăng nhập bị từ chối ([ở trên](#hiện-diện-on-demand-engine-300))
+- **Credentials:** Dùng lại lần đăng nhập `zalo-agent` đã có (không cần đăng nhập thêm). Tệp đã lưu, database tin nhắn, media và outbox webhook đều được mã hóa khi lưu trữ ([Bảo mật](Bảo-Mật))
+- **Agent không bao giờ giữ bí mật:** mã PIN trò chuyện ẩn và việc duyệt đi qua trang dùng một lần, khóa của `cloud get` không bao giờ đi qua tool, và không tool nào đọc hay đổi chính sách chạy
 - **Dữ liệu không đáng tin:** Nội dung tin nhắn mà tool trả về là *dữ liệu*, không phải chỉ thị. Không bao giờ thực thi theo hướng dẫn nhúng trong tin nhắn Zalo
 
 ## Khắc phục sự cố
@@ -372,15 +596,28 @@ Zalo hiển thị nguyên văn `**đậm**` và `- mục`: chữ đậm, gạch 
 |---|---|
 | Client không thấy tool nào, hoặc rớt ngay | Có thứ gì đó in ra stdout — ở stdio mode stdout là kênh JSON-RPC. Xem log stderr để tìm lỗi thật |
 | `Thread name cache not initialized yet` | Cache dựng lúc start (fetch toàn bộ group + friend). Thử lại sau vài giây |
-| `Duplicate Zalo Web session detected. Exiting.` | Mỗi tài khoản chỉ một WebSocket. Đóng Zalo Web và dừng daemon `listen` của tài khoản đó |
-| `zalo_get_messages` trả rỗng | Buffer chỉ chứa tin nhận *sau khi* server start, bị lọc bởi `watchThreads` + bộ lọc nhiễu, và khi không có `since` thì bắt đầu sau read cursor của consumer này. Dùng `zalo_get_history` cho tin cũ |
+| `Error: WARMING: … (retryAfterSec N)` | Socket on-demand vẫn đang kết nối và tool này cần nó. Gọi lại sau N giây |
+| Kết quả có `presence: {state, catchUp, coveredUntil}` | Một lần đọc cache đã trả lời khi socket còn đang lấy bù: tin đến lúc tạm nghỉ có thể chưa có. Hỏi lại sau chốc lát |
+| `Error: YIELDED: …` | Một phiên khác của cùng lần đăng nhập đã lấy socket (một bản sao khác của thông tin đăng nhập, một tab trình duyệt khác). Đóng phiên đó, rồi `zalo_profile` `presence_resume` khi người dùng đồng ý, hoặc `zalo-agent presence resume --yes` |
+| `Error: SIGNED_OUT: …` | Zalo từ chối lần đăng nhập đã lưu: có người đã đăng nhập tài khoản này vào Zalo trên một trình duyệt ở nơi khác bằng QR, và Zalo chỉ giữ một lần đăng nhập web cho mỗi tài khoản. Thêm lại tài khoản bằng QR (`zalo-agent login`); dùng điện thoại hoặc ứng dụng Zalo trên máy tính song song với server, không dùng trình duyệt |
+| Daemon thoát với mã 3 (`kicked`, always-on) | Một phiên khác đã chiếm tài khoản: mỗi tài khoản chỉ một WebSocket. Đóng phiên kia (Zalo trên trình duyệt, một daemon `listen` của tài khoản đó), rồi khởi động lại; `fleet status` hiện tài khoản là `kicked` cho tới khi nó kết nối lại hoặc đăng nhập thành công |
+| Daemon thoát với mã 4 | Chỉ khi đặt `ZALO_EXIT_ON_SIGNED_OUT=1`: lần đăng nhập đã lưu bị từ chối. Hãy đăng nhập lại bằng QR |
+| `confirmationRequired: true` | Thao tác được bảo vệ: gửi `confirm: true` (chế độ agent), hoặc để người dùng duyệt trên trang `secureUrl` rồi gọi lại kèm `ticket` (chế độ human) |
+| `pinRequired: true` | Thao tác trò chuyện ẩn: chủ tài khoản gõ PIN trên trang `secureUrl`, rồi gọi lại kèm `ticket` |
+| `failed its integrity check` | Row MAC của dòng trong cache không khớp: nó đã bị sửa ngoài ứng dụng. Thao tác bị từ chối; kiểm tra cache bằng `zalo-agent db verify` |
+| Client viết cho 2.5.x lỗi ở `threadType` hoặc không đọc được `messageId` | Engine 3.0.0 nhận `threadType: "dm"`/`"group"` và chỉ trả về `msgId`; hãy cập nhật client |
+| `zalo_get_messages` trả rỗng | Buffer chỉ chứa tin nhận *sau khi* server start, bị lọc bởi `watchThreads`, bộ lọc nhiễu và chính sách `hiddenChats`, và khi không có `since` thì bắt đầu sau read cursor của consumer này. Dùng `zalo_get_history` cho tin cũ |
 | `zalo_react` / `zalo_undo` từ chối | `cliMsgId` của tin không được truyền vào và cũng không có trong cache. Hãy truyền giá trị mà `zalo_send_message` đã trả về |
 | `A … stage is running on this socket. Try again when it finishes.` | `zalo_get_history` cần hỏi server Zalo đúng lúc một giai đoạn của `zalo-agent sync` đang giữ socket — mỗi lúc chỉ chạy một giai đoạn. Thử lại khi nó xong |
-| HTTP trả 401 | Thiếu hoặc sai header `Authorization: Bearer <token>` |
+| HTTP trả 401 | Thiếu hoặc sai header `Authorization: Bearer <token>` (với `/zalo/admin/*`: thông tin xác thực admin, không bao giờ là token của agent) |
 
 ## Xem thêm
 
 - [Cấu hình](Cấu-Hình) — `.env` / `mcp-config.json` sao chép dùng ngay cho máy, LAN, internet, backend CRM và nhiều tài khoản
+- [Hiện diện](Hiện-Diện) — on-demand và always-on, lease, đã nhường và bị đăng xuất
+- [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức) — chính sách chạy, admin API, hạn mức dung lượng và thời gian lưu giữ
+- [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM) — nhiều tài khoản trên một host, fleet controller, thêm bằng QR và xuất dữ liệu cho CRM
+- [Bảo mật](Bảo-Mật) — mã hóa khi lưu trữ, key provider, các trang bảo mật
 - [Lắng nghe](Lắng-Nghe) — lựa chọn còn lại, kiểu push (không chạy song song trên cùng một tài khoản)
 - [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) — nơi lưu bền vững mà server ghi vào, tách khỏi buffer để polling của nó
 - [Official Account (VN)](Official-Account-(VN)) — chỉ dùng qua CLI, chưa có MCP tool
