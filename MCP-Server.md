@@ -48,7 +48,7 @@ Claude: [calls zalo_send_message with threadId, text, threadType]
 → Message sent ✓
 ```
 
-### 📡 "I want to run MCP on my VPS (HTTP, HTTPS, or OAuth 2.0 for Gemini & Claude)"
+### 📡 "I want to run MCP on my VPS (HTTP, HTTPS, or OAuth 2.1 for Gemini & Claude)"
 
 Your server keeps the Zalo account; AI agents connect over HTTP/HTTPS instead of stdio. Keep the token in the environment, never on the command line, where `ps` shows it:
 
@@ -63,14 +63,17 @@ zalo-agent mcp start --http 3847 -d
 # On a LAN, no proxy: bind the machine's LAN address, never 0.0.0.0 on a multi-homed host
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847 -d
 
-# Native HTTPS + OAuth 2.0 (tries a second bind on :443 too)
-zalo-agent mcp start --http 3100 --host 192.168.1.20 \
+# Native HTTPS + OAuth 2.1 for a connector (tries a second bind on :443 too). OAuth is on only with a
+# client set; each connection is approved with the approver password (zalo-agent mcp approver set).
+#   ZALO_MCP_OAUTH_CLIENT_ID=zalo-connector  ZALO_MCP_OAUTH_CLIENT_SECRET=<openssl rand -hex 20>
+#   ZALO_MCP_OAUTH_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback
+zalo-agent mcp start --http 3100 --host 192.168.1.20 --public-url https://zalo.example.com:3100 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem -d
 ```
 
-MCP clients connect via `POST https://zalo.example.com/mcp` with `Authorization: Bearer <token>`, or via the built-in **OAuth 2.0 / 2.1 Authorization Server** (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/token`, `/revoke`) for cloud connectors such as **Google Gemini Connected Apps** and **Claude Custom Connectors**. The OAuth issuer and every link the server hands out (approve pages, PIN pages, media links, the QR page) are built from `publicUrl`. A complete VPS set (unit, proxy, key provider, timers) is in [VPS Setup](VPS-Setup) and [Fleet & CRM](Fleet-&-CRM).
+MCP clients connect via `POST https://zalo.example.com/mcp` with `Authorization: Bearer <token>`, or via the built-in **OAuth 2.1 Authorization Server** (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/revoke`, and `/register` when dynamic registration is on) for cloud connectors such as **Google Gemini Connected Apps** and **Claude Custom Connectors**. Since engine 3.0.1 OAuth is **off unless a client is configured** (`--auth` alone answers 404 on every OAuth route), every connection is **approved by the account owner** on a one-time page with the approver password (`zalo-agent mcp approver set`), each client has its own registered callback URLs, PKCE `S256` is required, access tokens last 1 hour and refresh tokens 30 days, rotated on every use and revocable. Step by step for Claude.ai, Claude Desktop and Gemini: [Configuration](Configuration) §3.4 "OAuth for remote connectors". The OAuth issuer and every link the server hands out (approve pages, PIN pages, media links, the QR page) are built from `publicUrl`. A complete VPS set (unit, proxy, key provider, timers) is in [VPS Setup](VPS-Setup) and [Fleet & CRM](Fleet-&-CRM).
 
-> The server binds `127.0.0.1` unless `--host` / `ZALO_MCP_HOST` says otherwise. **Never bind a non-loopback address without a token** (`ZALO_MCP_AUTH_TOKEN` or `--client-secret`): without one, anyone who can reach the port can read and send messages as you. Started that way, the server prints `WARNING: no --auth token`.
+> The server binds `127.0.0.1` unless `--host` / `ZALO_MCP_HOST` says otherwise. **Never bind a non-loopback address without a token** (`ZALO_MCP_AUTH_TOKEN`, or OAuth configured): without one, anyone who can reach the port can read and send messages as you. Started that way, the server prints `WARNING: no --auth token`.
 
 An HTTP server runs **on-demand** by default: the Zalo socket is open only while something needs it, and what arrives in between comes back on the next connect. For real-time webhooks set `presence.mode: "always-on"` — see [On-demand presence](#on-demand-presence-engine-300).
 
@@ -268,7 +271,8 @@ Not every MCP client is an agent: a person reading through one needs to see thei
 | `storage_quota` | Usage nears or passes the account's (or tenant's) limit, the grace period is ending, a purge ran, or usage is back under | `level` (`warn`, `over`, `grace_ending`, `purged`, `ok`), `scope` (`account`/`tenant`, `tenantId`), `usedBytes`, `limitBytes`, `overSince`, `purgeAt`, `daysLeft`, `freedBytes`/`media`/`messages` |
 | `account_state` | The account's state changes | `state` (`idle`, `connecting`, `connected`, `kicked`, `yielded`, `login_needed`, `signed_out`, `maintenance`), `previous`, `at`, `detail` (`presence`: `on-demand`/`always-on`); ids only, never a name |
 | `queue_overflow` | Zalo reports it dropped part of the offline queue | `fromTs`, `toTs`, `queues`, `direct`, `groups`, `pending`, `command` (the `sync --from` run for what stays missing); a group overflow is repaired from the groups' cloud store first |
-| `session_expiring` | The saved login ends soon: once per threshold (14, 7, 3, 1 days left, then ended); it lasts about 90 days from the QR login and Zalo never renews it | `expiresAt`, `daysLeft`, `expired`, `threshold`, `command` (`zalo-agent --account <id> login`, then restart the daemon; a re-login keeps the device id) |
+| `session_expiring` | The saved login ends soon: once per threshold (14, 7, 3, 1 days left, then ended); it lasts about 90 days from the QR login and Zalo never renews it | `expiresAt`, `daysLeft`, `expired`, `threshold`, `command` (`zalo-agent --account <id> login`, then restart the daemon; a re-login keeps the device id); with a `publicUrl` (engine 3.0.1), `renewUrl` and `renewExpiresAt`: a one-time renewal link the owner scans with the account's phone, sent again with each new link; `renewHint` when none can be opened |
+| `session_renewed` | The login was renewed through that link (engine 3.0.1); the server uses it now, no restart | `expiresAt`, `daysLeft`, `deviceKept` |
 | `group_gone` | The account left, was removed or blocked from a group, or it was disbanded | `threadId`, `reason`, `leftAt`, `mode` (`purge`/`keep`), `purged` counts |
 
 The current usage is `zalo_profile` `usage` (what `db usage --json` prints: database, media and webhook outbox in bytes, the limit, `ok`/`warn`/`over` and the purge date, the retention rules, the last purge); `zalo_read` `account-status` carries it as `storage`. Limits and rules are set by the operator, never by the agent: see [Policy & Quotas](Policy-&-Quotas).
@@ -416,9 +420,13 @@ Config file: `~/.zalo-agent-cli/mcp-config.json` (plus per-account overrides in 
 | `media.linkAuth`, `media.linkRateLimit`, `media.capability.maxClients` / `.ttl` | `auto`, `60`, `3` / `15m` | Who may fetch a link and how often ([above](#media-delivery-engine-300)) |
 | `tls.cert` / `tls.key` | `null` | PEM certificate and private key paths for native HTTPS (`--cert`, `--key` or `ZALO_MCP_TLS_CERT[_<ownId>]`, `ZALO_MCP_TLS_KEY[_<ownId>]`) |
 | `oauth.clientId` | `"zalo-mcp"` | Primary OAuth 2.0 Client ID (`--client-id` or `ZALO_MCP_OAUTH_CLIENT_ID[_<ownId>]`) |
-| `oauth.clientSecret` | `null` | Primary OAuth 2.0 Client Secret (falls back to `ZALO_MCP_AUTH_TOKEN[_<ownId>]` or `ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
+| `oauth.clientSecret` | `null` | Primary OAuth Client Secret (`--client-secret` or `ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`; no fallback since engine 3.0.1). Setting it turns OAuth on; it authenticates that client at `/token` only, never as a bearer token |
+| `oauth.redirectUris` | `[]` | The primary client's callback URLs (`ZALO_MCP_OAUTH_REDIRECT_URIS[_<ownId>]`): exact match, any port on http loopback |
+| `oauth.allowDynamicRegistration` | `null` (= `false`) | Open `/register` (RFC 7591); `ZALO_MCP_OAUTH_DYNAMIC_REGISTRATION[_<ownId>]` |
+| `oauth.secretsAsBearer` | `null` (= `false`) | `true` keeps 3.0.0's behavior: a client secret also works as a bearer token |
+| `oauth.accessTokenTtl`, `oauth.refreshTokenTtl` | `null` (= `"1h"`, `"30d"`) | OAuth token lifetimes; the refresh token's is sliding |
 | `oauth.issuerUrl` | `null` | Deprecated name of `publicUrl` (as are `--issuer-url` and `ZALO_MCP_ISSUER_URL`), still read after every `publicUrl` source, with a note |
-| `oauth.clients` | `[]` | Additional static OAuth 2.0 clients (`[{ "clientId": "crm-prod", "clientSecret": "..." }]`) for concurrent consumers |
+| `oauth.clients` | `[]` | Additional static OAuth clients (`[{ "clientId": "gemini", "clientSecret": "...", "redirectUris": ["https://vertexaisearch.cloud.google.com/oauth-redirect"] }]`) for concurrent consumers |
 | `admin.tokenFile`, `admin.clientCa` | `null` | The [admin API](#admin-api-engine-300)'s own credential (`ZALO_MCP_ADMIN_TOKEN_FILE`, `ZALO_MCP_ADMIN_CLIENT_CA`) |
 | `accounts["<ownId>"]` | `{}` | Per-account config overrides merged automatically when running `mcp start --account <ownId>` |
 
@@ -458,7 +466,8 @@ zalo-agent mcp start --http 3847
 # HTTP on the LAN
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847
 
-# Native HTTPS + OAuth 2.0 (for Gemini Connected Apps / Claude Custom Connectors)
+# Native HTTPS + OAuth 2.1 (for Gemini Connected Apps / Claude Custom Connectors; needs an OAuth client
+# and an approver password, see Configuration §3.4)
 zalo-agent mcp start --http 3100 --host 192.168.1.20 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem --public-url https://zalo.example.com -d
 
@@ -481,12 +490,12 @@ zalo-agent mcp approver set
 |------|---------|-------------|
 | `--account <id>` | *(active at startup)* | Pin this server to an exact registered account ID across reconnects without changing `accounts.json` |
 | `--http <port>` | *(stdio)* | Use HTTP/HTTPS transport on this port (`ZALO_MCP_HTTP_PORT[_<ownId>]`) |
-| `--auth <token>` | `ZALO_MCP_AUTH_TOKEN[_<ownId>]` | Require `Authorization: Bearer <token>` (or OAuth 2.0 `access_token`) on every endpoint except `/health`, `/ready`, the OAuth discovery/handshake endpoints and the one-time pages. **Use the variable**: a flag is visible in the process list |
+| `--auth <token>` | `ZALO_MCP_AUTH_TOKEN[_<ownId>]` | Require `Authorization: Bearer <token>` (or an OAuth access token the server issued) on every endpoint except `/health`, `/ready`, the OAuth endpoints and the one-time pages; alone it does not turn OAuth on (engine 3.0.1). **Use the variable**: a flag is visible in the process list |
 | `--host <address>` | `127.0.0.1` | Bind address for HTTP/HTTPS mode (`ZALO_MCP_HOST[_<ownId>]`) |
 | `--cert <path>` | `tls.cert` | TLS certificate file path (PEM) for native HTTPS (attempts secondary bind on port `443` when `port !== 443`) |
 | `--key <path>` | `tls.key` | TLS private key file path (PEM) for native HTTPS |
-| `--client-id <id>` | `zalo-mcp` | OAuth 2.0 Client ID for remote MCP connectors |
-| `--client-secret <key>` | the token | OAuth 2.0 Client Secret for `/token` exchange (`ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
+| `--client-id <id>` | `zalo-mcp` | OAuth Client ID for remote MCP connectors |
+| `--client-secret <key>` | *(none)* | OAuth Client Secret of that client, used at `/token` only (`ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`); turns OAuth on. Its callback URLs: `ZALO_MCP_OAUTH_REDIRECT_URIS[_<ownId>]` |
 | `--public-url <url>` | *(the server's own address)* | The one public address: MCP endpoint, OAuth issuer, one-time pages, media links (`ZALO_MCP_PUBLIC_URL[_<ownId>]`, `publicUrl`) |
 | `--issuer-url <url>` | — | Deprecated name of `--public-url` |
 | `-w, --webhook <url>` | *(none)* | POST each watched message and system event as JSON to this URL (or `"webhook"` in `mcp-config.json`) |
@@ -560,7 +569,8 @@ A wait returns every message already waiting (engine 3.0.0; it was one per call:
 | `account_state` | `{event, accountId, state, previous, at, detail}` |
 | `storage_quota` | `{event, accountId, level, usedBytes, limitBytes, purgeAt, …}` |
 | `queue_overflow` | `{event, accountId, fromTs, toTs, queues, direct, groups, pending, command}` |
-| `session_expiring` | `{event, accountId, expiresAt, daysLeft, expired, threshold, command, at}` |
+| `session_expiring` | `{event, accountId, expiresAt, daysLeft, expired, threshold, command, at}`, plus `renewUrl`, `renewExpiresAt` while a renewal link is open (or `renewHint`) |
+| `session_renewed` | `{event, accountId, expiresAt, daysLeft, deviceKept, at}` |
 | `group_gone` | `{event, accountId, threadId, reason, leftAt, mode, purged}` |
 | `batch` | With `ZALO_WEBHOOK_BATCH_SIZE=10`: up to ten events per POST as `{"event":"batch","accountId":…,"count":N,"events":[…]}`, signed over the whole body; a lone event is always the plain payload |
 
@@ -620,4 +630,4 @@ Zalo shows `**bold**` and `- item` exactly as typed: bold, bullets and headings 
 - [Security](Security) — encryption at rest, key providers, the secure pages
 - [Listener](Listener) — the alternative, push-based consumer (cannot run at the same time on one account)
 - [Local Cache & Sync](Local-Cache-&-Sync) — the persistent store the server writes to, separate from its polling buffer
-- [Official Account](Official-Account) — CLI-only, no MCP tools
+- [Official Account](Official-Account) — the official APIs (`oa`, `zbs`, `social`), over MCP through `zalo_official`

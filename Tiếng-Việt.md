@@ -48,7 +48,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 
 | Nhóm lệnh | Mô tả | Docs |
 |------------|--------|------|
-| *(cấp cao nhất)* | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` | [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) |
+| *(cấp cao nhất)* | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile`, `session renew` | [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) |
 | *(cấp cao nhất)* | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud` — khôi phục lịch sử từ điện thoại và đồng bộ vào cache cục bộ | [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) |
 | `msg` | Gửi tin nhắn, hình, file, voice, video, sticker, link, thẻ chuyển khoản, QR, đã xem, lịch sử, tìm kiếm trong cache, lấy media đã mã hóa (`msg media`) | [Tin nhắn](Tin-Nhắn) |
 | `friend` | Danh sách, tìm, thêm, xóa, chặn, biệt danh, lần online cuối, gợi ý | [Bạn bè](Bạn-Bè) |
@@ -97,7 +97,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 
 - Đăng nhập QR qua HTTP server tự động (browser + terminal), báo ngay khi bị từ chối trên điện thoại; theo đúng trình tự đăng nhập chính thức của Zalo, CLI hiện trong danh sách thiết bị liên kết trên điện thoại (engine 3.0.0). Đăng nhập lại trên cùng máy giữ nguyên mã thiết bị, và `login` tự khôi phục lịch sử khi bạn đã tích ô "đồng bộ tin nhắn" trên điện thoại
 - Đa tài khoản với proxy riêng biệt (1:1), device fingerprint riêng cho từng tài khoản; chạy song song nhiều tài khoản live (`--account <ID>`)
-- **321 lệnh** (227 lệnh tài khoản cá nhân + 94 lệnh OA, ZBS và Social API) phủ hết tính năng Zalo cá nhân cùng API chính thức
+- **322 lệnh** (228 lệnh tài khoản cá nhân + 94 lệnh OA, ZBS và Social API) phủ hết tính năng Zalo cá nhân cùng API chính thức
 - **Zalo Official Account (OA) API và ZBS Template Message** — OAuth login, tin tư vấn, người dùng, tag, bài viết, nhóm chat GMF, gọi thoại, tin template, webhook
 - **MCP server** (stdio + HTTP/HTTPS + OAuth 2.0) — 37 tool cho Claude Code, Gemini và các MCP client: mọi lệnh của CLI đều có thao tác MCP tương ứng (trừ một danh sách ngắn chỉ dành cho CLI), thao tác phá hủy cần xác nhận theo `confirmMode`
 - **Mã hóa dữ liệu cục bộ** (engine 3.0.0) — credentials, `zalo.db` (SQLCipher), outbox webhook và media đã tải đều được mã hóa bằng khóa của từng tài khoản, khóa đó lại được bảo vệ bởi key provider của máy (DPAPI, keychain, keyring, systemd-creds, passphrase, KMS); mỗi tin nhắn trong cache có mã chống sửa (row MAC)

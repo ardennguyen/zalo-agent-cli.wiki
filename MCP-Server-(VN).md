@@ -48,7 +48,7 @@ Claude: [gọi zalo_send_message với threadId, text, threadType]
 → Đã gửi ✓
 ```
 
-### 📡 "Tôi muốn chạy MCP trên VPS (HTTP, HTTPS, hoặc OAuth 2.0 cho Gemini & Claude)"
+### 📡 "Tôi muốn chạy MCP trên VPS (HTTP, HTTPS, hoặc OAuth 2.1 cho Gemini & Claude)"
 
 Server giữ tài khoản Zalo; AI agent kết nối qua HTTP/HTTPS thay vì stdio. Đặt token trong biến môi trường, không bao giờ trên dòng lệnh, nơi `ps` nhìn thấy:
 
@@ -63,14 +63,17 @@ zalo-agent mcp start --http 3847 -d
 # Trong mạng LAN, không proxy: bind địa chỉ LAN của máy, không dùng 0.0.0.0 trên máy nhiều giao diện mạng
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847 -d
 
-# HTTPS gốc + OAuth 2.0 (tự thử bind thêm port 443)
-zalo-agent mcp start --http 3100 --host 192.168.1.20 \
+# HTTPS gốc + OAuth 2.1 cho một connector (tự thử bind thêm port 443). OAuth chỉ bật khi có client;
+# mỗi kết nối được duyệt bằng mật khẩu người duyệt (zalo-agent mcp approver set).
+#   ZALO_MCP_OAUTH_CLIENT_ID=zalo-connector  ZALO_MCP_OAUTH_CLIENT_SECRET=<openssl rand -hex 20>
+#   ZALO_MCP_OAUTH_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback
+zalo-agent mcp start --http 3100 --host 192.168.1.20 --public-url https://zalo.example.com:3100 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem -d
 ```
 
-MCP client kết nối qua `POST https://zalo.example.com/mcp` kèm `Authorization: Bearer <token>`, hoặc qua **OAuth 2.0 / 2.1 Authorization Server** tích hợp sẵn (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/token`, `/revoke`) cho các cloud connector như **Google Gemini Connected Apps** và **Claude Custom Connectors**. OAuth issuer và mọi link server đưa ra (trang duyệt, trang PIN, link media, trang QR) đều dựng từ `publicUrl`. Bộ cấu hình VPS đầy đủ (unit, proxy, key provider, timer) nằm ở [Cài đặt VPS](Cài-Đặt-VPS) và [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM).
+MCP client kết nối qua `POST https://zalo.example.com/mcp` kèm `Authorization: Bearer <token>`, hoặc qua **OAuth 2.1 Authorization Server** tích hợp sẵn (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/revoke`, và `/register` khi bật đăng ký động) cho các cloud connector như **Google Gemini Connected Apps** và **Claude Custom Connectors**. Từ engine 3.0.1 OAuth **tắt trừ khi đã cấu hình một client** (`--auth` một mình trả 404 cho mọi route OAuth), mỗi lần kết nối đều **được chủ tài khoản duyệt** trên một trang dùng một lần bằng mật khẩu người duyệt (`zalo-agent mcp approver set`), mỗi client có callback URL đã đăng ký riêng, PKCE `S256` là bắt buộc, access token sống 1 giờ và refresh token 30 ngày, xoay vòng mỗi lần dùng và thu hồi được. Từng bước cho Claude.ai, Claude Desktop và Gemini: [Cấu hình](Cấu-Hình) §3.4 "OAuth cho connector từ xa". OAuth issuer và mọi link server đưa ra (trang duyệt, trang PIN, link media, trang QR) đều dựng từ `publicUrl`. Bộ cấu hình VPS đầy đủ (unit, proxy, key provider, timer) nằm ở [Cài đặt VPS](Cài-Đặt-VPS) và [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM).
 
-> Server mặc định bind `127.0.0.1` trừ khi `--host` / `ZALO_MCP_HOST` nói khác. **Không bao giờ bind địa chỉ ngoài loopback mà thiếu token** (`ZALO_MCP_AUTH_TOKEN` hoặc `--client-secret`): nếu không, bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn. Khởi động như vậy server in `WARNING: no --auth token`.
+> Server mặc định bind `127.0.0.1` trừ khi `--host` / `ZALO_MCP_HOST` nói khác. **Không bao giờ bind địa chỉ ngoài loopback mà thiếu token** (`ZALO_MCP_AUTH_TOKEN`, hoặc OAuth đã cấu hình): nếu không, bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn. Khởi động như vậy server in `WARNING: no --auth token`.
 
 Server HTTP mặc định chạy **on-demand**: socket Zalo chỉ mở khi có việc cần, và tin đến trong lúc nghỉ được lấy lại ở lần kết nối kế tiếp. Muốn webhook thời gian thực, đặt `presence.mode: "always-on"` — xem [Hiện diện on-demand](#hiện-diện-on-demand-engine-300).
 
@@ -268,7 +271,8 @@ Không phải client MCP nào cũng là agent: người dùng đọc qua client 
 | `storage_quota` | Dung lượng gần chạm hoặc vượt hạn mức của tài khoản (hay tenant), thời gian ân hạn sắp hết, vừa dọn bớt, hoặc đã trở lại trong hạn mức | `level` (`warn`, `over`, `grace_ending`, `purged`, `ok`), `scope` (`account`/`tenant`, `tenantId`), `usedBytes`, `limitBytes`, `overSince`, `purgeAt`, `daysLeft`, `freedBytes`/`media`/`messages` |
 | `account_state` | Trạng thái tài khoản đổi | `state` (`idle`, `connecting`, `connected`, `kicked`, `yielded`, `login_needed`, `signed_out`, `maintenance`), `previous`, `at`, `detail` (`presence`: `on-demand`/`always-on`); chỉ có id, không có tên |
 | `queue_overflow` | Zalo báo đã bỏ một phần hàng đợi offline | `fromTs`, `toTs`, `queues`, `direct`, `groups`, `pending`, `command` (lệnh `sync --from` cho phần còn thiếu); phần thiếu của nhóm được vá từ kho tin đám mây của nhóm trước |
-| `session_expiring` | Phiên đăng nhập đã lưu sắp hết hạn: một lần cho mỗi mốc (còn 14, 7, 3, 1 ngày, rồi khi đã hết hạn); phiên kéo dài khoảng 90 ngày từ lần đăng nhập QR và Zalo không gia hạn | `expiresAt`, `daysLeft`, `expired`, `threshold`, `command` (`zalo-agent --account <id> login`, rồi khởi động lại daemon; đăng nhập lại giữ nguyên mã thiết bị) |
+| `session_expiring` | Phiên đăng nhập đã lưu sắp hết hạn: một lần cho mỗi mốc (còn 14, 7, 3, 1 ngày, rồi khi đã hết hạn); phiên kéo dài khoảng 90 ngày từ lần đăng nhập QR và Zalo không gia hạn | `expiresAt`, `daysLeft`, `expired`, `threshold`, `command` (`zalo-agent --account <id> login`, rồi khởi động lại daemon; đăng nhập lại giữ nguyên mã thiết bị); khi có `publicUrl` (engine 3.0.1), `renewUrl` và `renewExpiresAt`: liên kết gia hạn dùng một lần mà chủ tài khoản quét bằng điện thoại của tài khoản, được gửi lại với mỗi liên kết mới; `renewHint` khi không mở được liên kết |
+| `session_renewed` | Đăng nhập đã được gia hạn qua liên kết đó (engine 3.0.1); máy chủ đang dùng nó, không khởi động lại | `expiresAt`, `daysLeft`, `deviceKept` |
 | `group_gone` | Tài khoản rời, bị xóa hoặc bị chặn khỏi một nhóm, hoặc nhóm bị giải tán | `threadId`, `reason`, `leftAt`, `mode` (`purge`/`keep`), số mục `purged` |
 
 Dung lượng hiện tại đọc bằng `zalo_profile` `usage` (đúng những gì `db usage --json` in ra: database, media và outbox webhook tính bằng byte, hạn mức, `ok`/`warn`/`over` và ngày xóa, các quy tắc lưu giữ, lần xóa gần nhất); `zalo_read` `account-status` mang nó ở mục `storage`. Hạn mức và quy tắc do người vận hành đặt, không bao giờ do agent: xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
@@ -416,9 +420,13 @@ File: `~/.zalo-agent-cli/mcp-config.json` (hỗ trợ ghi đè theo từng tài 
 | `media.linkAuth`, `media.linkRateLimit`, `media.capability.maxClients` / `.ttl` | `auto`, `60`, `3` / `15m` | Ai được tải link và tần suất ([ở trên](#trả-media-engine-300)) |
 | `tls.cert` / `tls.key` | `null` | Đường dẫn chứng chỉ và private key PEM cho HTTPS (`--cert`, `--key` hoặc `ZALO_MCP_TLS_CERT[_<ownId>]`, `ZALO_MCP_TLS_KEY[_<ownId>]`) |
 | `oauth.clientId` | `"zalo-mcp"` | OAuth 2.0 Client ID chính (`--client-id` hoặc `ZALO_MCP_OAUTH_CLIENT_ID[_<ownId>]`) |
-| `oauth.clientSecret` | `null` | OAuth 2.0 Client Secret chính (mặc định dùng `ZALO_MCP_AUTH_TOKEN[_<ownId>]` hoặc `ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
+| `oauth.clientSecret` | `null` | OAuth Client Secret chính (`--client-secret` hoặc `ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`; từ engine 3.0.1 không còn mặc định lấy token). Đặt nó là bật OAuth; nó chỉ xác thực client đó tại `/token`, không bao giờ là bearer token |
+| `oauth.redirectUris` | `[]` | Các callback URL của client chính (`ZALO_MCP_OAUTH_REDIRECT_URIS[_<ownId>]`): so khớp chính xác, mọi port với http loopback |
+| `oauth.allowDynamicRegistration` | `null` (= `false`) | Mở `/register` (RFC 7591); `ZALO_MCP_OAUTH_DYNAMIC_REGISTRATION[_<ownId>]` |
+| `oauth.secretsAsBearer` | `null` (= `false`) | `true` giữ hành vi 3.0.0: client secret cũng dùng được làm bearer token |
+| `oauth.accessTokenTtl`, `oauth.refreshTokenTtl` | `null` (= `"1h"`, `"30d"`) | Thời hạn token OAuth; của refresh token là trượt |
 | `oauth.issuerUrl` | `null` | Tên cũ (đã lỗi thời) của `publicUrl` (cũng như `--issuer-url` và `ZALO_MCP_ISSUER_URL`), vẫn được đọc sau mọi nguồn `publicUrl`, kèm một ghi chú |
-| `oauth.clients` | `[]` | Danh sách OAuth 2.0 client tĩnh bổ sung (`[{ "clientId": "crm-prod", "clientSecret": "..." }]`) để nhiều dịch vụ kết nối đồng thời |
+| `oauth.clients` | `[]` | Danh sách OAuth client tĩnh bổ sung (`[{ "clientId": "gemini", "clientSecret": "...", "redirectUris": ["https://vertexaisearch.cloud.google.com/oauth-redirect"] }]`) để nhiều dịch vụ kết nối đồng thời |
 | `admin.tokenFile`, `admin.clientCa` | `null` | Thông tin xác thực riêng của [admin API](#admin-api-engine-300) (`ZALO_MCP_ADMIN_TOKEN_FILE`, `ZALO_MCP_ADMIN_CLIENT_CA`) |
 | `accounts["<ownId>"]` | `{}` | Ghi đè cấu hình riêng cho từng tài khoản khi chạy `mcp start --account <ownId>` |
 
@@ -458,7 +466,8 @@ zalo-agent mcp start --http 3847
 # HTTP trong LAN
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847
 
-# HTTPS gốc + OAuth 2.0 (cho Gemini Connected Apps / Claude Custom Connectors)
+# HTTPS gốc + OAuth 2.1 (cho Gemini Connected Apps / Claude Custom Connectors; cần một OAuth client
+# và mật khẩu người duyệt, xem Cấu hình §3.4)
 zalo-agent mcp start --http 3100 --host 192.168.1.20 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem --public-url https://zalo.example.com -d
 
@@ -481,12 +490,12 @@ zalo-agent mcp approver set
 |------|----------|-------|
 | `--account <id>` | *(tài khoản active lúc khởi động)* | Ghim server vào một account ID đã đăng ký qua các lần reconnect mà không ghi đè `accounts.json` |
 | `--http <port>` | *(stdio)* | Dùng HTTP/HTTPS transport trên port này (`ZALO_MCP_HTTP_PORT[_<ownId>]`) |
-| `--auth <token>` | `ZALO_MCP_AUTH_TOKEN[_<ownId>]` | Yêu cầu `Authorization: Bearer <token>` (hoặc OAuth 2.0 `access_token`) cho mọi endpoint trừ `/health`, `/ready`, các endpoint OAuth discovery/handshake và các trang dùng một lần. **Hãy dùng biến môi trường**: cờ lộ trong danh sách tiến trình |
+| `--auth <token>` | `ZALO_MCP_AUTH_TOKEN[_<ownId>]` | Yêu cầu `Authorization: Bearer <token>` (hoặc một access token OAuth do server cấp) cho mọi endpoint trừ `/health`, `/ready`, các endpoint OAuth và các trang dùng một lần; một mình nó không bật OAuth (engine 3.0.1). **Hãy dùng biến môi trường**: cờ lộ trong danh sách tiến trình |
 | `--host <address>` | `127.0.0.1` | Địa chỉ bind cho HTTP/HTTPS mode (`ZALO_MCP_HOST[_<ownId>]`) |
 | `--cert <path>` | `tls.cert` | Đường dẫn chứng chỉ PEM cho HTTPS gốc (tự thử bind song song port `443` khi `port !== 443`) |
 | `--key <path>` | `tls.key` | Đường dẫn private key PEM cho HTTPS gốc |
-| `--client-id <id>` | `zalo-mcp` | OAuth 2.0 Client ID cho remote MCP connector |
-| `--client-secret <key>` | token | OAuth 2.0 Client Secret cho bước đổi token tại `/token` (`ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`) |
+| `--client-id <id>` | `zalo-mcp` | OAuth Client ID cho remote MCP connector |
+| `--client-secret <key>` | *(không có)* | OAuth Client Secret của client đó, chỉ dùng tại `/token` (`ZALO_MCP_OAUTH_CLIENT_SECRET[_<ownId>]`); bật OAuth. Callback URL của nó: `ZALO_MCP_OAUTH_REDIRECT_URIS[_<ownId>]` |
 | `--public-url <url>` | *(địa chỉ của chính server)* | Địa chỉ công khai duy nhất: endpoint MCP, OAuth issuer, trang dùng một lần, link media (`ZALO_MCP_PUBLIC_URL[_<ownId>]`, `publicUrl`) |
 | `--issuer-url <url>` | — | Tên cũ (đã lỗi thời) của `--public-url` |
 | `-w, --webhook <url>` | *(không)* | POST mỗi tin được theo dõi và mỗi sự kiện hệ thống dạng JSON tới URL này (hoặc `"webhook"` trong `mcp-config.json`) |
@@ -560,7 +569,8 @@ Một lần chờ trả về mọi tin đang chờ (engine 3.0.0; trước đây
 | `account_state` | `{event, accountId, state, previous, at, detail}` |
 | `storage_quota` | `{event, accountId, level, usedBytes, limitBytes, purgeAt, …}` |
 | `queue_overflow` | `{event, accountId, fromTs, toTs, queues, direct, groups, pending, command}` |
-| `session_expiring` | `{event, accountId, expiresAt, daysLeft, expired, threshold, command, at}` |
+| `session_expiring` | `{event, accountId, expiresAt, daysLeft, expired, threshold, command, at}`, thêm `renewUrl`, `renewExpiresAt` khi có liên kết gia hạn đang mở (hoặc `renewHint`) |
+| `session_renewed` | `{event, accountId, expiresAt, daysLeft, deviceKept, at}` |
 | `group_gone` | `{event, accountId, threadId, reason, leftAt, mode, purged}` |
 | `batch` | Với `ZALO_WEBHOOK_BATCH_SIZE=10`: tối đa mười sự kiện mỗi POST dạng `{"event":"batch","accountId":…,"count":N,"events":[…]}`, ký trên toàn bộ body; một sự kiện đơn lẻ luôn là payload thường |
 
@@ -620,4 +630,4 @@ Zalo hiển thị nguyên văn `**đậm**` và `- mục`: chữ đậm, gạch 
 - [Bảo mật](Bảo-Mật) — mã hóa khi lưu trữ, key provider, các trang bảo mật
 - [Lắng nghe](Lắng-Nghe) — lựa chọn còn lại, kiểu push (không chạy song song trên cùng một tài khoản)
 - [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) — nơi lưu bền vững mà server ghi vào, tách khỏi buffer để polling của nó
-- [Official Account (VN)](Official-Account-(VN)) — chỉ dùng qua CLI, chưa có MCP tool
+- [Official Account (VN)](Official-Account-(VN)) — các API chính thức (`oa`, `zbs`, `social`), qua MCP bằng `zalo_official`

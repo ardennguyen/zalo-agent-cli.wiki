@@ -6,7 +6,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 
 Engine là của chính dự án và đi theo giao thức Zalo hiện hành (từ 3.0.0 không còn zca-js), nên CLI theo kịp phiên bản Zalo mới nhất mà không phải chờ một thư viện bên thứ ba.
 
-> Tài liệu này được đối chiếu với **engine 3.0.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+> Tài liệu này được đối chiếu với **engine 3.0.1**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
 
 ## Điều cần biết về Zalo
 
@@ -39,11 +39,11 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 ## Danh Sách Lệnh
 
-Tổng cộng **321 lệnh** (227 lệnh tài khoản cá nhân + 94 lệnh Official Account, ZBS và Social API) trong 40 nhóm, cộng thêm **37 MCP tool**.
+Tổng cộng **322 lệnh** (228 lệnh tài khoản cá nhân + 94 lệnh Official Account, ZBS và Social API) trong 41 nhóm, cộng thêm **37 MCP tool**.
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
-| [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) | 6 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` |
+| [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) | 7 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile`, `session renew` (gia hạn đăng nhập từ server đang chạy) |
 | [Tin nhắn](Tin-Nhắn) | 27 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR, thu hồi, ghim, đã xem, lịch sử, tìm kiếm trong cache, lấy media đã mã hóa (`msg media`) |
 | [Bạn bè](Bạn-Bè) | 26 | Danh sách, tìm, thêm, xóa, chặn, biệt danh, lần online cuối, gợi ý |
 | [Nhóm](Nhóm) | 35 | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời, rời nhóm (xóa lịch sử cục bộ) |
@@ -139,7 +139,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 
 The engine is the project's own and follows Zalo's current protocol (no zca-js since 3.0.0), so the CLI keeps up with the latest Zalo version without waiting for a third-party library.
 
-> Documented against **engine 3.0.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
+> Documented against **engine 3.0.1**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Zalo facts
 
@@ -172,11 +172,11 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Command Reference
 
-**321 commands** (227 personal-account + 94 Official Account, ZBS and Social API) in 40 groups, plus **37 MCP tools**.
+**322 commands** (228 personal-account + 94 Official Account, ZBS and Social API) in 41 groups, plus **37 MCP tools**.
 
 | Group | Commands | Description |
 |-------|----------|-------------|
-| [Login & Logout](Login-&-Logout) | 6 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile` |
+| [Login & Logout](Login-&-Logout) | 7 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile`, `session renew` (renew the login from the running server) |
 | [Messages](Messages) | 27 | Text, images, files, voice, video, stickers, links, bank cards, QR, recall, pin, seen, history, cache search, encrypted media (`msg media`) |
 | [Friends](Friends) | 26 | List, find, add, remove, block, alias, last online, recommendations |
 | [Groups](Groups) | 35 | Create, rename, members, settings, links, notes, invites, leave (deletes the local history) |
