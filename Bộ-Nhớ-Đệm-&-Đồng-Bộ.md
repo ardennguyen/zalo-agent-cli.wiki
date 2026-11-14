@@ -215,6 +215,11 @@ zalo-agent sync-media --prune-orphans --dry-run      # Media của các hội th
 | `--all` | — | Dùng với `--prune`: mọi file đã tải, bất kể tuổi |
 | `--prune-orphans` | — | Xóa media đã tải của các hội thoại tài khoản không còn nữa (nhóm đã giải tán hoặc đã rời, chat đã xóa). Nội dung chữ được giữ; `conv forget --orphans` xóa nốt phần đó |
 | `--dry-run` | — | Báo những gì sẽ tải hoặc xóa, không làm gì |
+| `--all-ages` | tắt | Vẫn hỏi máy chủ Zalo cả media cũ hơn thời hạn lưu giữ (bên dưới) (engine 3.0.1) |
+| `--retry-dead` | tắt | Hỏi lại các link đã ghi nhận là không còn (engine 3.0.1) |
+| `--from-zcloud` | tắt | Lấy media từ zCloud (gói trả phí), với khóa cloud của tài khoản nhập lúc chạy: `--key-stdin` hoặc `--key-prompt`, không bao giờ được lưu (engine 3.0.1) |
+
+**Những gì còn tải được (engine 3.0.1).** Zalo giữ một file đã gửi trên máy chủ khoảng **14 ngày** (7 ngày với file trên 100 MB), như chính các ứng dụng của Zalo giả định. Vì vậy `sync-media` và bước media của `sync` chỉ hỏi máy chủ Zalo media còn trong thời hạn đó; media cũ hơn được phân loại ngay trên máy, không gửi yêu cầu nào, thành **có trong zCloud** (có trong chỉ mục zCloud của tài khoản: vẫn chờ `--from-zcloud`) hoặc **không còn** (không còn bản nào ở nơi Zalo lưu: được đánh dấu và bỏ qua từ đó). Mục My Cloud không áp dụng quy tắc này. Link trả về 404 hoặc 410 được ghi nhớ (niêm phong, đã băm) và không hỏi lại; `--retry-dead` hỏi lại một lần. Tiến trình báo từng file đã thử: `N/M files — X saved, Y failed`, và Ctrl+C dừng ngay, phần còn lại vẫn chờ.
 
 Muốn tự động giới hạn tuổi của media, hãy dùng quy tắc `retention.media` thay cho một timer chạy `--prune` — xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
 

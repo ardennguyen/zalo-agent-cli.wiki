@@ -215,6 +215,11 @@ zalo-agent sync-media --prune-orphans --dry-run      # Media of conversations th
 | `--all` | — | With `--prune`, every downloaded file regardless of age |
 | `--prune-orphans` | — | Delete downloaded media of conversations the account no longer has (dispersed or left groups, deleted chats). Text is kept; `conv forget --orphans` removes that too |
 | `--dry-run` | — | Report what would be fetched or deleted, and do nothing |
+| `--all-ages` | off | Also ask Zalo's servers for media older than the keeping window (below) (engine 3.0.1) |
+| `--retry-dead` | off | Ask again for links remembered as gone (engine 3.0.1) |
+| `--from-zcloud` | off | Fetch media from zCloud (paid plans), with the account's cloud key given at run time: `--key-stdin` or `--key-prompt`, never stored (engine 3.0.1) |
+
+**What can still be downloaded (engine 3.0.1).** Zalo keeps a sent file on its servers for about **14 days** (7 days for a file over 100 MB), as its own apps assume. `sync-media` and `sync`'s media step therefore ask Zalo's servers only for media inside that window; older media is sorted locally, without a request, into **in zCloud** (listed in the account's zCloud index: stays pending for `--from-zcloud`) or **gone** (no copy anywhere Zalo keeps: marked and skipped from then on). My Cloud items are exempt. A link that answers 404 or 410 is remembered (sealed, hashed) and not asked again; `--retry-dead` asks once more. Progress shows every file tried: `N/M files — X saved, Y failed`, and Ctrl+C stops at once, leaving the rest pending.
 
 For an automatic age limit on media, use the `retention.media` rule instead of a timer running `--prune` — see [Policy & Quotas](Policy-&-Quotas).
 

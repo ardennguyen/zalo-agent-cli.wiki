@@ -5,7 +5,7 @@
 | Lệnh | Mô tả |
 |------|-------|
 | `msg send <threadId> <text> [-t 0\|1] [--md\|--markdown] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Gửi tin nhắn văn bản |
-| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Gửi hình ảnh (jpg/jpeg/png/webp/gif hiện ngay trong khung chat; định dạng khác đến dưới dạng file) |
+| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Gửi hình ảnh, đã xóa EXIF và siêu dữ liệu khác (vị trí, máy ảnh) trước khi tải lên như chính các ứng dụng của Zalo (engine 3.0.1) (jpg/jpeg/png/webp/gif hiện ngay trong khung chat; định dạng khác đến dưới dạng file) |
 | `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Gửi file (docx, pdf, zip, …). Được giao cho daemon `listen` / `mcp start` đang chạy nếu có; `--upload-timeout` (mặc định 120000) là thời gian chờ Zalo xác nhận tải lên |
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Gửi danh thiếp liên hệ |
 | `msg send-bank <threadId> <accountNum> -b BANK [-n name] [-t 0\|1]` | Gửi thẻ chuyển khoản |
