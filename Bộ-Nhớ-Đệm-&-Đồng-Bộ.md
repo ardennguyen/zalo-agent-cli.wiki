@@ -196,7 +196,7 @@ zalo-agent sync-media --prune 90 --dry-run     # Dọn dẹp: media cũ hơn 90 
 zalo-agent sync-media --prune-orphans --dry-run      # Media của các hội thoại tài khoản không còn nữa
 ```
 
-`sync-media` tải những tệp đính kèm mà cache biết nhưng chưa tải. Lệnh không cần xác nhận trên điện thoại và không cần socket, nên chạy được song song với daemon. Mặc định tải hai file một lúc, như Zalo (`-c` để đổi; tải dồn dập là thứ khiến CDN trả về 403 và 429). Ảnh Zalo phục vụ dạng JPEG XL được lưu thành bản JPEG tương ứng (`.jpg`), và ảnh chỉ có link HD hoặc link ảnh thu nhỏ được tải từ link đó. File đã tải không bao giờ bị tải lại. Mọi file đều được ghi ở dạng niêm phong.
+`sync-media` tải những tệp đính kèm mà cache biết nhưng chưa tải. Lệnh không cần xác nhận trên điện thoại và không cần socket, nên chạy được song song với daemon. Mặc định tải hai file một lúc, như Zalo (`-c` để đổi; tải dồn dập là thứ khiến CDN trả về 403 và 429). Ảnh giữ đúng định dạng Zalo lưu: ảnh ở dạng JPEG XL được lưu thành `.jxl`, không đổi sang bản JPEG, và mọi ảnh được đặt đuôi theo chính nội dung byte của nó (engine 3.0.2). Ảnh chỉ có link HD hoặc link ảnh thu nhỏ được tải từ link đó. File đã tải không bao giờ bị tải lại. Mọi file đều được ghi ở dạng niêm phong.
 
 | Flag | Mặc định | Tác dụng |
 |------|---------|--------------|
@@ -215,11 +215,13 @@ zalo-agent sync-media --prune-orphans --dry-run      # Media của các hội th
 | `--all` | — | Dùng với `--prune`: mọi file đã tải, bất kể tuổi |
 | `--prune-orphans` | — | Xóa media đã tải của các hội thoại tài khoản không còn nữa (nhóm đã giải tán hoặc đã rời, chat đã xóa). Nội dung chữ được giữ; `conv forget --orphans` xóa nốt phần đó |
 | `--dry-run` | — | Báo những gì sẽ tải hoặc xóa, không làm gì |
-| `--all-ages` | tắt | Vẫn hỏi máy chủ Zalo cả media cũ hơn thời hạn lưu giữ (bên dưới) (engine 3.0.1) |
+| `--all-ages` | tắt | Giữ lại cho script; từ engine 3.0.2 không còn tác dụng, vì mọi tệp đều được yêu cầu tải bất kể tuổi (bên dưới) |
 | `--retry-dead` | tắt | Hỏi lại các link đã ghi nhận là không còn (engine 3.0.1) |
-| `--from-zcloud` | tắt | Lấy media từ zCloud (gói trả phí), với khóa cloud của tài khoản nhập lúc chạy: `--key-stdin` hoặc `--key-prompt`, không bao giờ được lưu (engine 3.0.1) |
+| `--from-zcloud` | tắt | Bắt buộc dùng zCloud (gói trả phí): kiểm tra gói, và dùng khóa zCloud đã lưu hoặc khóa nhập lúc chạy qua `--key-stdin` hay `--key-prompt` (không được lưu). Không có cờ này thì khóa đã lưu vẫn được dùng tự động (engine 3.0.2) |
 
-**Những gì còn tải được (engine 3.0.1).** Zalo giữ một file đã gửi trên máy chủ khoảng **14 ngày** (7 ngày với file trên 100 MB), như chính các ứng dụng của Zalo giả định. Vì vậy `sync-media` và bước media của `sync` chỉ hỏi máy chủ Zalo media còn trong thời hạn đó; media cũ hơn được phân loại ngay trên máy, không gửi yêu cầu nào, thành **có trong zCloud** (có trong chỉ mục zCloud của tài khoản: vẫn chờ `--from-zcloud`) hoặc **không còn** (không còn bản nào ở nơi Zalo lưu: được đánh dấu và bỏ qua từ đó). Mục My Cloud không áp dụng quy tắc này. Link trả về 404 hoặc 410 được ghi nhớ (niêm phong, đã băm) và không hỏi lại; `--retry-dead` hỏi lại một lần. Tiến trình báo từng file đã thử: `N/M files — X saved, Y failed`, và Ctrl+C dừng ngay, phần còn lại vẫn chờ.
+**Mỗi tệp được lấy từ đâu (engine 3.0.2).** Không tệp nào bị bỏ chỉ vì tuổi của nó. Máy chủ Zalo giữ một file đã gửi khoảng **14 ngày** (7 ngày với file trên 100 MB), còn zCloud giữ lâu hơn với gói trả phí. Với mỗi tệp: **(1)** tệp cũ có trong chỉ mục zCloud của tài khoản được lấy từ zCloud trước, khi khóa zCloud của tài khoản đã được lưu (lần đăng nhập lưu nó; xem [zCloud](#zcloud-sync-cloud-và-cloud-engine-300)); **(2)** nếu không thì hỏi máy chủ Zalo, bất kể tuổi của tệp — với tài khoản không có zCloud đây là nguồn duy nhất; **(3)** nếu máy chủ không trả được, thử zCloud khi chỉ mục có tệp đó và đã lưu khóa. Một tệp chỉ bị tính là **không còn** sau khi máy chủ Zalo trả 404 và zCloud không có nó; tệp zCloud còn giữ nhưng chưa lưu khóa được tính là **có trong zCloud** và vẫn chờ. Các tệp mà phiên bản trước đã xếp là không còn chỉ vì tuổi sẽ được xem lại một lần. Mục My Cloud không áp dụng thời hạn này. Link trả về 404 hoặc 410 được ghi nhớ (niêm phong, đã băm) và không hỏi lại; `--retry-dead` hỏi lại một lần. Cùng thứ tự này áp dụng cho `sync`, việc tự tải của `listen` và `mcp start`, và `zalo_view_media`. Tiến trình báo từng file đã thử: `N/M files — X saved, Y failed`, và Ctrl+C dừng ngay, phần còn lại vẫn chờ.
+
+**Chỗ trống trên ổ đĩa (engine 3.0.2).** Trước khi chạy và trước mỗi file, `sync-media` (cùng bước media của `sync`, lần tải sau khi khôi phục và `zalo_view_media`) kiểm tra ổ đĩa vẫn chừa đủ `quota.minFree` (mặc định 2 GB, `0` để tắt; `ZALO_STORAGE_MIN_FREE`) và tài khoản vẫn dưới hạn mức khi có đặt. Hết chỗ thì lần chạy dừng và nói rõ lý do; phần còn lại vẫn chờ, và chạy lại đúng lệnh đó sẽ tải tiếp khi đã có chỗ — xem [Cấu hình](Cấu-Hình#chừa-chỗ-trước-khi-tải-quotaminfree).
 
 Muốn tự động giới hạn tuổi của media, hãy dùng quy tắc `retention.media` thay cho một timer chạy `--prune` — xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
 
@@ -248,6 +250,8 @@ zalo-agent cloud ls                    # Chỉ mục cục bộ đang có gì, t
 zalo-agent cloud plan --type video --older-than 365 --larger-than 50   # Đợt dọn dẹp như vậy sẽ gồm gì và giải phóng bao nhiêu
 zalo-agent cloud apply --type video --older-than 365 --dry-run        # Đợt dọn đó sẽ xóa gì; --yes để xóa thật
 zalo-agent cloud get <noiseId> -o item.bin                            # Tải một mục
+zalo-agent cloud key status                                           # Khóa zCloud đã được lưu chưa (không bao giờ hiện khóa)
+zalo-agent cloud key setup --confirm                                  # Lấy khóa zCloud từ điện thoại ngay
 ```
 
 | Lệnh | Tùy chọn |
@@ -257,13 +261,18 @@ zalo-agent cloud get <noiseId> -o item.bin                            # Tải m�
 | `cloud plan` | `-c, --conv <threadId>` (lặp lại được), `-t, --type <kinds>` (`photo`, `video`, `file`, `voice`, `gif`, `other`), `--older-than <days>`, `--larger-than <mb>`, `-n, --limit <n>`, `--only-saved-locally`, `--include-groups`, `--include-my-cloud`, `-o, --out <file>` (quyền 0600) |
 | `cloud apply` | các bộ lọc của `cloud plan`, `-y, --yes`, `--dry-run` |
 | `cloud get <noiseId>` | `-o, --out <file>`, `--key-stdin`, `--key-prompt`, `--raw` |
+| `cloud key status` | — |
+| `cloud key devices` | — |
+| `cloud key setup` | `--confirm`, `--slot <n>`, `--wait <seconds>`, `--dry-run` |
+| `cloud key forget` | `--key` (mặc định), `--device` |
 
 - **Chỉ mục được áp dụng, không chỉ được đọc.** Một lần thu hồi hoặc xóa sẽ gỡ mục nó nêu, một hội thoại bị xóa sạch sẽ bỏ các mục cũ hơn, và một lần đặt lại làm trống chỉ mục trừ chat với chính mình. Mỗi trang được áp dụng ngay khi về và vị trí được lưu, nên lần duyệt bị dừng sẽ làm tiếp và lần sau chỉ đọc phần mới. `--full` chỉ xóa mục cục bộ khi server báo đã duyệt xong.
 - Tài khoản gói miễn phí không có gì trên cloud thì không có gì để duyệt: lệnh báo vậy và thoát với mã 0. Daemon đang chạy cũng tự duyệt chỉ mục khi Zalo báo có thay đổi, nhiều nhất một lần mỗi 30 phút, và chỉ sau khi bạn đã chạy `sync-cloud` một lần; khi Zalo yêu cầu kiểm tra bắt buộc, nó duyệt lại toàn bộ hàng đợi từ đầu. Khi có daemon, `sync-cloud` và giai đoạn cloud của `sync` chạy bên trong daemon, từng cái một, không bao giờ thành một trình duyệt thứ hai.
 - `sync-cloud` ghi lại **nơi** bản sao lưu nằm; lệnh không tải hay giải mã chúng.
 - **`cloud ls`** và **`cloud plan`** chỉ đọc chỉ mục cục bộ và cache tin nhắn: không gửi gì tới Zalo, không cần phiên đăng nhập và **không xóa gì**. `cloud plan` là bản chạy thử của một đợt dọn dẹp có dạng đó: bao nhiêu mục khớp, giải phóng được bao nhiêu dung lượng, và đâu là rủi ro (mục không lưu trên máy này, mục người khác gửi, nhóm). Mục mã hóa đầu cuối không bao giờ được tính vào.
 - **`cloud apply`** xóa những gì `cloud plan` liệt kê (mọi mục khớp nếu không có `-n`, engine 3.0.0), theo trang 60 mục như trình quản lý cloud của Zalo, mỗi tin một lệnh xóa, và dừng một hội thoại ở lần lỗi đầu tiên; theo cách chế độ xem cloud của Zalo xóa: tin nhắn chat đứng sau mỗi mục, cho tài khoản này trên mọi thiết bị, **không thể hoàn tác**. Lệnh nhận cùng bộ lọc với `cloud plan` và chỉ thực hiện khi có `--yes`; `--dry-run` để xem trước, thiếu cả hai thì thoát với mã 2 ([cơ chế xác nhận](Home#xác-nhận-trước-thao-tác-phá-hủy)). Mục mã hóa đầu cuối không bao giờ bị động tới, và chỉ mục cục bộ được cập nhật ở lần `sync-cloud` sau.
-- **`cloud get <noiseId> -o <file>`** tải một mục theo cách Zalo mở nó. Mục được mã hóa chỉ mở được bằng khóa cloud của tài khoản, đưa vào lúc chạy qua standard input (`--key-stdin`) hoặc lời nhắc không hiện chữ (`--key-prompt`) và không bao giờ được lưu; `--raw` ghi nguyên các byte đã tải. Bản đã có trong cache được ghi ra ở dạng đã giải mã. Chỉ có trên CLI (không có thao tác MCP), vì cần khóa.
+- **`cloud get <noiseId> -o <file>`** tải một mục theo cách Zalo mở nó. Mục được mã hóa mở bằng khóa zCloud của tài khoản: khóa đã lưu được dùng tự động, còn `--key-stdin` (standard input) hoặc `--key-prompt` (lời nhắc không hiện chữ) đưa một khóa vào lúc chạy thay cho nó, khóa này không được lưu; không có khóa thì lệnh từ chối, và `--raw` ghi nguyên các byte đã tải. Cả hai định dạng tệp của zCloud đều mở được (engine 3.0.2). Bản đã có trong cache được ghi ra ở dạng đã giải mã. Chỉ có trên CLI (không có thao tác MCP), vì có thể nhận khóa.
+- **Khóa zCloud (engine 3.0.2).** Sau khi đăng nhập QR, tài khoản có gói zCloud (hoặc còn tệp lưu trong zCloud) nhận khóa zCloud từ điện thoại, không cần bấm xác nhận, và giữ nó ở dạng niêm phong dưới khóa dữ liệu của tài khoản; từ đó `cloud get`, `sync-media --from-zcloud` và `zalo_view_media` tự mở các tệp lưu trong zCloud. `login --no-cloud-key` bỏ qua bước này. Với tài khoản đã đăng nhập sẵn, `cloud key setup --confirm` lấy khóa (`--dry-run` cho xem các thiết bị của tài khoản và việc sẽ làm). Lấy khóa sẽ đăng ký engine này làm thiết bị mã hóa đầu cuối của tài khoản, mặc định ở vị trí web: thiết bị này hiện trên tài khoản, và một phiên trình duyệt đang dùng vị trí đó có thể bị thay thế. `cloud key devices` liệt kê các vị trí đang dùng, `cloud key status` cho biết đã lưu khóa và thiết bị chưa (không bao giờ in khóa), và `cloud key forget` bỏ khóa đã lưu (`--device` thì bỏ danh tính thiết bị đã lưu thay vào đó, `--key --device` bỏ cả hai). `devices` và `setup` dùng socket của tài khoản, nên hãy dừng `listen` / `mcp start` đang chạy trước.
 - `zalo-agent account status` cho biết gói và dung lượng zCloud — xem [Tài khoản](Tài-Khoản).
 
 ## Tìm trong cache
@@ -373,7 +382,7 @@ Khi `listen` hoặc `mcp start` đang chạy, các giai đoạn cần socket (`s
 
 ## Ghi chú
 
-- `cloud apply` và `cloud get` mới có từ 3.0.0 và mới được dùng hạn chế trên tài khoản thật; hãy thử `cloud apply --dry-run` và một `-n` nhỏ trước.
+- `cloud apply` mới có từ 3.0.0 và mới được dùng hạn chế trên tài khoản thật; hãy thử `cloud apply --dry-run` và một `-n` nhỏ trước.
 
 ## Xem thêm
 

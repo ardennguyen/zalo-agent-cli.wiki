@@ -196,7 +196,7 @@ zalo-agent sync-media --prune 90 --dry-run     # Cleanup: media older than 90 da
 zalo-agent sync-media --prune-orphans --dry-run      # Media of conversations the account no longer has
 ```
 
-`sync-media` fetches the attachments the cache knows about and has not downloaded. It needs no phone confirmation and no socket, so it runs beside a daemon. Two downloads run at a time by default, as Zalo fetches (`-c` changes it; a burst is what the CDN answers with 403 and 429). A photo Zalo serves as JPEG XL is saved as its JPEG twin (`.jpg`), and a photo with only an HD or a thumbnail link is fetched from that link. A file already downloaded is never fetched again. Every file is written sealed.
+`sync-media` fetches the attachments the cache knows about and has not downloaded. It needs no phone confirmation and no socket, so it runs beside a daemon. Two downloads run at a time by default, as Zalo fetches (`-c` changes it; a burst is what the CDN answers with 403 and 429). A photo keeps the format Zalo stores it in: one kept as JPEG XL is saved as `.jxl`, not swapped for a JPEG copy, and every picture is named by what its bytes are (engine 3.0.2). A photo with only an HD or a thumbnail link is fetched from that link. A file already downloaded is never fetched again. Every file is written sealed.
 
 | Flag | Default | What it does |
 |------|---------|--------------|
@@ -215,11 +215,13 @@ zalo-agent sync-media --prune-orphans --dry-run      # Media of conversations th
 | `--all` | — | With `--prune`, every downloaded file regardless of age |
 | `--prune-orphans` | — | Delete downloaded media of conversations the account no longer has (dispersed or left groups, deleted chats). Text is kept; `conv forget --orphans` removes that too |
 | `--dry-run` | — | Report what would be fetched or deleted, and do nothing |
-| `--all-ages` | off | Also ask Zalo's servers for media older than the keeping window (below) (engine 3.0.1) |
+| `--all-ages` | off | Kept for scripts; changes nothing since engine 3.0.2, when every file is asked for whatever its age (below) |
 | `--retry-dead` | off | Ask again for links remembered as gone (engine 3.0.1) |
-| `--from-zcloud` | off | Fetch media from zCloud (paid plans), with the account's cloud key given at run time: `--key-stdin` or `--key-prompt`, never stored (engine 3.0.1) |
+| `--from-zcloud` | off | Insist on zCloud (paid plans): the plan is checked, and the stored zCloud key or one given at run time with `--key-stdin` or `--key-prompt` (not stored) is used. Without it a stored key is still used on its own (engine 3.0.2) |
 
-**What can still be downloaded (engine 3.0.1).** Zalo keeps a sent file on its servers for about **14 days** (7 days for a file over 100 MB), as its own apps assume. `sync-media` and `sync`'s media step therefore ask Zalo's servers only for media inside that window; older media is sorted locally, without a request, into **in zCloud** (listed in the account's zCloud index: stays pending for `--from-zcloud`) or **gone** (no copy anywhere Zalo keeps: marked and skipped from then on). My Cloud items are exempt. A link that answers 404 or 410 is remembered (sealed, hashed) and not asked again; `--retry-dead` asks once more. Progress shows every file tried: `N/M files — X saved, Y failed`, and Ctrl+C stops at once, leaving the rest pending.
+**Where each file comes from (engine 3.0.2).** No file is written off by its age. Zalo's servers keep a sent file for about **14 days** (7 days for a file over 100 MB), and zCloud keeps it longer on a paid plan. For each file: **(1)** an old file that the account's zCloud index lists comes from zCloud first, when the account's zCloud key is stored (the login stores it; see [zCloud](#zcloud-sync-cloud-and-cloud-engine-300)); **(2)** otherwise Zalo's servers are asked, whatever the file's age — on an account without zCloud they are the only source; **(3)** if they fail, zCloud is tried when the index lists the file and a key is stored. A file is counted **gone** only after Zalo's servers answer 404 and zCloud does not have it; one zCloud keeps but no key is stored for is counted **in zCloud** and stays pending. Files an earlier version sorted as gone by their age alone are looked at again once. My Cloud items are exempt from the window. A link that answers 404 or 410 is remembered (sealed, hashed) and not asked again; `--retry-dead` asks once more. The same order applies to `sync`, the automatic downloads of `listen` and `mcp start`, and `zalo_view_media`. Progress shows every file tried: `N/M files — X saved, Y failed`, and Ctrl+C stops at once, leaving the rest pending.
+
+**Room on the disk (engine 3.0.2).** Before the run and before each file, `sync-media` (and `sync`'s media step, the fetch after a restore, and `zalo_view_media`) checks that the disk keeps its reserve, `quota.minFree` (default 2 GB, `0` for none; `ZALO_STORAGE_MIN_FREE`), and that the account stays under its quota when one is set. Out of room, the run stops and says why; the rest stay pending, and the same command continues once there is room — see [Configuration](Configuration#room-before-downloading-quotaminfree).
 
 For an automatic age limit on media, use the `retention.media` rule instead of a timer running `--prune` — see [Policy & Quotas](Policy-&-Quotas).
 
@@ -248,6 +250,8 @@ zalo-agent cloud ls                    # What the local index holds, by kind and
 zalo-agent cloud plan --type video --older-than 365 --larger-than 50   # What such a cleanup would cover and free
 zalo-agent cloud apply --type video --older-than 365 --dry-run        # What that cleanup would delete; --yes deletes it
 zalo-agent cloud get <noiseId> -o item.bin                            # Download one item
+zalo-agent cloud key status                                           # Whether the zCloud key is stored (never shows it)
+zalo-agent cloud key setup --confirm                                  # Fetch the zCloud key from the phone now
 ```
 
 | Command | Options |
@@ -257,13 +261,18 @@ zalo-agent cloud get <noiseId> -o item.bin                            # Download
 | `cloud plan` | `-c, --conv <threadId>` (repeatable), `-t, --type <kinds>` (`photo`, `video`, `file`, `voice`, `gif`, `other`), `--older-than <days>`, `--larger-than <mb>`, `-n, --limit <n>`, `--only-saved-locally`, `--include-groups`, `--include-my-cloud`, `-o, --out <file>` (mode 0600) |
 | `cloud apply` | the `cloud plan` filters, `-y, --yes`, `--dry-run` |
 | `cloud get <noiseId>` | `-o, --out <file>`, `--key-stdin`, `--key-prompt`, `--raw` |
+| `cloud key status` | — |
+| `cloud key devices` | — |
+| `cloud key setup` | `--confirm`, `--slot <n>`, `--wait <seconds>`, `--dry-run` |
+| `cloud key forget` | `--key` (the default), `--device` |
 
 - **The index is applied, not only read.** A recall or a delete removes the item it names, a cleared conversation drops its older items, and a reset empties the index except the self chat. Each page is applied as it arrives and the place is saved, so a killed walk carries on and the next run reads only what is new. `--full` deletes local entries only once the server says the walk is complete.
 - An account on the free plan with nothing in the cloud has nothing to walk: the command says so and exits 0. A running daemon also walks the index on its own when Zalo announces a change, at most once in 30 minutes, and only after you have run `sync-cloud` once; when Zalo asks for a forced verify it walks the whole queue from the top. With a daemon up, `sync-cloud` and `sync`'s cloud stage walk inside it, one at a time, never as a second walker.
 - `sync-cloud` records **where** backups live; it does not download or decrypt them.
 - **`cloud ls`** and **`cloud plan`** read the local index and the message cache only: they send nothing to Zalo, need no login session, and **delete nothing**. `cloud plan` is a dry run of a cleanup of that shape: how many items match, how much space they would free, and what is risky (items not saved on this machine, items other people sent, groups). End-to-end encrypted items are never included.
 - **`cloud apply`** deletes what `cloud plan` lists (every match unless `-n` is given, engine 3.0.0), in pages of 60 items as Zalo's cloud manager does, one delete per message, stopping a conversation at its first failure; the way Zalo's cloud view deletes: the chat message behind each item, for this account on every device, with **no undo**. It takes the same filters as `cloud plan` and acts only with `--yes`; `--dry-run` previews and neither exits 2 ([confirmation guard](Home#confirmation-before-destructive-actions)). End-to-end encrypted items are never touched, and the local index follows at the next `sync-cloud`.
-- **`cloud get <noiseId> -o <file>`** downloads one item as Zalo opens it. An encrypted item opens only with the account's cloud key, given at run time on standard input (`--key-stdin`) or at a prompt that does not echo (`--key-prompt`) and never stored; `--raw` writes the bytes as downloaded. A copy already in the cache is written out decrypted. CLI-only (no MCP action), because it takes the key.
+- **`cloud get <noiseId> -o <file>`** downloads one item as Zalo opens it. An encrypted item opens with the account's zCloud key: the stored one is used on its own, and `--key-stdin` (standard input) or `--key-prompt` (a prompt that does not echo) gives one at run time instead, which is not stored; without a key it refuses, and `--raw` writes the bytes as downloaded. Both of zCloud's file formats open (engine 3.0.2). A copy already in the cache is written out decrypted. CLI-only (no MCP action), because it can take a key.
+- **The zCloud key (engine 3.0.2).** After a QR login, an account with a zCloud plan (or files still kept in zCloud) gets its zCloud key from the phone, with no prompt, and keeps it sealed under the account's data key; `cloud get`, `sync-media --from-zcloud` and `zalo_view_media` then open files kept in zCloud on their own. `login --no-cloud-key` skips this. For an account already logged in, `cloud key setup --confirm` fetches it (`--dry-run` shows the account's devices and what would happen). Getting the key registers this engine as the account's end-to-end-encryption device, in the web slot by default: the device shows on the account, and a browser session already using that slot may be displaced. `cloud key devices` lists the slots in use, `cloud key status` says whether a key and a device are stored (it never prints the key), and `cloud key forget` drops the stored key (`--device` drops the stored device identity instead, `--key --device` both). `devices` and `setup` use the account's socket, so stop a running `listen` / `mcp start` first.
 - `zalo-agent account status` shows the zCloud plan and usage — see [Accounts](Accounts).
 
 ## Searching the cache
@@ -373,7 +382,7 @@ With `listen` or `mcp start` running, the socket stages (`sync`, `msg history`, 
 
 ## Notes
 
-- `cloud apply` and `cloud get` are new in 3.0.0 and have had limited use against live accounts; try `cloud apply --dry-run` and a small `-n` first.
+- `cloud apply` is new in 3.0.0 and has had limited use against live accounts; try `cloud apply --dry-run` and a small `-n` first.
 
 ## See also
 

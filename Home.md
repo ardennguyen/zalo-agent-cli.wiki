@@ -58,7 +58,7 @@ Tổng cộng **322 lệnh** (228 lệnh tài khoản cá nhân + 94 lệnh Offi
 | [zBusiness](zBusiness) | 11 | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Ngân hàng](Ngân-Hàng) | 5 | Tài khoản ngân hàng đã lưu, danh sách ngân hàng được hỗ trợ |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ, tự lấp khoảng trống khi mất kết nối |
-| [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | 9 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud`, `cloud ls`, `cloud plan`, `cloud get`, `cloud apply` |
+| [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | 13 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud`, `cloud ls`, `cloud plan`, `cloud get`, `cloud apply`, `cloud key status/devices/setup/forget` |
 | [Cơ sở dữ liệu](Cơ-Sở-Dữ-Liệu) | 6 | `db query`, `backup`, `export`, `verify`, `usage`, `purge` — cache tin nhắn đã mã hóa |
 | [Đọc & Ghi](Đọc-&-Ghi) | 4 | `read list/run`, `write list/run` — các lời gọi khác của Zalo |
 | [MCP Server](MCP-Server-(VN)) | 8 | `mcp start`, `wait`, `mark-read`, `approver`, `webhook status/list/retry/purge` — 37 tool cho AI agent, webhook bền vững, health/metrics |
@@ -191,7 +191,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Catalog](Catalog) | 11 | Zalo Shop catalogs & products |
 | [Bank](Bank) | 5 | Saved bank accounts, supported banks |
 | [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache, heals its own gaps |
-| [Local Cache & Sync](Local-Cache-&-Sync) | 9 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud`, `cloud ls`, `cloud plan`, `cloud get`, `cloud apply` |
+| [Local Cache & Sync](Local-Cache-&-Sync) | 13 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud`, `cloud ls`, `cloud plan`, `cloud get`, `cloud apply`, `cloud key status/devices/setup/forget` |
 | [Database](Database) | 6 | `db query`, `backup`, `export`, `verify`, `usage`, `purge` — the encrypted message cache |
 | [Read & Write](Read-&-Write) | 4 | `read list/run`, `write list/run` — Zalo's other calls |
 | [MCP Server](MCP-Server) | 8 | `mcp start`, `wait`, `mark-read`, `approver`, `webhook status/list/retry/purge` — 37 tools for AI agents, durable webhook, health and metrics |

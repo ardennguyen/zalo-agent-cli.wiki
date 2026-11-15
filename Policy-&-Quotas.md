@@ -56,6 +56,7 @@ Every key the policy takes. The live effect applies on the next call, without a 
 | `quota.graceDays` | 0–3650 | |
 | `quota.warnAt` | a fraction above 0, at most 1 | |
 | `quota.purgeOrder` | `media-first` | the only order |
+| `quota.minFree` | bytes, `"2GB"`, or `0` for none | the disk reserve downloads keep (engine 3.0.2) |
 | `retention.messages`, `retention.media` | `keep` or `<N>d` | |
 | `retention.outboxDead` | `<N>d` | |
 | `retention.purgeEvery` | duration ≥ 1 m | |
@@ -189,6 +190,7 @@ Quotas work the way zCloud treats a plan that ran out: the data is kept for a gr
 | `quota.graceDays` | `45` | days kept after going over before the purge |
 | `quota.warnAt` | `0.8` | the fraction of the limit that sends `warn` |
 | `quota.purgeOrder` | `media-first` | oldest media files first, then oldest messages |
+| `quota.minFree` | `2GB` | the free space kept on the disk; `0` for none (engine 3.0.2) |
 
 Set them in `storage.json` (`quota`, or `accounts.<ownId>.quota`) or in the policy.
 
@@ -207,6 +209,8 @@ They go to the webhook, `listen` prints them, and `mcp start` also hands them to
 **After `quota.graceDays`** the purge removes the oldest media, then the oldest messages, with their search entries, reactions and row MACs (`secure_delete` zeroes the pages, the WAL is checkpointed), until usage is at or under the limit; a tenant's accounts each give up their share of the excess, in proportion to their usage. The database file keeps its size (SQLite reuses the freed pages); usage counts the pages in use.
 
 **A tenant on several hosts.** Each host sums only the accounts it runs. A member whose daemon is down is measured at each check the way a daemon measures it (its database read-only with its own keys, from a temporary copy, plus its media folder); when its database does not open, its file sizes are used, and the log says which. Nothing in its folder is written. For a tenant spread over several hosts the console is the source of truth: it reads `/zalo/admin/usage` and the events, and pushes per-account caps.
+
+**Room before downloading (engine 3.0.2).** Media downloads (`sync-media`, `sync`'s media step, the fetch after a restore, `zalo_view_media`) check before each file that the disk keeps `quota.minFree` free and that the account stays under its limit. Out of room, they stop, say why and leave the rest pending; the restore after a QR login is skipped, and the login names the `sync` command to run later. `ZALO_STORAGE_MIN_FREE` wins over the policy and `storage.json` — see [Configuration](Configuration#room-before-downloading-quotaminfree).
 
 ## Retention
 

@@ -56,6 +56,7 @@ Mọi khóa chính sách nhận. Tác dụng có hiệu lực từ lần gọi k
 | `quota.graceDays` | 0–3650 | |
 | `quota.warnAt` | một tỉ lệ lớn hơn 0, tối đa 1 | |
 | `quota.purgeOrder` | `media-first` | thứ tự duy nhất |
+| `quota.minFree` | số byte, `"2GB"`, hoặc `0` để tắt | phần đĩa chừa trống khi tải (engine 3.0.2) |
 | `retention.messages`, `retention.media` | `keep` hoặc `<N>d` | |
 | `retention.outboxDead` | `<N>d` | |
 | `retention.purgeEvery` | thời lượng ≥ 1 phút | |
@@ -189,6 +190,7 @@ Hạn mức hoạt động như cách zCloud xử lý một gói đã hết hạ
 | `quota.graceDays` | `45` | số ngày giữ lại sau khi vượt, trước khi xóa |
 | `quota.warnAt` | `0.8` | tỉ lệ của giới hạn mà tại đó gửi `warn` |
 | `quota.purgeOrder` | `media-first` | tệp media cũ nhất trước, rồi tới tin nhắn cũ nhất |
+| `quota.minFree` | `2GB` | dung lượng trống luôn chừa lại trên ổ đĩa; `0` để tắt (engine 3.0.2) |
 
 Đặt chúng trong `storage.json` (`quota`, hoặc `accounts.<ownId>.quota`) hoặc trong chính sách.
 
@@ -207,6 +209,8 @@ Các sự kiện này đi tới webhook, `listen` in ra, và `mcp start` còn tr
 **Sau `quota.graceDays`**, việc xóa bỏ media cũ nhất, rồi tin nhắn cũ nhất, cùng mục tìm kiếm, cảm xúc và row MAC của chúng (`secure_delete` ghi đè các trang, WAL được checkpoint), cho đến khi dung lượng về bằng hoặc dưới giới hạn; mỗi tài khoản của tenant nhường phần vượt theo tỉ lệ dung lượng của mình. Tệp cơ sở dữ liệu giữ nguyên kích thước (SQLite dùng lại các trang đã giải phóng); dung lượng tính theo số trang đang dùng.
 
 **Tenant trải trên nhiều máy.** Mỗi máy chỉ cộng các tài khoản nó chạy. Thành viên có daemon đang dừng được đo ở mỗi lần kiểm tra theo đúng cách daemon đo (đọc cơ sở dữ liệu của nó ở chế độ chỉ đọc bằng khóa của chính nó, từ một bản sao tạm, cộng thư mục media); khi cơ sở dữ liệu không mở được thì dùng kích thước tệp, và log nói rõ là cách nào. Không gì trong thư mục của nó bị ghi. Với tenant trải trên nhiều máy, console là nguồn sự thật: nó đọc `/zalo/admin/usage` và các sự kiện, rồi đẩy giới hạn theo từng tài khoản xuống.
+
+**Chừa chỗ trước khi tải (engine 3.0.2).** Việc tải media (`sync-media`, bước media của `sync`, lần tải sau khi khôi phục, `zalo_view_media`) kiểm tra trước mỗi file rằng ổ đĩa vẫn chừa đủ `quota.minFree` và tài khoản vẫn dưới giới hạn. Hết chỗ thì dừng, nói rõ lý do và để phần còn lại ở trạng thái chờ; lần khôi phục sau khi đăng nhập QR bị bỏ qua, và lệnh đăng nhập ghi rõ lệnh `sync` để chạy sau. `ZALO_STORAGE_MIN_FREE` thắng chính sách và `storage.json` — xem [Cấu hình](Cấu-Hình#chừa-chỗ-trước-khi-tải-quotaminfree).
 
 ## Thời gian lưu giữ
 
