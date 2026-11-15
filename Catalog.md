@@ -1,6 +1,6 @@
 # Catalog / Shop (`catalog`)
 
-> Requires a **zBusiness Pro** account (business profile, Business badge, product catalogs, storefront page).
+> Needs Zalo Shop turned on for the account (`catalog register on`). A personal account then has one default catalog for its products; more catalogs, the business profile, Business badge and storefront page come with a **zBusiness** package.
 
 **11 commands.** `catalog delete` and `delete-product` ask first (`--yes`, `--dry-run`). From an AI agent: the MCP tool `zalo_catalog` (engine 3.0.0). `account status` shows the account's zBusiness package and its limits.
 

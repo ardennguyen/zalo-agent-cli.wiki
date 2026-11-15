@@ -60,7 +60,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | `auto-reply` | Quản lý trả lời tự động | [Trả lời tự động](Trả-Lời-Tự-Động) |
 | `quick-msg` | Tin nhắn nhanh đã lưu, bật/tắt | [Tin nhắn nhanh](Tin-Nhắn-Nhanh) |
 | `label` | Nhãn hội thoại | [Nhãn](Nhãn) |
-| `catalog` | Danh mục sản phẩm zBusiness Pro | [zBusiness](zBusiness) |
+| `catalog` | Danh mục sản phẩm Zalo Shop | [zBusiness](zBusiness) |
 | `bank` | Tài khoản ngân hàng đã lưu, danh sách ngân hàng được hỗ trợ | [Ngân hàng](Ngân-Hàng) |
 | `listen` | Lắng nghe tin nhắn real-time, webhook, lưu JSONL, ghi vào cache cục bộ | [Lắng nghe](Lắng-Nghe) |
 | `account` | Đa tài khoản & proxy, thiết bị liên kết, gói dịch vụ, dung lượng, mã hóa (`account security`), xuất, xóa tài khoản | [Tài khoản](Tài-Khoản) |
