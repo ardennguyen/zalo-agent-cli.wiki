@@ -1,6 +1,6 @@
 # zBusiness (`catalog`)
 
-> Cần bật Zalo Shop cho tài khoản (`catalog register on`). Khi đó tài khoản cá nhân có một danh mục mặc định cho sản phẩm; thêm danh mục, hồ sơ kinh doanh, nhãn Business và trang giới thiệu đi kèm gói **zBusiness**.
+> Cần bật Zalo Shop cho tài khoản (`catalog register on`). Khi đó tài khoản chưa có gói zBusiness có danh mục mặc định cho sản phẩm; gói **zBusiness** (kể cả zBusiness Basic) quy định được tạo bao nhiêu danh mục và sản phẩm, và có thêm hồ sơ kinh doanh, nhãn Business và trang giới thiệu. `account status` cho biết gói và các giới hạn.
 
 **11 lệnh.** `catalog delete` và `delete-product` hỏi trước (`--yes`, `--dry-run`). Từ AI agent: MCP tool `zalo_catalog` (engine 3.0.0). `account status` cho biết gói zBusiness của tài khoản và các giới hạn của gói.
 
