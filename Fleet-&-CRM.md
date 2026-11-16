@@ -107,7 +107,9 @@ A stopped account has no process and a new one has no server, so per-account ser
 | `POST /zalo/admin/accounts/<ownId>/presence/resume` | relayed: take the account back after a **yield**, once the user closed the other session of this login |
 | `POST /zalo/admin/accounts/<ownId>/logout` | **guarded**: ends this machine's session for the account and deletes its saved login (history stays) |
 | `DELETE /zalo/admin/accounts/<ownId>` | **guarded**: stops the daemon, `account remove` (credentials, database, media, keys: crypto-shred), frees its port and env file |
-| `GET /zalo/admin/events` | Server-Sent Events: `account_state` for every account (polled every 5 s; `stopped` for an account with no process), and `session_expiring` once per threshold |
+| `POST /zalo/admin/accounts/<ownId>/jobs` `{kind, days?, dryRun?}` | start a maintenance job, run as `zalo-agent --account <ownId> …`: `sync` (every stage; the message restore asks the owner's phone), `sync-quick` (`sync --no-messages`, no phone prompt), `sync-media` (missing attachments) or `purge` (`db purge`; `dryRun` counts only). One per account (`409 JOB_RUNNING`), at most `ZALO_FLEET_JOBS` (2) on the host (`429 JOBS_BUSY`) (engine 3.2.0) |
+| `GET /zalo/admin/accounts/<ownId>/jobs` · `/jobs/<jobId>` · `POST .../jobs/<jobId>/cancel` | the account's recent jobs with `state`, `exitCode`, the command's `--json` `result` and the end of its error output; cancel interrupts a running one (a re-run resumes). Kept in memory (engine 3.2.0) |
+| `GET /zalo/admin/events` | Server-Sent Events: `account_state` for every account (polled every 5 s; `stopped` for an account with no process), and `session_expiring` once per threshold, and a `job` event when a job starts and ends |
 | `POST /zalo/admin/accounts/qr` and below | [QR add](#adding-an-account-by-qr-from-a-crm) |
 | `/zalo/admin/policy/...`, `GET /zalo/admin/presence/always-on` | the host-level runtime policy (users, tenants, accounts) and the always-on caps: [Policy & Quotas](Policy-&-Quotas) |
 

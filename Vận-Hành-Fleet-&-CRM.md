@@ -107,7 +107,9 @@ Tài khoản đang dừng thì không có tiến trình, tài khoản mới thì
 | `POST /zalo/admin/accounts/<ownId>/presence/resume` | chuyển tới daemon: lấy lại tài khoản sau khi **nhường (yield)**, khi người dùng đã đóng phiên kia của cùng phiên đăng nhập |
 | `POST /zalo/admin/accounts/<ownId>/logout` | **có bảo vệ**: kết thúc phiên của máy này cho tài khoản và xóa phiên đăng nhập đã lưu (lịch sử vẫn còn) |
 | `DELETE /zalo/admin/accounts/<ownId>` | **có bảo vệ**: dừng daemon, `account remove` (credentials, cơ sở dữ liệu, media, khóa: crypto-shred), giải phóng cổng và file env |
-| `GET /zalo/admin/events` | Server-Sent Events: `account_state` của mọi tài khoản (hỏi mỗi 5 s; `stopped` cho tài khoản không có tiến trình), và `session_expiring` một lần cho mỗi mốc |
+| `POST /zalo/admin/accounts/<ownId>/jobs` `{kind, days?, dryRun?}` | bắt đầu một tác vụ bảo trì, chạy như `zalo-agent --account <ownId> …`: `sync` (mọi giai đoạn; bước khôi phục tin nhắn hỏi điện thoại của chủ tài khoản), `sync-quick` (`sync --no-messages`, không hỏi điện thoại), `sync-media` (tệp đính kèm còn thiếu) hoặc `purge` (`db purge`; `dryRun` chỉ đếm). Mỗi tài khoản một tác vụ (`409 JOB_RUNNING`), tối đa `ZALO_FLEET_JOBS` (2) trên máy (`429 JOBS_BUSY`) (engine 3.2.0) |
+| `GET /zalo/admin/accounts/<ownId>/jobs` · `/jobs/<jobId>` · `POST .../jobs/<jobId>/cancel` | các tác vụ gần đây của tài khoản với `state`, `exitCode`, `result` (`--json` của lệnh) và phần cuối thông báo lỗi; cancel ngắt tác vụ đang chạy (chạy lại sẽ tiếp tục). Giữ trong bộ nhớ (engine 3.2.0) |
+| `GET /zalo/admin/events` | Server-Sent Events: `account_state` của mọi tài khoản (hỏi mỗi 5 s; `stopped` cho tài khoản không có tiến trình), `session_expiring` một lần cho mỗi mốc, và sự kiện `job` khi một tác vụ bắt đầu và kết thúc |
 | `POST /zalo/admin/accounts/qr` và các route con | [thêm bằng QR](#thêm-tài-khoản-bằng-qr-từ-crm) |
 | `/zalo/admin/policy/...`, `GET /zalo/admin/presence/always-on` | chính sách lúc chạy ở cấp host (user, tenant, tài khoản) và giới hạn always-on: [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức) |
 
