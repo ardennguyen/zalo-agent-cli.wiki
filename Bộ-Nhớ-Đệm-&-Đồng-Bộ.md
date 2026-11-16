@@ -69,7 +69,7 @@ zalo-agent sync --full-resync        # ...quên những gì các lần trước 
 
 | Flag | Mặc định | Tác dụng |
 |------|---------|--------------|
-| `-F, --force` | tắt | Khôi phục tin nhắn dù đã có lần đồng bộ thành công trong vòng một giờ (điện thoại sẽ hỏi lại) |
+| `-F, --force` | tắt | Khôi phục tin nhắn dù từ lần khôi phục trước không thiếu gì (điện thoại sẽ hỏi lại) |
 | `-d, --days <n>` | toàn bộ lịch sử | Chỉ khôi phục tin nhắn của *n* ngày gần nhất |
 | `--from <YYYY-MM-DD>` | toàn bộ lịch sử | Khôi phục tin nhắn từ ngày này trở đi; ghi đè `--days`. Đây là lệnh mà một khoảng trống đang chờ nêu ra |
 | `-w, --wait <s>` | `600` | Chờ điện thoại xác nhận bao lâu (tối thiểu 600 giây, như các client của chính Zalo) |
@@ -93,7 +93,7 @@ zalo-agent sync --full-resync        # ...quên những gì các lần trước 
 ```bash
 zalo-agent sync-mobile                     # Khôi phục toàn bộ lịch sử từ điện thoại (xác nhận một lần)
 zalo-agent sync-mobile --days 30           # ...chỉ 30 ngày gần nhất — ít hội thoại hơn hẳn, nhanh hơn nhiều
-zalo-agent sync-mobile --force             # ...bỏ qua cơ chế "vừa đồng bộ gần đây"
+zalo-agent sync-mobile --force             # ...vẫn hỏi điện thoại dù không thiếu gì
 zalo-agent sync-mobile --messages-only     # ...không tải tệp đính kèm sau đó
 zalo-agent sync-mobile --socket            # Thăm dò server — thường không có gì, không liên hệ điện thoại
 ```
@@ -104,7 +104,7 @@ Khôi phục từ điện thoại là mặc định. `-t/--transfer`, cờ mà c
 |------|---------|--------------|
 | `-t, --transfer` | — | Được chấp nhận và bỏ qua — khôi phục từ điện thoại đã là mặc định |
 | `--socket` | tắt | Hỏi server Zalo thay vì điện thoại (xem bên dưới) |
-| `-F, --force` | tắt | Bỏ qua cơ chế "đã đồng bộ trong vòng một giờ" |
+| `-F, --force` | tắt | Vẫn hỏi dù từ lần chạy trước không thiếu gì |
 | `-d, --days <n>` | toàn bộ lịch sử | Chỉ khôi phục *n* ngày gần nhất |
 | `--from <YYYY-MM-DD>` | toàn bộ lịch sử | Khôi phục từ ngày này trở đi; ghi đè `--days` |
 | `-M, --messages-only` | tắt | Không tải tệp đính kèm của các tin nhắn được khôi phục |
@@ -169,7 +169,7 @@ Hội thoại với người không phải bạn bè, và Official Account, có 
 
 - Bản khôi phục cần socket và ghi vào `zalo.db`. Nếu có daemon `listen`/`mcp` đang chạy, **bạn không cần dừng nó** — bản khôi phục chạy trên socket của daemon đó (daemon on-demand đang tạm ngắt sẽ thức dậy và giữ kết nối tới khi giai đoạn kết thúc), và daemon vẫn ghi nhận tin nhắn suốt thời gian đó. Không có daemon thì lệnh tự giữ `daemon.lock`. Dù cách nào, điện thoại vẫn hiện lời nhắc xác nhận.
 - Bản khôi phục dùng chính phiên đăng nhập web của tài khoản. Zalo chỉ cho một phiên đăng nhập web cho mỗi tài khoản: đừng mở cùng tài khoản trên Zalo trong trình duyệt khi CLI hoặc server đang chạy (điện thoại và ứng dụng máy tính thì không sao) — xem [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất).
-- Không có `--force`, một cơ chế cục bộ sẽ dừng sớm với "already synced N ago" khi đã có lần đồng bộ thành công trong vòng một giờ và không có khoảng trống nào đang chờ — cố ý như vậy, để điện thoại không bị hỏi lại. Giống hệt việc bấm Đồng bộ hai lần trên Zalo. Cơ chế này không áp dụng khi còn hội thoại chưa xong.
+- Không có `--force`, khi đã có một lần khôi phục hoàn tất, `sync` trả lời "already synced" và không hỏi điện thoại, trừ khi có gì đó còn thiếu: một khoảng trống mà listener đã ghi nhận (bị ngắt hoặc bỏ sót tin), một lần khôi phục chưa xong, hoặc một khoảng thời gian rộng hơn lần trước. Lần khôi phục trước cách đây bao lâu không quan trọng (engine 3.0.3) — đúng như quy tắc của chính các ứng dụng Zalo, nên bấm Đồng bộ trên một ứng dụng vẫn luôn trực tuyến cũng sẽ báo "đã đồng bộ". Cơ chế này không áp dụng khi còn hội thoại chưa xong.
 
 ## Cảm xúc và bảng tin: `sync-reactions`, `sync-boards`
 

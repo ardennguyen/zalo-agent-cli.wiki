@@ -69,7 +69,7 @@ zalo-agent sync --full-resync        # ...forget what earlier runs settled and a
 
 | Flag | Default | What it does |
 |------|---------|--------------|
-| `-F, --force` | off | Restore messages even if a successful sync completed within the last hour (re-pings the phone) |
+| `-F, --force` | off | Restore messages even when nothing is missing since the last restore (asks the phone) |
 | `-d, --days <n>` | full history | Restore only the last *n* days of messages |
 | `--from <YYYY-MM-DD>` | full history | Restore messages from this date on; overrides `--days`. This is the command a pending gap names |
 | `-w, --wait <s>` | `600` | How long to wait for the phone confirmation (floored at 600 s, as Zalo's own clients wait) |
@@ -104,7 +104,7 @@ The phone-backed restore is the default. `-t/--transfer`, which earlier versions
 |------|---------|--------------|
 | `-t, --transfer` | — | Accepted and ignored — the restore is already the default |
 | `--socket` | off | Ask Zalo's servers instead of your phone (see below) |
-| `-F, --force` | off | Skip the "already synced within the last hour" debounce |
+| `-F, --force` | off | Ask even when nothing is missing since the last run |
 | `-d, --days <n>` | full history | Restore only the last *n* days |
 | `--from <YYYY-MM-DD>` | full history | Restore from this date on; overrides `--days` |
 | `-M, --messages-only` | off | Do not download the restored messages' attachments |
@@ -169,7 +169,7 @@ Conversations with people who aren't your friends, and Official Accounts, may st
 
 - The restore needs a socket and writes to `zalo.db`. If a `listen`/`mcp` daemon is running, **you do not need to stop it** — the restore runs on that daemon's socket (a parked on-demand daemon wakes for it and stays connected until the stage ends), and it keeps capturing messages the whole time. With no daemon running it takes `daemon.lock` itself. Either way your phone still shows the confirmation prompt.
 - The restore uses this account's own web login. Zalo keeps one web login per account: never have the same account open in Zalo in a browser while the CLI or server runs (the phone and the desktop app are fine) — see [Login & Logout](Login-&-Logout).
-- Without `--force`, a local debounce short-circuits to "already synced N ago" when a successful sync completed within the last hour and no gap is pending — deliberately, so the restore doesn't re-ping your phone. The same behavior as clicking Sync twice in Zalo. It does not apply while a conversation's range is unfinished.
+- Without `--force`, once a restore has completed, `sync` answers "already synced" and does not ask the phone unless something is missing: a coverage gap the listener recorded (it was down or dropped messages), an unfinished restore, or a wider window than before. How long ago the last restore ran does not matter (engine 3.0.3) — the same rule Zalo's own apps use, so pressing Sync in an app that stayed online also answers "synced". It does not apply while a conversation's range is unfinished.
 
 ## Reactions and boards: `sync-reactions`, `sync-boards`
 
