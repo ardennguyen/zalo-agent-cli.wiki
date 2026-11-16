@@ -101,7 +101,7 @@ Tài khoản đang dừng thì không có tiến trình, tài khoản mới thì
 
 | Route | Làm gì |
 |---|---|
-| `GET /zalo/admin/accounts` | mọi tài khoản: trạng thái, chế độ hiện diện, user, cổng, pid |
+| `GET /zalo/admin/accounts` | mọi tài khoản: trạng thái, chế độ hiện diện, user, cổng, pid; `name` và `phone` Zalo của chính tài khoản (`null` khi daemon chưa đọc được) (engine 3.1.1) |
 | `POST /zalo/admin/accounts/<ownId>/start` · `stop` · `restart` | điều khiển unit hoặc tiến trình của nó |
 | `POST /zalo/admin/accounts/<ownId>/presence/wake` · `park` | chuyển tới daemon (hiện diện on-demand) |
 | `POST /zalo/admin/accounts/<ownId>/presence/resume` | chuyển tới daemon: lấy lại tài khoản sau khi **nhường (yield)**, khi người dùng đã đóng phiên kia của cùng phiên đăng nhập |

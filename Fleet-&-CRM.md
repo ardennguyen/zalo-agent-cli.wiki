@@ -101,7 +101,7 @@ A stopped account has no process and a new one has no server, so per-account ser
 
 | Route | What it does |
 |---|---|
-| `GET /zalo/admin/accounts` | every account: state, presence mode, user, port, pid |
+| `GET /zalo/admin/accounts` | every account: state, presence mode, user, port, pid; the account's own Zalo `name` and `phone` (`null` until a daemon has read them) (engine 3.1.1) |
 | `POST /zalo/admin/accounts/<ownId>/start` · `stop` · `restart` | drive its unit or process |
 | `POST /zalo/admin/accounts/<ownId>/presence/wake` · `park` | relayed to the daemon (on-demand presence) |
 | `POST /zalo/admin/accounts/<ownId>/presence/resume` | relayed: take the account back after a **yield**, once the user closed the other session of this login |
