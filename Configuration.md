@@ -375,10 +375,11 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `media.linkRateLimit` | `60` | requests a minute one client address may make to media links (and 10 unknown tokens a minute), then `429` |
 | `media.capability.maxClients`, `.ttl` | `3`, `"15m"` | a capability link that leaves this machine serves at most this many distinct client addresses, each for this long from its first request (load balancers, a reconnect on a new network, a video player's range requests). Raise per account in `accounts.<ownId>.media.capability` |
 | `uploads.inlineMaxBytes` | `"10MB"` | the decoded bytes of every `{data}` file item of one MCP call together (at most `32MB`); the MCP request body limit follows it (base64 is 4/3 of the bytes, plus 1 MB) |
-| `uploads.maxBytes` | `"100MB"` | one upload into the account's store (`POST /zalo/files`, a `zalo_file` upload link, `file put`) |
-| `uploads.urlMaxBytes`, `uploads.urlTimeout` | `"100MB"`, `"60s"` | one `{url}` file item the server downloads |
-| `uploads.quota` | `"500MB"` | what the account's upload store (`accounts/<ownId>/uploads/`) holds at once; an upload over it is refused with `507` |
-| `uploads.ttl` | `"24h"` | how long an upload is kept |
+| `uploads.maxBytes` | unset (= the account's Zalo file limit) | one upload into the account's store (`POST /zalo/files`, a `zalo_file` upload link, `file put`). The default is the largest file Zalo lets this account send, read from the session's own settings (the share-file limit, bounded by the zCloud upload limit; 1 GB on current settings, the same for free and paid plans through this engine's upload). A value here only lowers it; usage reports show the effective value and whether it is Zalo's (`sources.maxBytes`) |
+| `uploads.urlMaxBytes`, `uploads.urlTimeout` | unset (= the account's Zalo file limit), `"60s"` | one `{url}` file item the server downloads, checked while it streams |
+| `uploads.quota` | unset (= two files of `maxBytes`, 2 GB on current settings) | what the account's upload store (`accounts/<ownId>/uploads/`) holds at once; an upload over it is refused with `507` |
+| `uploads.ttl` | `"24h"` | how long an upload nobody sent is kept |
+| `uploads.recordWait` | `"10m"` | an upload a send used is removed as soon as the message is recorded (the listener stored it and the media store has its file); one never recorded goes after this long. A failed send keeps it for a retry |
 | `uploads.uploadLinkTtl` | `"15m"` | how long a `zalo_file` `upload_begin` link waits for its file |
 | `uploads.warnAt` | `0.8` | the share of `uploads.quota` where the store's `level` (usage reports) turns `warn` |
 | `uploads.localPaths` | `"loopback"` | who may name a path on this machine in a tool input: `loopback` (a stdio client, an HTTP client on this machine), `any`, or `none`. File only, never a policy |

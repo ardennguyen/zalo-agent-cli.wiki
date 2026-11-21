@@ -231,14 +231,14 @@ Kết quả là `{success, msgId, mediaType, delivery, mimeType, size, …}`, k�
 | Dạng | Là gì | Giới hạn (mặc định) |
 |---|---|---|
 | `{data, name, mimeType?}` | nội dung tệp, base64 (chấp nhận cả `data:` URL) | 10 MB cho mọi `data` của một lần gọi (`uploads.inlineMaxBytes`) |
-| `{url, name?}` | server tự tải về: http(s), chỉ địa chỉ công khai (kiểm tra mọi địa chỉ phân giải và mọi lần chuyển hướng), không nhận trang web | 100 MB trong 60 giây (`uploads.urlMaxBytes`, `uploads.urlTimeout`) |
-| `{fileId}` | tệp trong kho tải lên của tài khoản | giữ 24 giờ (`uploads.ttl`); kho tối đa 500 MB (`uploads.quota`) |
+| `{url, name?}` | server tự tải về: http(s), chỉ địa chỉ công khai (kiểm tra mọi địa chỉ phân giải và mọi lần chuyển hướng), không nhận trang web | giới hạn tệp Zalo của tài khoản, trong 60 giây |
+| `{fileId}` | tệp trong kho tải lên của tài khoản | giới hạn tệp Zalo của tài khoản (1 GB với cài đặt hiện tại); bị xóa ngay khi đã được gửi và tin nhắn được ghi lại, được giữ nếu gửi thất bại, 24 giờ nếu chưa dùng |
 
 Mọi input nhận tệp đều nhận các dạng này: `files` và `video.source` / `video.thumbnail` của `zalo_send_message`, input `file` của `avatar` trong `zalo_profile` / `zalo_group` và `upload_photo` trong `zalo_catalog`, và `fileArgs` của `zalo_official` (ví dụ `{"file-path": {"fileId": "f_..."}}` cho `oa upload image`).
 
 **`zalo_file`** đưa tệp vào kho: `upload_begin` trả về `uploadUrl` dùng một lần (15 phút) và `fileId` tệp sẽ có; `PUT` nguyên tệp vào đó, không cần token (`curl -T anh.jpg "<uploadUrl>"`), rồi truyền `{fileId}`. `upload` lưu ngay một tệp `data` hoặc `url` (để gửi nhiều lần); `info`, `list`, `delete` quản lý kho. Client có bearer của server cũng có thể `POST <publicUrl>/zalo/files?name=<tệp>` với thân là nguyên tệp. CLI có tương ứng: `zalo-agent file put|list|info|delete`, và `--url` / `--file-id` trên `msg send-image`, `msg send-file`, `profile avatar`, `group avatar`, `catalog upload-photo`.
 
-Sau reverse proxy, cho thân request đi qua tới `uploads.maxBytes` (100 MB) trên `/zalo/files` và khoảng 15 MB trên endpoint MCP.
+Giới hạn tệp là của chính Zalo cho tài khoản, đọc từ phiên (gói zBusiness không đặt giới hạn tệp); triển khai chỉ có thể hạ nó. Sau reverse proxy, cho thân request đi qua tới giới hạn đó (khoảng 1,1 GB) trên `/zalo/files` và khoảng 15 MB trên endpoint MCP.
 
 ### Một khái niệm, một tên (engine 2.5.8+)
 

@@ -231,14 +231,14 @@ A path in a tool input is a path on the machine the MCP server runs on. It is re
 | Form | What it is | Limit (default) |
 |---|---|---|
 | `{data, name, mimeType?}` | the bytes, base64 (a `data:` URL works too) | 10 MB for every `data` item of a call (`uploads.inlineMaxBytes`) |
-| `{url, name?}` | the server downloads it: http(s), public addresses only (checked on every resolved address and redirect), no web pages | 100 MB in 60 s (`uploads.urlMaxBytes`, `uploads.urlTimeout`) |
-| `{fileId}` | a file in the account's upload store | kept 24 h (`uploads.ttl`); the store holds 500 MB (`uploads.quota`) |
+| `{url, name?}` | the server downloads it: http(s), public addresses only (checked on every resolved address and redirect), no web pages | the account's Zalo file limit, in 60 s |
+| `{fileId}` | a file in the account's upload store | the account's Zalo file limit (1 GB on current settings); removed as soon as a send used it and the message is recorded, kept after a failed send, 24 h when unused |
 
 Every file input takes these: `zalo_send_message` `files` and `video.source` / `video.thumbnail`, the `file` input of `zalo_profile` / `zalo_group` `avatar` and `zalo_catalog` `upload_photo`, and `zalo_official` `fileArgs` (e.g. `{"file-path": {"fileId": "f_..."}}` for `oa upload image`).
 
 **`zalo_file`** fills the store: `upload_begin` returns a one-time `uploadUrl` (15 min) and the `fileId` the file will have; `PUT` the raw file to it with no token (`curl -T photo.jpg "<uploadUrl>"`), then pass `{fileId}`. `upload` stores a `data` or `url` file now (to send it several times); `info`, `list` and `delete` manage the store. A client holding the server's bearer can also `POST <publicUrl>/zalo/files?name=<file>` with the raw body. The CLI has the same: `zalo-agent file put|list|info|delete`, and `--url` / `--file-id` on `msg send-image`, `msg send-file`, `profile avatar`, `group avatar` and `catalog upload-photo`.
 
-Behind a reverse proxy, let request bodies through up to `uploads.maxBytes` (100 MB) on `/zalo/files` and about 15 MB on the MCP endpoint.
+The file limit is Zalo's own for the account, read from the session (zBusiness packages set none); a deployment can only lower it. Behind a reverse proxy, let request bodies through up to that limit (about 1.1 GB) on `/zalo/files` and about 15 MB on the MCP endpoint.
 
 ### One name for each id (engine 2.5.8+)
 

@@ -375,10 +375,11 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `media.linkRateLimit` | `60` | số yêu cầu mỗi phút một địa chỉ client được gửi tới link media (và 10 token lạ mỗi phút), sau đó `429` |
 | `media.capability.maxClients`, `.ttl` | `3`, `"15m"` | link capability ra ngoài máy này phục vụ tối đa chừng này địa chỉ client khác nhau, mỗi địa chỉ trong chừng này thời gian kể từ yêu cầu đầu tiên (load balancer, kết nối lại trên mạng khác, các yêu cầu range của trình phát video). Nâng theo tài khoản trong `accounts.<ownId>.media.capability` |
 | `uploads.inlineMaxBytes` | `"10MB"` | tổng số byte (đã giải mã) của mọi tệp `{data}` trong một lời gọi MCP (tối đa `32MB`); giới hạn thân request MCP theo nó (base64 bằng 4/3 số byte, cộng 1 MB) |
-| `uploads.maxBytes` | `"100MB"` | một lần tải lên kho của tài khoản (`POST /zalo/files`, link tải lên của `zalo_file`, `file put`) |
-| `uploads.urlMaxBytes`, `uploads.urlTimeout` | `"100MB"`, `"60s"` | một tệp `{url}` mà máy chủ tự tải về |
-| `uploads.quota` | `"500MB"` | dung lượng tối đa kho tải lên của tài khoản (`accounts/<ownId>/uploads/`) giữ cùng lúc; vượt thì bị từ chối với `507` |
-| `uploads.ttl` | `"24h"` | một tệp tải lên được giữ bao lâu |
+| `uploads.maxBytes` | không đặt (= giới hạn tệp Zalo của tài khoản) | một lần tải lên kho của tài khoản (`POST /zalo/files`, link tải lên của `zalo_file`, `file put`). Mặc định là tệp lớn nhất Zalo cho tài khoản này gửi, đọc từ cài đặt của chính phiên (giới hạn gửi tệp, không vượt giới hạn tải lên zCloud; 1 GB với cài đặt hiện tại, như nhau cho gói miễn phí và trả phí qua đường tải lên của engine). Giá trị đặt ở đây chỉ hạ được nó; báo cáo dung lượng hiện giá trị đang áp dụng và nguồn của nó (`sources.maxBytes`) |
+| `uploads.urlMaxBytes`, `uploads.urlTimeout` | không đặt (= giới hạn tệp Zalo của tài khoản), `"60s"` | một tệp `{url}` mà máy chủ tự tải về, kiểm tra ngay khi đang tải |
+| `uploads.quota` | không đặt (= hai tệp cỡ `maxBytes`, 2 GB với cài đặt hiện tại) | dung lượng tối đa kho tải lên của tài khoản (`accounts/<ownId>/uploads/`) giữ cùng lúc; vượt thì bị từ chối với `507` |
+| `uploads.ttl` | `"24h"` | tệp tải lên chưa ai gửi được giữ bao lâu |
+| `uploads.recordWait` | `"10m"` | tệp đã được một lần gửi dùng sẽ bị xóa ngay khi tin nhắn được ghi lại (listener đã lưu và kho media đã có tệp); nếu không bao giờ được ghi thì xóa sau chừng này thời gian. Lần gửi thất bại thì tệp được giữ để gửi lại |
 | `uploads.uploadLinkTtl` | `"15m"` | link `upload_begin` của `zalo_file` chờ tệp bao lâu |
 | `uploads.warnAt` | `0.8` | tỷ lệ của `uploads.quota` mà từ đó `level` của kho (trong báo cáo dung lượng) chuyển thành `warn` |
 | `uploads.localPaths` | `"loopback"` | ai được ghi một đường dẫn trên máy này vào input của tool: `loopback` (client stdio, client HTTP trên cùng máy), `any` hoặc `none`. Chỉ trong tệp, không bao giờ là chính sách |
