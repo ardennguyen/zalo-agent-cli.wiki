@@ -224,6 +224,22 @@ The reply is `{success, msgId, mediaType, delivery, mimeType, size, …}`, with 
 
 **Who may fetch a link** (`media.linkAuth`, `ZALO_MCP_MEDIA_LINK_AUTH[_<ownId>]`): `bearer` (the server's own token too), `capability` (the link alone: each link that leaves this machine serves at most `media.capability.maxClients` = 3 client addresses, each for `media.capability.ttl` = 15 minutes), or `auto` (default). 60 requests a minute and 10 unknown tokens a minute per client address, then `429`. Links end on logout or kick, when their chat is hidden, on a rekey, on a link-policy change and on restart (`410`). Behind a reverse proxy set `trustedProxies` (`ZALO_MCP_TRUSTED_PROXIES`), or every client looks like the proxy. The keys are in [Configuration](Configuration).
 
+### Files from a caller on another machine (next engine release)
+
+A path in a tool input is a path on the machine the MCP server runs on. It is read only for a stdio client or an HTTP client on that machine (`uploads.localPaths: "loopback"`, the default), or under a folder listed in `uploads.localPathRoots`. A remote caller (a cloud AI session, an app on another computer) sends the file itself, and gets an error saying so if it passes a path:
+
+| Form | What it is | Limit (default) |
+|---|---|---|
+| `{data, name, mimeType?}` | the bytes, base64 (a `data:` URL works too) | 10 MB for every `data` item of a call (`uploads.inlineMaxBytes`) |
+| `{url, name?}` | the server downloads it: http(s), public addresses only (checked on every resolved address and redirect), no web pages | 100 MB in 60 s (`uploads.urlMaxBytes`, `uploads.urlTimeout`) |
+| `{fileId}` | a file in the account's upload store | kept 24 h (`uploads.ttl`); the store holds 500 MB (`uploads.quota`) |
+
+Every file input takes these: `zalo_send_message` `files` and `video.source` / `video.thumbnail`, the `file` input of `zalo_profile` / `zalo_group` `avatar` and `zalo_catalog` `upload_photo`, and `zalo_official` `fileArgs` (e.g. `{"file-path": {"fileId": "f_..."}}` for `oa upload image`).
+
+**`zalo_file`** fills the store: `upload_begin` returns a one-time `uploadUrl` (15 min) and the `fileId` the file will have; `PUT` the raw file to it with no token (`curl -T photo.jpg "<uploadUrl>"`), then pass `{fileId}`. `upload` stores a `data` or `url` file now (to send it several times); `info`, `list` and `delete` manage the store. A client holding the server's bearer can also `POST <publicUrl>/zalo/files?name=<file>` with the raw body. The CLI has the same: `zalo-agent file put|list|info|delete`, and `--url` / `--file-id` on `msg send-image`, `msg send-file`, `profile avatar`, `group avatar` and `catalog upload-photo`.
+
+Behind a reverse proxy, let request bodies through up to `uploads.maxBytes` (100 MB) on `/zalo/files` and about 15 MB on the MCP endpoint.
+
 ### One name for each id (engine 2.5.8+)
 
 | Concept | Name | Notes |

@@ -374,6 +374,16 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `media.linkAuth` | không đặt (= `auto`) | `auto`, `bearer` hoặc `capability` (xem `ZALO_MCP_MEDIA_LINK_AUTH`) |
 | `media.linkRateLimit` | `60` | số yêu cầu mỗi phút một địa chỉ client được gửi tới link media (và 10 token lạ mỗi phút), sau đó `429` |
 | `media.capability.maxClients`, `.ttl` | `3`, `"15m"` | link capability ra ngoài máy này phục vụ tối đa chừng này địa chỉ client khác nhau, mỗi địa chỉ trong chừng này thời gian kể từ yêu cầu đầu tiên (load balancer, kết nối lại trên mạng khác, các yêu cầu range của trình phát video). Nâng theo tài khoản trong `accounts.<ownId>.media.capability` |
+| `uploads.inlineMaxBytes` | `"10MB"` | tổng số byte (đã giải mã) của mọi tệp `{data}` trong một lời gọi MCP (tối đa `32MB`); giới hạn thân request MCP theo nó (base64 bằng 4/3 số byte, cộng 1 MB) |
+| `uploads.maxBytes` | `"100MB"` | một lần tải lên kho của tài khoản (`POST /zalo/files`, link tải lên của `zalo_file`, `file put`) |
+| `uploads.urlMaxBytes`, `uploads.urlTimeout` | `"100MB"`, `"60s"` | một tệp `{url}` mà máy chủ tự tải về |
+| `uploads.quota` | `"500MB"` | dung lượng tối đa kho tải lên của tài khoản (`accounts/<ownId>/uploads/`) giữ cùng lúc; vượt thì bị từ chối với `507` |
+| `uploads.ttl` | `"24h"` | một tệp tải lên được giữ bao lâu |
+| `uploads.uploadLinkTtl` | `"15m"` | link `upload_begin` của `zalo_file` chờ tệp bao lâu |
+| `uploads.warnAt` | `0.8` | tỷ lệ của `uploads.quota` mà từ đó `level` của kho (trong báo cáo dung lượng) chuyển thành `warn` |
+| `uploads.localPaths` | `"loopback"` | ai được ghi một đường dẫn trên máy này vào input của tool: `loopback` (client stdio, client HTTP trên cùng máy), `any` hoặc `none`. Chỉ trong tệp, không bao giờ là chính sách |
+| `uploads.localPathRoots` | `[]` | các thư mục mà mọi client đều được ghi đường dẫn bên trong (thư mục một container khác chia sẻ với máy chủ). Chỉ trong tệp |
+| `uploads.allowPrivateUrls` | `false` | tệp `{url}` được trỏ tới địa chỉ private, loopback hoặc link-local (một mạng LAN tự phục vụ tệp). Chỉ trong tệp |
 | `trustedProxies` | `null` (không có) | các reverse proxy mà `X-Forwarded-For` được tin (xem `ZALO_MCP_TRUSTED_PROXIES`). Ghi địa chỉ proxy của bạn, nếu không giới hạn theo client chỉ thấy một client |
 | `notify.enabled`, `.thread`, `.on`, `.cooldown` | tắt | báo vào một nhóm Zalo khi agent vắng mặt |
 | `webhook`, `webhookSecret` | `null` | đẩy mỗi tin tới một URL, có ký (nên dùng `ZALO_WEBHOOK_SECRET`) |
