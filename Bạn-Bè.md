@@ -61,7 +61,7 @@ Mọi đầu ra đều gọi một người bằng **biệt danh mà chủ tài 
 
 `--json`: `{userId, lastOnline, hiddenBy, …}` (câu trả lời gốc của Zalo nằm trong `data`); `zalo_friend` `last_online` nhận `askAnyway`, `cached` và `isOA` và trả về cùng JSON.
 
-## ID theo từng tài khoản (engine, chưa phát hành)
+## ID theo từng tài khoản (engine 3.5.0)
 
 Zalo cấp cho cùng một người một user id khác trên mỗi tài khoản, nên lệnh nhận một người hoặc một hội thoại từ chối id tài khoản này chưa từng thấy, sau khi đăng nhập và trước khi gửi gì: thoát mã `1` với `UNKNOWN_TO_ACCOUNT: …` (với `--json`: `{"error", "code": "UNKNOWN_TO_ACCOUNT", "unknownIds"}`), kèm cách tìm người đó trên tài khoản này. "Đã biết" là bạn bè, hội thoại đã lưu, người gửi một tin trong cache, danh bạ hoặc biệt danh, nhóm của tài khoản, hoặc id tài khoản này vừa trả về (`friend find`, `friend find-username`, `friend find-phones`, `group members`). Vì vậy `friend find 0901234567` rồi `msg send <id vừa in ra> "…"` chạy được. `--allow-unknown` bỏ qua kiểm tra. Áp dụng cho: `friend info`, `add`, `remove`, `block`, `unblock`, `last-online`, `alias`, `alias-remove`, `undo-request`, `request-status`, `qr`, `common-groups`, `biz`, `block-feed` (`accept` và `reject` trả lời lời mời Zalo đã gửi tới nên không kiểm tra).
 

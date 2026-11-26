@@ -286,7 +286,7 @@ zalo-agent msg react <msgId> <threadId> "/-heart"
 
 `send` can also auto-react to the message it just sent via `--react <icon>`.
 
-## Ids per account (engine, unreleased)
+## Ids per account (engine 3.5.0)
 
 Zalo gives the same person a different user id on each account, so a command that takes a person or a conversation refuses an id this account has never seen, after login and before anything is sent: it exits `1` with `UNKNOWN_TO_ACCOUNT: …` (with `--json`: `{"error", "code": "UNKNOWN_TO_ACCOUNT", "unknownIds"}`), and says how to find the person on this account. Known means a friend, a stored conversation, a cached message's author, the contact book or aliases, one of the account's groups, or an id this account just handed out (`friend find`, `friend find-username`, `friend find-phones`, `group members`). So `friend find 0901234567` followed by `msg send <the id it printed> "…"` works. `--allow-unknown` skips the check. Checked here: `msg send` (the thread, `@[uid]` mentions, `--mention`), `send-image`, `send-file`, `send-card`, `send-bank`, `send-qr-transfer`, `sticker`, `send-voice`, `send-link`, `send-video`, `react`, `forward`, `history`, `typing`.
 

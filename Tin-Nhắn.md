@@ -286,7 +286,7 @@ zalo-agent msg react <msgId> <threadId> "/-heart"
 
 `send` cũng có thể tự thả cảm xúc lên tin vừa gửi qua `--react <icon>`.
 
-## ID theo từng tài khoản (engine, chưa phát hành)
+## ID theo từng tài khoản (engine 3.5.0)
 
 Zalo cấp cho cùng một người một user id khác trên mỗi tài khoản, nên lệnh nhận một người hoặc một hội thoại từ chối id tài khoản này chưa từng thấy, sau khi đăng nhập và trước khi gửi gì: thoát mã `1` với `UNKNOWN_TO_ACCOUNT: …` (với `--json`: `{"error", "code": "UNKNOWN_TO_ACCOUNT", "unknownIds"}`), kèm cách tìm người đó trên tài khoản này. "Đã biết" là bạn bè, hội thoại đã lưu, người gửi một tin trong cache, danh bạ hoặc biệt danh, nhóm của tài khoản, hoặc id tài khoản này vừa trả về (`friend find`, `friend find-username`, `friend find-phones`, `group members`). Vì vậy `friend find 0901234567` rồi `msg send <id vừa in ra> "…"` chạy được. `--allow-unknown` bỏ qua kiểm tra. Áp dụng cho: `msg send` (hội thoại, mention `@[uid]`, `--mention`), `send-image`, `send-file`, `send-card`, `send-bank`, `send-qr-transfer`, `sticker`, `send-voice`, `send-link`, `send-video`, `react`, `forward`, `history`, `typing`.
 
