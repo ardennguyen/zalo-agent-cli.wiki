@@ -29,7 +29,16 @@ zalo-agent msg send-qr-transfer <THREAD_ID> 0123456789 --bank vcb \
 | `print` | Logo V |
 | `qronly` | Bare QR code |
 
-Transfer content: max 50 characters (VietQR/NAPAS spec); a longer `--content` is refused before anything is sent, never cut. `-b, --bank` takes a short name (`ocb`, `vcb`, `bidv`, …) or a BIN; an unknown bank is refused before any request. `zalo-agent bank list` lists the supported banks.
+Transfer content: max 50 characters (VietQR/NAPAS spec); a longer `--content` is refused before anything is sent, never cut. `-b, --bank` takes a short name (`ocb`, `vcb`, `bidv`, …) or a BIN; an unknown bank is refused before anything is sent. `zalo-agent bank list` lists the banks Zalo supports for cards.
+
+## Which banks a QR can use
+
+`send-qr-transfer` (and `qrTransfer` over MCP) looks the bank up in VietQR's live bank list (`https://api.vietqr.io/v2/banks`), so a bank or wallet VietQR adds works without an engine update: by its VietQR code or short name (`momo`, `zalopay`, `ViettelMoney`, …) or its BIN.
+
+- The list is fetched at most once a day (3 s timeout) and kept in memory and in `~/.zalo-agent-cli/vietqr-banks.json`; a fresh copy costs no request.
+- When VietQR cannot be reached, or answers something that is not the list, the last list fetched is used, else the copy shipped with the engine (VietQR's list as of the release).
+- The engine's own aliases still apply, so a bank in only one of the sources works.
+- The image comes from qr.sepay.vn for the banks it draws (with the frame of the chosen template); for any other bank the VietQR code is built by the engine itself as a plain QR.
 
 ## Notes (engine 3.0.0)
 

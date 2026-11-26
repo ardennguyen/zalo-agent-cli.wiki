@@ -29,7 +29,16 @@ zalo-agent msg send-qr-transfer <THREAD_ID> 0123456789 --bank vcb \
 | `print` | Logo V |
 | `qronly` | Chỉ mã QR thuần |
 
-Nội dung chuyển khoản: tối đa 50 ký tự (theo chuẩn VietQR/NAPAS); `--content` dài hơn bị từ chối trước khi gửi, không bao giờ bị cắt bớt. `-b, --bank` nhận tên ngắn (`ocb`, `vcb`, `bidv`, …) hoặc mã BIN; ngân hàng không nhận ra bị từ chối trước mọi request. `zalo-agent bank list` liệt kê các ngân hàng được hỗ trợ.
+Nội dung chuyển khoản: tối đa 50 ký tự (theo chuẩn VietQR/NAPAS); `--content` dài hơn bị từ chối trước khi gửi, không bao giờ bị cắt bớt. `-b, --bank` nhận tên ngắn (`ocb`, `vcb`, `bidv`, …) hoặc mã BIN; ngân hàng không nhận ra bị từ chối trước khi gửi. `zalo-agent bank list` liệt kê các ngân hàng Zalo hỗ trợ cho thẻ chuyển khoản.
+
+## Ngân hàng nào dùng được cho QR
+
+`send-qr-transfer` (và `qrTransfer` qua MCP) tra ngân hàng trong danh sách ngân hàng trực tiếp của VietQR (`https://api.vietqr.io/v2/banks`), nên ngân hàng hay ví mà VietQR mới thêm dùng được ngay, không cần cập nhật engine: theo mã VietQR hoặc tên ngắn (`momo`, `zalopay`, `ViettelMoney`, …) hoặc mã BIN.
+
+- Danh sách được tải tối đa một lần mỗi ngày (chờ tối đa 3 giây) và lưu trong bộ nhớ cùng tệp `~/.zalo-agent-cli/vietqr-banks.json`; khi bản lưu còn mới thì không gửi request nào.
+- Khi không kết nối được VietQR, hoặc VietQR trả về thứ không phải danh sách, engine dùng danh sách tải gần nhất, nếu chưa có thì dùng bản đi kèm engine (danh sách của VietQR tại thời điểm phát hành).
+- Các tên viết tắt sẵn có của engine vẫn dùng được, nên ngân hàng chỉ có ở một trong hai nguồn vẫn hoạt động.
+- Ảnh QR lấy từ qr.sepay.vn với các ngân hàng mà dịch vụ này hỗ trợ (theo khung của mẫu đã chọn); với ngân hàng khác, engine tự tạo mã VietQR dạng QR thuần.
 
 ## Ghi chú (engine 3.0.0)
 
