@@ -12,7 +12,7 @@ Các lệnh phiên làm việc ở cấp cao nhất — giống `listen` và cá
 
 | Lệnh | Mô tả |
 |------|-------|
-| `login [-p, --proxy <url>] [-n, --name <label>] [--qr-url] [-q, --qr-port <port>] [--public-url <url>] [--credentials <path>] [--sync \| --no-sync] [--sync-days <n>] [--verbose] [--no-cloud-key]` | Đăng nhập bằng QR, hoặc từ file credentials đã xuất. Sau khi đăng nhập bằng QR, lệnh đọc ô "đồng bộ tin nhắn về thiết bị này" trên điện thoại và khôi phục lịch sử nếu ô đó được đánh dấu (engine 3.0.0); tài khoản có zCloud còn nhận khóa zCloud (engine 3.0.2) |
+| `login [-p, --proxy <url>] [-n, --name <label>] [--qr-url] [-q, --qr-port <port>] [--public-url <url>] [--credentials <path>] [--sync \| --no-sync] [--sync-days <n>] [--verbose] [--no-cloud-key] [--session-only]` | Đăng nhập bằng QR, hoặc từ file credentials đã xuất. Sau khi đăng nhập bằng QR, lệnh đọc ô "đồng bộ tin nhắn về thiết bị này" trên điện thoại và khôi phục lịch sử nếu ô đó được đánh dấu (engine 3.0.0); tài khoản có zCloud còn nhận khóa zCloud (engine 3.0.2) |
 | `logout [--keep-session] [--purge] [--delete-history] [--no-remote] [-y, --yes] [--dry-run]` | Đăng xuất thiết bị này ở phía Zalo, như Zalo làm, và xóa credentials đã lưu (engine 3.0.0). Có hỏi trước |
 | `status` | Trạng thái đăng nhập, chỉ xem trên máy này: đã đăng nhập chưa, user ID, tài khoản/proxy đang dùng |
 | `whoami` | Hồ sơ Zalo đầy đủ của tài khoản đang đăng nhập (hỏi trực tiếp Zalo), và ngày lần đăng nhập đã lưu hết hạn |
@@ -29,6 +29,7 @@ zalo-agent login --no-sync                         # Chỉ báo ô "đồng bộ
 zalo-agent login --sync-days 30                    # Nếu ô được đánh dấu: chỉ khôi phục 30 ngày gần nhất
 zalo-agent login --verbose                         # Liệt kê thêm các hàng đợi điều khiển đã đọc để tìm ô đó (không bao giờ in khóa)
 zalo-agent login --no-cloud-key                    # Không lấy khóa zCloud sau khi đăng nhập
+zalo-agent login --session-only                    # Dừng ngay khi đã lưu phiên; daemon của tài khoản làm phần còn lại
 zalo-agent login --public-url https://zalo.example.com   # Trang QR tại https://zalo.example.com/zalo/qr/<token dùng một lần>
 zalo-agent login --credentials ./creds.json        # Headless — không cần QR
 zalo-agent login -p "http://user:pass@host:8080" -n "Shop A"
@@ -109,6 +110,8 @@ Với `--json`, kết quả là một sự kiện `login_auto_sync` (`status`, k
 ### Khóa zCloud (engine 3.0.2)
 
 Sau khi đăng nhập QR, tài khoản có gói zCloud (hoặc còn tệp lưu trong zCloud) nhận khóa zCloud từ điện thoại, không cần bấm xác nhận trên điện thoại. Khóa được niêm phong dưới khóa dữ liệu của tài khoản và không bao giờ được in ra; từ đó `cloud get`, `sync-media --from-zcloud` và `zalo_view_media` tự mở các tệp lưu trong zCloud. Lấy khóa sẽ đăng ký engine này làm thiết bị mã hóa đầu cuối của tài khoản, ở vị trí web. Tài khoản đã lưu khóa, hoặc không có gì trong zCloud, thì không bị động tới. Lỗi chỉ là cảnh báo, không bao giờ làm hỏng lần đăng nhập: `zalo-agent cloud key setup --confirm` lấy khóa sau. `--no-cloud-key` bỏ qua bước này. Với `--json` có thêm sự kiện `cloud_key_stored` hoặc `cloud_key_failed`. Xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ#zcloud-sync-cloud-và-cloud-engine-300).
+
+**`--session-only` (engine 3.4.1).** Lệnh đăng nhập kết thúc ngay khi đã lưu phiên: không mở socket chat, không giữ khóa daemon. Lựa chọn của bạn (`--no-sync`, `--sync-days`, `--no-cloud-key`) được lưu trong thư mục tài khoản, và daemon của tài khoản (`listen` hoặc `mcp start`) làm cả hai bước trên socket của nó khi kết nối: đọc lựa chọn "đồng bộ tin nhắn" và chỉ khôi phục bằng khóa của điện thoại khi bạn đã tick (không cần chạm lần nữa; nếu khóa đã quá cũ thì không bắt đầu gì và ghi log lệnh `zalo-agent sync` cần chạy), rồi lấy khóa zCloud. Mỗi bước chỉ chạy một lần. Luồng thêm bằng QR của `fleet serve` đăng nhập theo cách này.
 
 `ZALO_API_VERSION` đặt phiên bản giao thức mà CLI khai báo với Zalo khi đăng nhập. Mặc định là `695`, đúng giá trị Zalo đang dùng; chỉ đặt một giá trị cũ hơn như `685` khi cần thử cách Zalo trả lời một client cũ. Giá trị phải là số nguyên dương — giá trị khác khiến việc đăng nhập thất bại ngay, trước cả khi liên hệ Zalo, chứ không lặng lẽ quay về mặc định.
 

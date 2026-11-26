@@ -224,7 +224,7 @@ Kết quả là `{success, msgId, mediaType, delivery, mimeType, size, …}`, k�
 
 **Ai được tải link** (`media.linkAuth`, `ZALO_MCP_MEDIA_LINK_AUTH[_<ownId>]`): `bearer` (cần cả token của server), `capability` (chỉ cần link: mỗi link rời khỏi máy này phục vụ tối đa `media.capability.maxClients` = 3 địa chỉ client, mỗi địa chỉ trong `media.capability.ttl` = 15 phút), hoặc `auto` (mặc định). Mỗi địa chỉ client được 60 request một phút và 10 token lạ một phút, quá thì `429`. Link hết hiệu lực khi đăng xuất hoặc bị đá ra, khi hội thoại của nó bị ẩn, khi rekey, khi đổi chính sách link và khi khởi động lại (`410`). Đứng sau reverse proxy thì đặt `trustedProxies` (`ZALO_MCP_TRUSTED_PROXIES`), nếu không mọi client trông như chính proxy. Các khóa nằm ở [Cấu hình](Cấu-Hình).
 
-### Tệp từ client ở máy khác (bản engine tiếp theo)
+### Tệp từ client ở máy khác (engine 3.4.0)
 
 Đường dẫn trong input của tool là đường dẫn trên máy chạy MCP server. Server chỉ đọc nó cho client stdio hoặc client HTTP trên cùng máy (`uploads.localPaths: "loopback"`, mặc định), hoặc khi nó nằm trong một thư mục của `uploads.localPathRoots`. Client ở xa (phiên AI trên cloud, ứng dụng ở máy khác) gửi chính tệp, và nhận lỗi hướng dẫn nếu gửi đường dẫn:
 
@@ -575,7 +575,7 @@ Một lần chờ trả về mọi tin đang chờ (engine 3.0.0; trước đây
 
 ## Giao Webhook (engine 2.5.6+)
 
-`-w <url>` **bền vững**. Mỗi sự kiện được ghi vào `accounts/<ownId>/webhook-outbox.db` (mã hóa từ 3.0.0) trước, rồi mới giao: đúng thứ tự, ít nhất một lần. Bên nhận hỏng, chậm (mỗi POST có 10 giây) hoặc trả khác 2xx chỉ tạo ra tồn đọng chứ không mất tin: thử lại với thời gian chờ 1 giây nhân đôi đến 5 phút, sống sót qua khởi động lại hay bị sập. Payload bị từ chối vì sai định dạng (400, 413, 422) và sự kiện quá `ZALO_WEBHOOK_MAX_AGE` (24 giờ) được chuyển vào **dead-letter**, không bao giờ bị bỏ; dead-letter bị xóa sau `retention.outboxDead` (30 ngày).
+`-w <url>` **bền vững**. Mỗi sự kiện được ghi vào `accounts/<ownId>/webhook-outbox.db` (mã hóa từ 3.0.0) trước, rồi mới giao: đúng thứ tự, ít nhất một lần. Bên nhận hỏng, chậm (mỗi POST có 10 giây) hoặc trả khác 2xx chỉ tạo ra tồn đọng chứ không mất tin: thử lại với thời gian chờ 1 giây nhân đôi đến 30 giây (engine 3.4.1; trước đó là 5 phút), sống sót qua khởi động lại hay bị sập. Payload bị từ chối vì sai định dạng (400, 413, 422) và sự kiện quá `ZALO_WEBHOOK_MAX_AGE` (24 giờ) được chuyển vào **dead-letter**, không bao giờ bị bỏ; dead-letter bị xóa sau `retention.outboxDead` (30 ngày).
 
 | `event` | Payload |
 |---|---|

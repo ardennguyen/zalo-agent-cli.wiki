@@ -12,7 +12,7 @@ Top-level session commands. Like `listen` and the other `sync` commands, these s
 
 | Command | Description |
 |---------|-------------|
-| `login [-p, --proxy <url>] [-n, --name <label>] [--qr-url] [-q, --qr-port <port>] [--public-url <url>] [--credentials <path>] [--sync \| --no-sync] [--sync-days <n>] [--verbose] [--no-cloud-key]` | Log in by QR scan, or from an exported credentials file. After a QR login it reads the phone's "sync messages to this device" tick and restores the history when it was ticked (engine 3.0.0); an account with zCloud also gets its zCloud key (engine 3.0.2) |
+| `login [-p, --proxy <url>] [-n, --name <label>] [--qr-url] [-q, --qr-port <port>] [--public-url <url>] [--credentials <path>] [--sync \| --no-sync] [--sync-days <n>] [--verbose] [--no-cloud-key] [--session-only]` | Log in by QR scan, or from an exported credentials file. After a QR login it reads the phone's "sync messages to this device" tick and restores the history when it was ticked (engine 3.0.0); an account with zCloud also gets its zCloud key (engine 3.0.2) |
 | `logout [--keep-session] [--purge] [--delete-history] [--no-remote] [-y, --yes] [--dry-run]` | Sign this device out at Zalo, as Zalo does, and delete the saved credentials (engine 3.0.0). Guarded |
 | `status` | Show login state from this machine only: logged in y/n, own user id, active account name/proxy |
 | `whoami` | Show the logged-in user's full Zalo profile (asked live), and when the saved login ends |
@@ -29,6 +29,7 @@ zalo-agent login --no-sync                         # Only report whether "sync m
 zalo-agent login --sync-days 30                    # If it was ticked: restore only the last 30 days
 zalo-agent login --verbose                         # Also list the control queues read for the tick (never its key)
 zalo-agent login --no-cloud-key                    # Do not fetch the zCloud key after the login
+zalo-agent login --session-only                    # Stop once the session is saved; the account's daemon does the rest
 zalo-agent login --public-url https://zalo.example.com   # QR page at https://zalo.example.com/zalo/qr/<one-time token>
 zalo-agent login --credentials ./creds.json        # Headless — no QR
 zalo-agent login -p "http://user:pass@host:8080" -n "Shop A"
@@ -109,6 +110,8 @@ The phone's QR confirmation screen has a **"sync messages to this device"** box.
 ### The zCloud key (engine 3.0.2)
 
 After a QR login, an account with a zCloud plan (or files still kept in zCloud) gets its zCloud key from the phone, with no prompt on the phone. The key is sealed under the account's data key and never printed; from then on `cloud get`, `sync-media --from-zcloud` and `zalo_view_media` open files kept in zCloud on their own. Getting it registers this engine as the account's end-to-end-encryption device, in the web slot. An account that already has a key stored, or nothing in zCloud, is left alone. A failure is a warning, never a failed login: `zalo-agent cloud key setup --confirm` fetches it later. `--no-cloud-key` skips the step. With `--json` it adds a `cloud_key_stored` or `cloud_key_failed` event. See [Local Cache & Sync](Local-Cache-&-Sync#zcloud-sync-cloud-and-cloud-engine-300).
+
+**`--session-only` (engine 3.4.1).** The login ends once the session is saved: no chat socket, no daemon lock. What you chose (`--no-sync`, `--sync-days`, `--no-cloud-key`) is kept in the account folder, and the account's daemon (`listen` or `mcp start`) does both steps on its own socket when it connects: it reads the "sync messages" choice and restores with the phone's key only when you ticked it (no second tap; if the key is too old it starts nothing and logs the `zalo-agent sync` to run), and it fetches the zCloud key. Each step runs once. `fleet serve`'s QR add logs in this way.
 
 `ZALO_API_VERSION` sets the protocol version announced to Zalo at login. The default is `695`, the value Zalo currently uses; set an older value such as `685` only to test how Zalo answers an older client. It must be a positive whole number — anything else fails the login before Zalo is contacted, rather than silently falling back.
 

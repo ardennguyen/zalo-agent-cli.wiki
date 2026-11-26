@@ -224,7 +224,7 @@ The reply is `{success, msgId, mediaType, delivery, mimeType, size, …}`, with 
 
 **Who may fetch a link** (`media.linkAuth`, `ZALO_MCP_MEDIA_LINK_AUTH[_<ownId>]`): `bearer` (the server's own token too), `capability` (the link alone: each link that leaves this machine serves at most `media.capability.maxClients` = 3 client addresses, each for `media.capability.ttl` = 15 minutes), or `auto` (default). 60 requests a minute and 10 unknown tokens a minute per client address, then `429`. Links end on logout or kick, when their chat is hidden, on a rekey, on a link-policy change and on restart (`410`). Behind a reverse proxy set `trustedProxies` (`ZALO_MCP_TRUSTED_PROXIES`), or every client looks like the proxy. The keys are in [Configuration](Configuration).
 
-### Files from a caller on another machine (next engine release)
+### Files from a caller on another machine (engine 3.4.0)
 
 A path in a tool input is a path on the machine the MCP server runs on. It is read only for a stdio client or an HTTP client on that machine (`uploads.localPaths: "loopback"`, the default), or under a folder listed in `uploads.localPathRoots`. A remote caller (a cloud AI session, an app on another computer) sends the file itself, and gets an error saying so if it passes a path:
 
@@ -575,7 +575,7 @@ A wait returns every message already waiting (engine 3.0.0; it was one per call:
 
 ## Webhook Delivery (engine 2.5.6+)
 
-`-w <url>` is **durable**. Each event is written to `accounts/<ownId>/webhook-outbox.db` (encrypted since 3.0.0) first, then delivered in order, at least once. A receiver that is down, slow (a POST has 10 s) or answering anything but 2xx costs a backlog, not messages: retries wait 1 s doubling to 5 min and survive a restart or crash. A payload the receiver refuses as malformed (400, 413, 422) and an event older than `ZALO_WEBHOOK_MAX_AGE` (24 h) are **dead-lettered**, never dropped; dead letters are removed after `retention.outboxDead` (30 days).
+`-w <url>` is **durable**. Each event is written to `accounts/<ownId>/webhook-outbox.db` (encrypted since 3.0.0) first, then delivered in order, at least once. A receiver that is down, slow (a POST has 10 s) or answering anything but 2xx costs a backlog, not messages: retries wait 1 s doubling to 30 s (engine 3.4.1; 5 min before) and survive a restart or crash. A payload the receiver refuses as malformed (400, 413, 422) and an event older than `ZALO_WEBHOOK_MAX_AGE` (24 h) are **dead-lettered**, never dropped; dead letters are removed after `retention.outboxDead` (30 days).
 
 | `event` | Payload |
 |---|---|

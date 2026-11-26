@@ -126,7 +126,7 @@ POST /zalo/admin/accounts/qr   {"userId": "<crm-user>", "presence": "on-demand",
 - `pageUrl` is `<publicUrl>/zalo/qr/<one-time token>`: hand it to the person who scans. The proxy routes `/zalo/qr/` to the controller.
 - `GET /zalo/admin/accounts/qr/<flowId>/events` (SSE): `qr`, `scanned`, `expired`, then `done {ownId, port, started, restarted?, publicUrl}` or `failed {reason}`. Ids only: the name the phone shows never appears.
 - `GET .../accounts/qr/<flowId>/image`: the current PNG (admin credential, `no-store`). `DELETE .../accounts/qr/<flowId>` cancels; a flow ends after 15 minutes anyway.
-- Each flow is its own `zalo-agent login` child (the same login a person runs; a QR login opens no chat socket), each with its own page, so two logins never share one.
+- Each flow is its own `zalo-agent login --session-only` child (the same login a person runs, ending once the session is saved: no chat socket, no daemon lock), each with its own page, so two logins never share one. The account is started only after that child has exited (engine 3.4.1: waited for up to 10 s, then stopped), and its daemon then honors the phone's "sync messages" tick and fetches the zCloud key when it connects.
 - **When it is done**, the controller assigns a port, writes `<env-dir>/<ownId>.env` with a new token (only when new) and the public URL, adds the account to the user, sets `presence` (the always-on cap applies) and starts it if asked. Scanning an account whose daemon already runs kicks that daemon; the controller restarts it on purpose and says `restarted: "relogin"`. Add the new account's `/a/<ownId>/` block to the Caddyfile and reload Caddy.
 
 ## What a CRM uses on each account's server
