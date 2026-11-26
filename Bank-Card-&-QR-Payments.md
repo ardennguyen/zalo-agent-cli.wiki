@@ -33,7 +33,7 @@ Transfer content: max 50 characters (VietQR/NAPAS spec); a longer `--content` is
 
 ## Which banks a QR can use
 
-`send-qr-transfer` (and `qrTransfer` over MCP) looks the bank up in VietQR's live bank list (`https://api.vietqr.io/v2/banks`), so a bank or wallet VietQR adds works without an engine update: by its VietQR code or short name (`momo`, `zalopay`, `ViettelMoney`, …) or its BIN.
+`send-qr-transfer` (and `qrTransfer` over MCP), and since engine 3.5.1 every other bank task too (`send-bank`, `bank add`, `bank update`, `zalo_bank` `add`/`update`, `bankCard` over MCP), looks the bank up in VietQR's live bank list (`https://api.vietqr.io/v2/banks`), so a bank or wallet VietQR adds works without an engine update: by its VietQR code or short name (`momo`, `zalopay`, `ViettelMoney`, …) or its BIN.
 
 - The list is fetched at most once a day (3 s timeout) and kept in memory and in `~/.zalo-agent-cli/vietqr-banks.json`; a fresh copy costs no request.
 - When VietQR cannot be reached, or answers something that is not the list, the last list fetched is used, else the copy shipped with the engine (VietQR's list as of the release).

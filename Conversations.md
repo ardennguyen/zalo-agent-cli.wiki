@@ -113,6 +113,10 @@ Over MCP the PIN is typed by the owner on a one-time secure page, never sent thr
 zalo-agent conv auto-delete <threadId> 7d
 ```
 
+## Ids per account (engine 3.5.1)
+
+`conv pin`, `unpin`, `archive`, `unarchive`, `mute`, `unmute`, `read`, `unread`, `hide`, `unhide`, `block-sharing`, `auto-delete` and `delete` refuse a conversation id this account has never seen (`UNKNOWN_TO_ACCOUNT`, exit `1`; `--allow-unknown` skips it), as `msg send` does ([[Messages]]). `conv forget` is not checked: it asks Zalo nothing.
+
 ## Known limits
 
 - `conv block-sharing` has not yet been confirmed to succeed against Zalo, even on a zBusiness Max account. `read run blocksharing-list` lists the conversations that have it on.

@@ -113,6 +113,10 @@ Qua MCP, chủ tài khoản nhập PIN trên một trang bảo mật dùng một
 zalo-agent conv auto-delete <threadId> 7d
 ```
 
+## ID theo từng tài khoản (engine 3.5.1)
+
+`conv pin`, `unpin`, `archive`, `unarchive`, `mute`, `unmute`, `read`, `unread`, `hide`, `unhide`, `block-sharing`, `auto-delete` và `delete` từ chối id hội thoại tài khoản này chưa từng thấy (`UNKNOWN_TO_ACCOUNT`, thoát mã `1`; `--allow-unknown` bỏ qua), như `msg send` ([[Tin Nhắn|Tin-Nhắn]]). `conv forget` không bị kiểm tra: lệnh này không hỏi Zalo.
+
 ## Giới hạn đã biết
 
 - `conv block-sharing` chưa được xác nhận là thành công với Zalo, kể cả trên tài khoản zBusiness Max. `read run blocksharing-list` liệt kê các hội thoại đang bật nó.

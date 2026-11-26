@@ -91,6 +91,10 @@ After a change it **reads the group back** and reports what Zalo actually holds.
 zalo-agent group settings <groupId> --join-appr --sign-admin
 ```
 
+## Ids per account (engine 3.5.1)
+
+Every `group` command that takes a group or a person refuses an id this account has never seen (`UNKNOWN_TO_ACCOUNT`, exit `1`; `--allow-unknown` skips it), as `msg send` does ([[Messages]]). A member of one of the account's groups counts as known even if they never wrote: every group read (`group members`, `group info`, `group list`, `conv recent`, a sync) and every group event records the members it names. For a member a command names (`remove-member`, `add-admin`, `remove-admin`, `transfer-owner`, `block-member`, `leave --new-owner`), the group's own member list is read on a miss; a list Zalo answers short of its own count refuses nothing. Only the group is checked for `unblock-member`, `approve` and `reject-member`; the ids of an invitation or a link (`join`, `join-invite`, `invite-info`, `delete-invite`, `link-preview`) are not checked.
+
 ## Notes
 
 - **Versions before 2.0.0** sent every `group settings` toggle you left out as **off**, together with an empty blocked-members list. On such a version (`zalo-agent --version`), read the current state with `group info <groupId>` first and pass every setting you want kept, or upgrade.

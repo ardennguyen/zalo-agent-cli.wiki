@@ -33,7 +33,7 @@ Nội dung chuyển khoản: tối đa 50 ký tự (theo chuẩn VietQR/NAPAS); 
 
 ## Ngân hàng nào dùng được cho QR
 
-`send-qr-transfer` (và `qrTransfer` qua MCP) tra ngân hàng trong danh sách ngân hàng trực tiếp của VietQR (`https://api.vietqr.io/v2/banks`), nên ngân hàng hay ví mà VietQR mới thêm dùng được ngay, không cần cập nhật engine: theo mã VietQR hoặc tên ngắn (`momo`, `zalopay`, `ViettelMoney`, …) hoặc mã BIN.
+`send-qr-transfer` (và `qrTransfer` qua MCP), cùng từ engine 3.5.1 mọi tác vụ ngân hàng khác (`send-bank`, `bank add`, `bank update`, `zalo_bank` `add`/`update`, `bankCard` qua MCP), tra ngân hàng trong danh sách ngân hàng trực tiếp của VietQR (`https://api.vietqr.io/v2/banks`), nên ngân hàng hay ví mà VietQR mới thêm dùng được ngay, không cần cập nhật engine: theo mã VietQR hoặc tên ngắn (`momo`, `zalopay`, `ViettelMoney`, …) hoặc mã BIN.
 
 - Danh sách được tải tối đa một lần mỗi ngày (chờ tối đa 3 giây) và lưu trong bộ nhớ cùng tệp `~/.zalo-agent-cli/vietqr-banks.json`; khi bản lưu còn mới thì không gửi request nào.
 - Khi không kết nối được VietQR, hoặc VietQR trả về thứ không phải danh sách, engine dùng danh sách tải gần nhất, nếu chưa có thì dùng bản đi kèm engine (danh sách của VietQR tại thời điểm phát hành).

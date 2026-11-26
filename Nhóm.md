@@ -91,6 +91,10 @@ Sau khi thay đổi, lệnh **đọc lại nhóm** và báo đúng những gì Z
 zalo-agent group settings <groupId> --join-appr --sign-admin
 ```
 
+## ID theo từng tài khoản (engine 3.5.1)
+
+Mọi lệnh `group` nhận một nhóm hoặc một người đều từ chối id tài khoản này chưa từng thấy (`UNKNOWN_TO_ACCOUNT`, thoát mã `1`; `--allow-unknown` bỏ qua), như `msg send` ([[Tin Nhắn|Tin-Nhắn]]). Thành viên một nhóm của tài khoản được coi là đã biết dù chưa từng nhắn: mỗi lần đọc nhóm (`group members`, `group info`, `group list`, `conv recent`, một lần sync) và mỗi sự kiện nhóm đều ghi lại những thành viên nó nhắc tới. Với thành viên mà lệnh nhắc tới (`remove-member`, `add-admin`, `remove-admin`, `transfer-owner`, `block-member`, `leave --new-owner`), danh sách thành viên của chính nhóm đó được đọc khi không khớp; Zalo trả về ít thành viên hơn số đếm của chính nó thì không từ chối gì. Với `unblock-member`, `approve` và `reject-member` chỉ kiểm tra nhóm; id của lời mời hay link (`join`, `join-invite`, `invite-info`, `delete-invite`, `link-preview`) không bị kiểm tra.
+
 ## Ghi chú
 
 - **Các phiên bản trước 2.0.0** gửi mọi toggle `group settings` bạn bỏ qua là **tắt**, kèm một danh sách chặn rỗng. Với phiên bản đó (`zalo-agent --version`), hãy đọc trạng thái hiện tại bằng `group info <groupId>` trước rồi truyền mọi cài đặt muốn giữ, hoặc nâng cấp.
