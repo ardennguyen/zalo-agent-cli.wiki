@@ -258,6 +258,20 @@ Two parameters were renamed to fit the table in 2.5.8: `zalo_view_media` takes `
 
 Every reply names a person the way Zalo shows them to you: **the alias (nickname) you set for them**, then their contact name (engine 3.4.2: the profile's `displayName` when it differs from its `zaloName`, the name Zalo shows you for them; see [Friends](Friends#names-alias-first-engine-300)), then their Zalo name, then their display name, then the uid. The existing name field carries that value — `senderName` on messages and in `replyTo`, `displayName` on members, friends and profiles — and the raw values sit beside it: `senderAlias` / `alias` (the alias or `null`) and `senderZaloName` / `zaloName` (the name the message carried; never rewritten in the database). **Changed meaning:** `senderName` used to be the name a message carried; that is now `senderZaloName`. `senderDisplayName` / `senderDisplayNameSource` are unchanged (sources `alias`, `phonebook`, `contact` (engine 3.4.2), `zalo`, `display`, `uid`). `zalo_lookup_user` by phone or username reads the found person's profile on this account for the contact name. The running server reads the alias list at start, again within seconds after an alias is set, changed or removed on any device, and every 30 minutes; a 1-1 is titled by its alias, a group never is.
 
+### Ids per account: `UNKNOWN_TO_ACCOUNT` (engine, unreleased)
+
+Zalo gives the same person a **different user id on each account**. An agent connected to several accounts' servers must therefore never pass an id read on one account to another: there it names someone else, or no one. The server checks this for you. The tools that take a person or a conversation refuse an id this account has never seen, before any request goes out: `zalo_send_message` (`threadId`, `cardUserId`, `@[userId]` mentions), `zalo_forward_message`, `zalo_react`, `zalo_get_history`, `zalo_get_messages` and `zalo_wait_for_message` with a `threadId`, `zalo_lookup_user` with `userId`, `zalo_get_group_members`, and `zalo_friend` `status`, `send`, `undo`, `alias`, `remove`, `block`, `unblock`, `last_online`, `biz`, `block_feed`, `qr`, `common_groups` (`accept` and `reject` answer a request Zalo delivered to this account, so they are not checked).
+
+An id is this account's when it is a friend, a stored conversation, the author of a cached message, in the contact book or the alias list, one of its groups, or an id this account just handed out: a `zalo_lookup_user` by phone or username, a `zalo_get_group_members` list, the friend request lists. So **looking a stranger up by phone and then messaging them works** at once. On a miss the server reads the friend and group lists again (at most every 5 minutes); when it cannot read them, it refuses nothing.
+
+A refusal is an error whose first text is JSON:
+
+```json
+{"success": false, "code": "UNKNOWN_TO_ACCOUNT", "error": "UNKNOWN_TO_ACCOUNT: user id … (threadId) is unknown to this Zalo account: …", "unknownIds": [{"id": "…", "as": "user", "field": "threadId"}]}
+```
+
+Find the person on **this** account (`zalo_lookup_user` with `phone` or `username`, or `zalo_search_threads` by name) and use the id it returns. `allowUnknown: true` skips the check, for the rare id you are sure belongs to this account. The ids handed out are kept hashed in `known-ids.json` in the account folder, not in `zalo.db`.
+
 ### Sending text through MCP (engine 2.5.8+)
 
 - Put **real line breaks** in `text`. The two characters backslash and `n` are shown by Zalo as typed; the reply carries a warning when it sees them (the text is still sent as written).

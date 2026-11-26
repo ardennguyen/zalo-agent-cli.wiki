@@ -258,6 +258,20 @@ Hai tham số đã đổi tên cho khớp bảng từ 2.5.8: `zalo_view_media` n
 
 Mọi kết quả gọi một người đúng như Zalo hiển thị cho bạn: **biệt danh (alias) bạn đặt cho họ**, rồi tên liên hệ (engine 3.4.2: `displayName` của hồ sơ khi nó khác `zaloName`, tên Zalo hiển thị cho bạn về họ; xem [Bạn bè](Bạn-Bè#tên-biệt-danh-trước-engine-300)), rồi tên Zalo, rồi tên hiển thị, rồi UID. Trường tên sẵn có mang giá trị đó — `senderName` trên tin nhắn và trong `replyTo`, `displayName` trên thành viên, bạn bè và hồ sơ — và giá trị gốc nằm bên cạnh: `senderAlias` / `alias` (biệt danh hoặc `null`) và `senderZaloName` / `zaloName` (tên mà tin mang theo; không bao giờ bị ghi đè trong database). **Đổi nghĩa:** `senderName` trước đây là tên mà tin mang theo; giờ đó là `senderZaloName`. `senderDisplayName` / `senderDisplayNameSource` giữ nguyên (nguồn `alias`, `phonebook`, `contact` (engine 3.4.2), `zalo`, `display`, `uid`). `zalo_lookup_user` theo số điện thoại hoặc username đọc hồ sơ của người tìm được trên chính tài khoản này để lấy tên liên hệ. Server đang chạy đọc danh sách biệt danh lúc khởi động, đọc lại trong vài giây sau khi một biệt danh được đặt, đổi hoặc xóa trên bất kỳ thiết bị nào, và mỗi 30 phút; hội thoại 1-1 mang tên theo biệt danh, nhóm thì không bao giờ.
 
+### ID theo từng tài khoản: `UNKNOWN_TO_ACCOUNT` (engine, chưa phát hành)
+
+Zalo cấp cho cùng một người **một user id khác trên mỗi tài khoản**. Agent nối với server của nhiều tài khoản không bao giờ được dùng id đọc ở tài khoản này cho tài khoản khác: ở đó id ấy là người khác, hoặc không là ai. Server kiểm tra việc này thay bạn. Các tool nhận một người hoặc một hội thoại từ chối id mà tài khoản này chưa từng thấy, trước khi gửi bất kỳ yêu cầu nào: `zalo_send_message` (`threadId`, `cardUserId`, mention `@[userId]`), `zalo_forward_message`, `zalo_react`, `zalo_get_history`, `zalo_get_messages` và `zalo_wait_for_message` khi có `threadId`, `zalo_lookup_user` với `userId`, `zalo_get_group_members`, và `zalo_friend` `status`, `send`, `undo`, `alias`, `remove`, `block`, `unblock`, `last_online`, `biz`, `block_feed`, `qr`, `common_groups` (`accept` và `reject` trả lời lời mời Zalo đã gửi tới tài khoản này nên không kiểm tra).
+
+Một id là của tài khoản này khi đó là bạn bè, một hội thoại đã lưu, người gửi một tin trong cache, có trong danh bạ hoặc danh sách biệt danh, một nhóm của tài khoản, hoặc id tài khoản này vừa trả về: `zalo_lookup_user` theo số điện thoại hay username, danh sách `zalo_get_group_members`, danh sách lời mời kết bạn. Vì vậy **tra một người lạ theo số điện thoại rồi nhắn cho họ** chạy được ngay. Khi không khớp, server đọc lại danh sách bạn bè và nhóm (tối đa 5 phút một lần); không đọc được thì không từ chối gì.
+
+Lời từ chối là một lỗi, phần văn bản đầu là JSON:
+
+```json
+{"success": false, "code": "UNKNOWN_TO_ACCOUNT", "error": "UNKNOWN_TO_ACCOUNT: user id … (threadId) is unknown to this Zalo account: …", "unknownIds": [{"id": "…", "as": "user", "field": "threadId"}]}
+```
+
+Hãy tìm người đó trên **chính** tài khoản này (`zalo_lookup_user` với `phone` hoặc `username`, hoặc `zalo_search_threads` theo tên) và dùng id nhận được. `allowUnknown: true` bỏ qua kiểm tra, cho trường hợp hiếm bạn chắc chắn id là của tài khoản này. Các id đã trả về được lưu dạng băm trong `known-ids.json` ở thư mục tài khoản, không phải trong `zalo.db`.
+
 ### Gửi văn bản qua MCP (engine 2.5.8+)
 
 - Đặt **xuống dòng thật** trong `text`. Hai ký tự dấu gạch chéo ngược và `n` sẽ hiện nguyên như vậy trên Zalo; kết quả có cảnh báo khi thấy chúng (tin vẫn được gửi nguyên văn).
