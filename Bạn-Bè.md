@@ -37,8 +37,9 @@
 
 ## Tên: biệt danh trước (engine 3.0.0)
 
-Mọi đầu ra đều gọi một người bằng **biệt danh mà chủ tài khoản đã đặt cho họ**, như ứng dụng Zalo, rồi tới tên Zalo, rồi tên hiển thị, rồi uid. Điều này áp dụng cho dòng in của `listen`, JSONL và webhook, buffer MCP và mọi phản hồi `zalo_*`, `msg history` / `msg search`, các danh sách `conv`, lệnh `friend` và `group`, mention, tin được trích dẫn (`replyTo`), cảm xúc, trạng thái đang soạn tin và sự kiện nhóm.
+Mọi đầu ra đều gọi một người bằng **biệt danh mà chủ tài khoản đã đặt cho họ**, như Zalo hiển thị, rồi tới **tên liên hệ** (engine 3.4.2), rồi tên Zalo, rồi tên hiển thị, rồi uid. Điều này áp dụng cho dòng in của `listen`, JSONL và webhook, buffer MCP và mọi phản hồi `zalo_*`, `msg history` / `msg search`, các danh sách `conv`, lệnh `friend` và `group`, mention, tin được trích dẫn (`replyTo`), cảm xúc, trạng thái đang soạn tin và sự kiện nhóm.
 
+- **Tên liên hệ** (engine 3.4.2) là `displayName` của hồ sơ khi nó khác `zaloName`: tên mà tài khoản biết người đó (khi không có biệt danh, thường là tên trong danh bạ điện thoại của chủ tài khoản), cũng là tên Zalo hiển thị cho chủ tài khoản. Danh sách bạn bè và các lần đọc hồ sơ giữ các tên này trong cơ sở dữ liệu của tài khoản (`user_contact_names`), nên tin nhắn từ người bạn đó, mention hay danh sách thành viên đều gọi họ như vậy mà không cần gửi yêu cầu, và tiêu đề 1-1 đã lưu đổi theo khi tên liên hệ đổi. Một `displayName` trùng với biệt danh không bao giờ được coi là tên liên hệ.
 - Trường tên sẵn có mang giá trị đó (`senderName`, `dName`, `displayName`, `dpn`, `inviterName`); bên cạnh có thêm **`senderAlias` / `alias`** (biệt danh hoặc `null`) và **`senderZaloName` / `zaloName`** (tên trước biệt danh; với một tin nhắn, đó là tên tin nhắn mang theo).
 - **Đổi nghĩa:** trước đây `senderName` là tên mà tin nhắn mang theo. Tên đó giờ là `senderZaloName`; `senderName` là biệt danh trước.
 - Hội thoại 1-1 được đặt tiêu đề theo biệt danh khi hiển thị; tiêu đề nhóm thì không bao giờ. Tin đã lưu không bị ghi lại.

@@ -38,7 +38,7 @@ Mọi lệnh con `msg` nhận thread đều chấp nhận **`me`** cho My Docume
 
 **Nhóm mà tài khoản đã rời bị từ chối trước khi gửi bất cứ thứ gì** (engine 3.0.0). `msg send` và các lệnh gửi khác kiểm tra cache cục bộ trước: khi tài khoản đã rời nhóm, bị mời ra hoặc bị chặn khỏi nhóm, hay nhóm đã giải tán, lệnh thoát mã 1 với `Group <id> is gone: … Nothing was sent.` Nếu tài khoản được thêm lại vào nhóm, tin nhắn tiếp theo hoặc sự kiện tham gia nhóm sẽ xóa trạng thái này. Xem [Nhóm](Nhóm#rời-nhóm-thì-lịch-sử-cục-bộ-bị-xóa-engine-300).
 
-**Người được gọi bằng biệt danh bạn đặt trước tiên** (engine 3.0.0): `msg history`, `msg search` và `--json` của chúng gọi mỗi người gửi bằng biệt danh chủ tài khoản đã đặt, rồi tới tên Zalo, rồi tên hiển thị, rồi uid, như ứng dụng Zalo. `senderName` mang giá trị đó; `senderAlias` và `senderZaloName` nằm bên cạnh với giá trị gốc (`senderZaloName` là tên mà tin nhắn mang theo). Xem [Bạn bè](Bạn-Bè#tên-biệt-danh-trước-engine-300).
+**Người được gọi bằng biệt danh bạn đặt trước tiên** (engine 3.0.0): `msg history`, `msg search` và `--json` của chúng gọi mỗi người gửi bằng biệt danh chủ tài khoản đã đặt, rồi tới tên liên hệ (engine 3.4.2), rồi tên Zalo, rồi tên hiển thị, rồi uid, như Zalo hiển thị. `senderName` mang giá trị đó; `senderAlias` và `senderZaloName` nằm bên cạnh với giá trị gốc (`senderZaloName` là tên mà tin nhắn mang theo). Xem [Bạn bè](Bạn-Bè#tên-biệt-danh-trước-engine-300).
 
 ## Lịch Sử Tin Nhắn
 

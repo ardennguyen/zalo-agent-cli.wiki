@@ -98,7 +98,7 @@ Each event is one JSON object (with `--json`, one per line on stdout; with `-w`,
 
 ### Names: the owner's alias first (engine 3.0.0)
 
-Every event names a person the way Zalo shows them to you: **the alias you set for them**, then their Zalo name, then their display name, then the uid. A `message` carries `senderName` (alias first; also in `dName`), with **`senderAlias`** (your alias, or `null`) and **`senderZaloName`** (the name the message carried) beside it. Reactions, typing, friend and group events name people the same way. Human lines name the sender: `← [GR] [<threadId>] <name>: text  (msgId: …)`, `Friend request from <name> (<uid>)`, `Reaction ❤ on <msgId> in <threadId> by <name> (<uid>)`.
+Every event names a person the way Zalo shows them to you: **the alias you set for them**, then their contact name (engine 3.4.2: the name Zalo shows you for them, often from your phone contacts; see [Friends](Friends#names-alias-first-engine-300)), then their Zalo name, then their display name, then the uid. A `message` carries `senderName` (alias first; also in `dName`), with **`senderAlias`** (your alias, or `null`) and **`senderZaloName`** (the name the message carried) beside it. Reactions, typing, friend and group events name people the same way. Human lines name the sender: `← [GR] [<threadId>] <name>: text  (msgId: …)`, `Friend request from <name> (<uid>)`, `Reaction ❤ on <msgId> in <threadId> by <name> (<uid>)`.
 
 The daemon reads your alias list at start, again within seconds of an alias set, changed or removed on any device, and every 30 minutes, and keeps it in the account's database for one-shot commands. When your own name changes on another device it rereads it.
 

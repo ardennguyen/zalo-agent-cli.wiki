@@ -34,6 +34,7 @@ Các bảng trong `zalo.db`:
 | `threads` | `threadId`, `type`, `name`, `lastUpdate`, `sync_timestamp`; với nhóm đã rời thì có thêm `leftAt`, `goneReason` và dấu xóa `deleteMarkerAt` |
 | `contacts` | `userId`, `name`, `phone` |
 | `user_aliases` | Biệt danh bạn đặt cho từng người (`userId`, `alias`), được daemon đang chạy cập nhật liên tục, và các lệnh chạy một lần dùng nó để gọi tên theo biệt danh trước |
+| `user_contact_names` | Tên Zalo hiển thị cho bạn về từng người khi nó khác tên Zalo của họ (`userId`, tên liên hệ), lấy từ danh sách bạn bè và các lần đọc hồ sơ, dùng sau biệt danh (engine 3.4.2) |
 | `last_online` | Thời điểm online gần nhất mà daemon đang chạy nghe được, cho `friend last-online --cached` |
 | `conv_state` | Theo từng hội thoại: dấu ghim, dấu chưa đọc, và chính tài khoản đã đọc tới đâu trên Zalo |
 | `sync_state` | Sổ sách dạng key/value: `lastConnectedAt`, `lastDisconnectedAt`, `lastFullSyncAt`, con trỏ hàng đợi, mốc lưu giữ, … |

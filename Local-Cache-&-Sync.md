@@ -34,6 +34,7 @@
 | `threads` | `threadId`, `type`, `name`, `lastUpdate`, `sync_timestamp`; for a group you left, `leftAt`, `goneReason` and the delete marker `deleteMarkerAt` |
 | `contacts` | `userId`, `name`, `phone` |
 | `user_aliases` | The alias you gave each person (`userId`, `alias`), kept current by a running daemon and used by one-shot commands to name people alias-first |
+| `user_contact_names` | The name Zalo shows you for each person when it differs from their Zalo name (`userId`, contact name), from friend lists and profile reads, used after the alias (engine 3.4.2) |
 | `last_online` | Last-online times a running daemon heard, for `friend last-online --cached` |
 | `conv_state` | Per conversation: pinned and unread marks, and how far the account itself has read it on Zalo |
 | `sync_state` | Key/value bookkeeping: `lastConnectedAt`, `lastDisconnectedAt`, `lastFullSyncAt`, queue cursors, the retention floor, … |

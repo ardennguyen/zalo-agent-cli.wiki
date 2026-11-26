@@ -38,7 +38,7 @@ Every `msg` subcommand that takes a thread accepts **`me`** for My Documents ("C
 
 **A group the account has left is refused before anything is sent** (engine 3.0.0). `msg send` and the other send commands check the local cache first: when the account left the group, was removed or blocked from it, or the group was disbanded, they exit 1 with `Group <id> is gone: … Nothing was sent.` If the account has been added back, the next message or the join event clears this. See [Groups](Groups#leaving-a-group-deletes-its-local-history-engine-300).
 
-**People are named by your alias for them first** (engine 3.0.0): `msg history`, `msg search` and their `--json` name each sender by the alias the account owner set, then their Zalo name, then their display name, then the uid, as Zalo's own apps do. `senderName` carries that value; `senderAlias` and `senderZaloName` sit beside it with the raw values (`senderZaloName` is the name the message carried). See [Friends](Friends#names-alias-first-engine-300).
+**People are named by your alias for them first** (engine 3.0.0): `msg history`, `msg search` and their `--json` name each sender by the alias the account owner set, then their contact name (engine 3.4.2), then their Zalo name, then their display name, then the uid, as Zalo does. `senderName` carries that value; `senderAlias` and `senderZaloName` sit beside it with the raw values (`senderZaloName` is the name the message carried). See [Friends](Friends#names-alias-first-engine-300).
 
 ## Message History
 

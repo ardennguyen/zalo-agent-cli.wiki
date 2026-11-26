@@ -37,8 +37,9 @@
 
 ## Names: alias first (engine 3.0.0)
 
-Every output names a person by **the alias the account owner set for them**, as Zalo's own apps do, then their Zalo name, then their display name, then the uid. This covers `listen` lines, JSONL and webhooks, the MCP buffer and every `zalo_*` reply, `msg history` / `msg search`, `conv` lists, `friend` and `group` commands, mentions, quoted messages (`replyTo`), reactions, typing and group events.
+Every output names a person by **the alias the account owner set for them**, as Zalo does, then **their contact name** (engine 3.4.2), then their Zalo name, then their display name, then the uid. This covers `listen` lines, JSONL and webhooks, the MCP buffer and every `zalo_*` reply, `msg history` / `msg search`, `conv` lists, `friend` and `group` commands, mentions, quoted messages (`replyTo`), reactions, typing and group events.
 
+- **The contact name** (engine 3.4.2) is the profile's `displayName` when it differs from its `zaloName`: the name the account knows the person by (with no alias, typically the name the owner's phone contacts give them), which is the name Zalo shows the owner. Friend lists and profile reads keep these names in the account's database (`user_contact_names`), so a message from that friend, a mention or a member list names them the same way without a request, and a stored 1-1 title follows a contact name that changed. A `displayName` equal to the alias is never taken as a contact name.
 - The existing name field carries that value (`senderName`, `dName`, `displayName`, `dpn`, `inviterName`); **`senderAlias` / `alias`** (the alias or `null`) and **`senderZaloName` / `zaloName`** (the name before the alias; on a message, the name it carried) are added beside it.
 - **Changed meaning:** `senderName` used to be the name a message carried. That name is now `senderZaloName`; `senderName` is alias first.
 - A 1-1 conversation is titled by the alias when shown; a group's title never is. Stored messages are not rewritten.

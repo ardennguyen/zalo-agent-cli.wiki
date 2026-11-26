@@ -98,7 +98,7 @@ Mỗi sự kiện là một đối tượng JSON (với `--json`, mỗi dòng st
 
 ### Tên: ưu tiên biệt danh của chủ tài khoản (engine 3.0.0)
 
-Mọi sự kiện gọi tên một người theo cách Zalo hiển thị cho bạn: **biệt danh bạn đặt cho họ**, rồi tên Zalo, rồi tên hiển thị, rồi uid. Một `message` có `senderName` (ưu tiên biệt danh; cũng nằm trong `dName`), kèm **`senderAlias`** (biệt danh của bạn, hoặc `null`) và **`senderZaloName`** (tên mà tin nhắn mang theo). Cảm xúc, đang soạn tin, sự kiện bạn bè và nhóm cũng gọi tên như vậy. Dòng dành cho người đọc ghi tên người gửi: `← [GR] [<threadId>] <tên>: nội dung  (msgId: …)`, `Friend request from <tên> (<uid>)`, `Reaction ❤ on <msgId> in <threadId> by <tên> (<uid>)`.
+Mọi sự kiện gọi tên một người theo cách Zalo hiển thị cho bạn: **biệt danh bạn đặt cho họ**, rồi tên liên hệ (engine 3.4.2: tên Zalo hiển thị cho bạn về họ, thường lấy từ danh bạ điện thoại; xem [Bạn bè](Bạn-Bè#tên-biệt-danh-trước-engine-300)), rồi tên Zalo, rồi tên hiển thị, rồi uid. Một `message` có `senderName` (ưu tiên biệt danh; cũng nằm trong `dName`), kèm **`senderAlias`** (biệt danh của bạn, hoặc `null`) và **`senderZaloName`** (tên mà tin nhắn mang theo). Cảm xúc, đang soạn tin, sự kiện bạn bè và nhóm cũng gọi tên như vậy. Dòng dành cho người đọc ghi tên người gửi: `← [GR] [<threadId>] <tên>: nội dung  (msgId: …)`, `Friend request from <tên> (<uid>)`, `Reaction ❤ on <msgId> in <threadId> by <tên> (<uid>)`.
 
 Daemon đọc danh sách biệt danh lúc khởi động, đọc lại trong vài giây sau khi một biệt danh được đặt, đổi hoặc xóa trên bất kỳ thiết bị nào, và mỗi 30 phút; danh sách được giữ trong cơ sở dữ liệu của tài khoản cho các lệnh chạy một lần. Khi tên của chính bạn đổi trên thiết bị khác, nó đọc lại tên đó.
 
