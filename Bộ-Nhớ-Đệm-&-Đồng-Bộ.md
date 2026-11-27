@@ -135,14 +135,16 @@ zalo-agent sync-mobile --from 2026-01-01   # mọi thứ từ đầu năm
 **Điện thoại của bạn là nguồn dữ liệu**, vì vậy nó phải hiện lời nhắc — lần chạy nào mà điện thoại im lặng là chưa đồng bộ được gì. Toàn bộ diễn ra trên một WebSocket Zalo duy nhất:
 
 1. Một **vòng hội thoại** (socket cmd 590) đánh thức điện thoại. Điện thoại hiện yêu cầu đồng bộ — bấm **"ĐỒNG BỘ NGAY"**. Một lần bấm đó dùng cho cả lần chạy.
-2. Sau đó là các **vòng tin nhắn**, chia thành các đợt tối đa 30 hội thoại (giới hạn của server). Chúng dùng lại lần xác nhận, nên bạn không bị hỏi lại.
-3. Mỗi đợt được tải về, giải mã bằng WASM `libzproto` của Zalo (tải và cache từ CDN của Zalo ở lần chạy đầu), giải nén Zstd và giải mã protobuf.
+2. Sau đó là các **vòng tin nhắn**, chia thành các đợt tối đa 30 hội thoại (giới hạn của server). Chúng dùng lại lần xác nhận, nên bạn không bị hỏi lại. Khi lần chạy hỏi hơn 10 hội thoại, một **vòng gần đây** đi trước, hỏi 10 hội thoại mới nhất, mỗi hội thoại 100 tin, để các cuộc trò chuyện mới nhất đọc được sau vài giây (engine 3.6.0).
+3. Mỗi đợt được tải về, giải mã bằng WASM `libzproto` của Zalo (tải và cache từ CDN của Zalo ở lần chạy đầu), giải nén Zstd và giải mã protobuf — trong hai luồng worker, trong khi luồng chính lưu (engine 3.6.0).
 4. Mỗi mã hội thoại ẩn danh được ánh xạ sang `threadId` số thật và tên thông qua danh sách bạn bè và nhóm, rồi được ghi qua cùng đường code mà `listen` dùng.
-5. Các phiên được giải phóng (cmd 591), xóa thanh báo đồng bộ trên điện thoại.
+5. Các phiên được giải phóng (cmd 591), cùng lúc ở cuối lần chạy, xóa thanh báo đồng bộ trên điện thoại.
+
+**Nhanh đến đâu (engine 3.6.0).** Tin nhắn văn bản về nhanh như Zalo nhận: các yêu cầu tin nhắn được gửi ngay khi có danh sách hội thoại, và tối đa 4 phiên được tải, giải mã và lưu cùng lúc trong khi điện thoại phục vụ các phiên tiếp theo. Việc tra tên (người không phải bạn bè, thành viên nhóm mà tài khoản chưa gặp) chạy song song với bản khôi phục thay vì chạy trước nó: tin nhắn được lưu ngay và tên người gửi được điền vào khi tra xong; nếu Zalo đang giới hạn việc tra cứu, tên chỉ được điền sau. Media và zCloud không bao giờ chặn tin nhắn văn bản: chúng đến sau, và trong [MCP server](MCP-Server-(VN)) một lần đồng bộ `messages` chạy được trong khi `media` hoặc `cloud` đang chạy.
 
 **Bản khôi phục chạy theo cách ứng dụng Zalo chạy** (engine 3.0.0):
 
-- Toàn bộ lịch sử trong một lần chạy. Hội thoại được hỏi theo từng đợt tối đa 30 phiên và được giải phóng từng cái một khi đã lưu xong; phiên nào điện thoại để im một phút thì chỉ phiên đó thất bại, và các hội thoại của nó được hỏi lại một lần ở cuối.
+- Toàn bộ lịch sử trong một lần chạy. Tối đa 30 phiên được hỏi trước so với các phiên đang lưu, và mọi phiên được giải phóng ở cuối lần chạy, cùng một lúc, như Zalo làm; phiên nào điện thoại để im một phút thì chỉ phiên đó thất bại, và các hội thoại của nó được hỏi lại một lần ở cuối.
 - Kết nối bị rớt được nối lại, tối đa ba lần: chỉ những đợt chưa về mới được hỏi lại, mọi thứ đã lưu đều được giữ. Zalo có thể yêu cầu bấm thêm một lần trên điện thoại; lần chạy sẽ báo.
 - **Lần chạy nhớ những gì đã hoàn tất.** Lần chạy bị dừng hoặc chỉ xong một phần sẽ được lần sau làm tiếp, chỉ hỏi những hội thoại chưa xong; hội thoại đã có tin mới kể từ đó chỉ được hỏi từ chỗ lần trước dừng. `--full-resync` quên tất cả.
 - Lần chạy không lưu được hết sẽ kết thúc là `partial`, không bao giờ là thành công, và không ghi nhận thành công: cơ chế "vừa đồng bộ gần đây" không bao giờ che phần việc còn dở.

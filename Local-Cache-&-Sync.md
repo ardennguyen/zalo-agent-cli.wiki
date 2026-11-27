@@ -135,14 +135,16 @@ zalo-agent sync-mobile --from 2026-01-01   # everything since New Year
 **Your phone is the data source**, which is why it must show a prompt — a run that leaves the phone silent has not synced anything. The flow, all over the one Zalo WebSocket:
 
 1. A **conversation round** (socket cmd 590) wakes your phone. It shows a sync request — tap **"ĐỒNG BỘ NGAY"**. That one tap covers the whole run.
-2. **Message rounds** follow, sharded into batches of ≤30 conversations (the server's cap). They inherit the confirmation, so you are not asked again.
-3. Each batch is fetched, decrypted with Zalo's `libzproto` WASM (downloaded and cached from Zalo's CDN on first run), Zstd-decompressed and protobuf-decoded.
+2. **Message rounds** follow, sharded into batches of ≤30 conversations (the server's cap). They inherit the confirmation, so you are not asked again. When the run asks for more than 10 conversations, a first **recent round** asks for the 10 most recent ones, 100 messages each, so your newest chats are readable within seconds (engine 3.6.0).
+3. Each batch is fetched, decrypted with Zalo's `libzproto` WASM (downloaded and cached from Zalo's CDN on first run), Zstd-decompressed and protobuf-decoded — in two worker threads, while the main thread stores (engine 3.6.0).
 4. Each opaque conversation id is mapped to its real numeric `threadId` and name via your friend and group lists, then written through the same code path `listen` uses.
-5. Sessions are disposed (cmd 591), clearing the sync banner on the phone.
+5. Sessions are disposed (cmd 591), together at the end of the run, clearing the sync banner on the phone.
+
+**How fast (engine 3.6.0).** The text arrives as fast as Zalo gets it: the message requests go out as soon as the conversation list is in, and up to 4 sessions are downloaded, decoded and stored at once while the phone serves the next ones. Name lookups (people who are not your friends, group members the account has not seen) run beside the restore instead of before it: a message is stored at once and its sender's name is filled in when the lookup answers, and if Zalo is limiting lookups the names are simply filled in later. Media and zCloud never hold the text up: they come after it, and in the [MCP server](MCP-Server) a `messages` sync runs while a `media` or `cloud` one does.
 
 **A restore runs the way Zalo's own apps run it** (engine 3.0.0):
 
-- The whole history in one run. Conversations are asked for in waves of up to 30 sessions and released one at a time once stored; a session the phone leaves idle for a minute fails alone, and its conversations are asked for once more at the end.
+- The whole history in one run. Up to 30 sessions are asked for ahead of the ones being stored, and every session is released at the end of the run, all at once, as Zalo does; a session the phone leaves idle for a minute fails alone, and its conversations are asked for once more at the end.
 - A dropped connection is resumed, up to three times: only the batches that never arrived are asked for again, and everything already stored is kept. Zalo may ask for one more tap on the phone; the run says so.
 - **A run remembers what it settled.** A killed or partial run is finished by the next one, which asks only for the conversations that did not finish; a conversation that has moved on since is asked for only from where the last run stopped. `--full-resync` forgets all of it.
 - A run that could not save everything ends as `partial`, never as success, and records no success: the "already synced recently" shortcut never hides unfinished work.
