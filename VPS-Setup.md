@@ -42,7 +42,7 @@ timers: zalo-fleet-check (5 min) · zalo-mcp-purge (hourly) · zalo-backup (nigh
 
 Run as your admin user over SSH. `<ver>` is the exact engine version you deploy (pin it; never `@latest` on a server).
 
-1. **Host.** Ubuntu 24.04, Node 22, `sudo apt install caddy polkitd`, then the service user and the engine:
+1. **Host.** Ubuntu 24.04, Node 26 (LTS), `sudo apt install caddy polkitd`, then the service user and the engine:
    ```bash
    sudo adduser --system --group --home /home/zalo zalo
    sudo npm install -g @ardennguyen/zalo-agent-cli@<ver>

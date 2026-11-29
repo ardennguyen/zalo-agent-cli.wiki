@@ -42,7 +42,7 @@ timer: zalo-fleet-check (5 phút) · zalo-mcp-purge (mỗi giờ) · zalo-backup
 
 Chạy bằng user quản trị qua SSH. `<ver>` là đúng phiên bản engine bạn triển khai (ghim phiên bản; không dùng `@latest` trên server).
 
-1. **Máy chủ.** Ubuntu 24.04, Node 22, `sudo apt install caddy polkitd`, rồi user dịch vụ và engine:
+1. **Máy chủ.** Ubuntu 24.04, Node 26 (LTS), `sudo apt install caddy polkitd`, rồi user dịch vụ và engine:
    ```bash
    sudo adduser --system --group --home /home/zalo zalo
    sudo npm install -g @ardennguyen/zalo-agent-cli@<ver>
