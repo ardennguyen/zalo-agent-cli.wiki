@@ -1,13 +1,18 @@
 # Labels (`label`)
 
-> **Asks first (engine 3.0.0):** A `label update` that removes a label. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
+> **Asks first (engine 3.0.0):** `label delete`, and a `label update` that removes a label. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
 
 | Command | Description |
 |---------|-------------|
 | `label list` | List all labels |
+| `label create <text> [--color <hex>] [--emoji <emoji>]` | Create one label (1 to 30 characters). A name another label already has, ignoring case and diacritics, is refused. Default color: the first palette color no label uses |
+| `label rename <idOrText> <newText>` | Rename a label given by id or name; its color and conversations stay |
+| `label delete <idOrText> [-y\|--dry-run]` | Delete a label given by id or name; its conversations stay, untagged. Asks first |
 | `label update <json> [-y\|--dry-run]` | Replace labels with a raw JSON payload. Asks first when a label would be removed |
 
-**2 commands.** From an AI agent: the MCP tool `zalo_label`, whose `assign` / `unassign` put a label on a conversation and take an optional `threadType` (`"dm"` or `"group"`) per thread (engine 3.0.0).
+**5 commands.** From an AI agent: the MCP tool `zalo_label`, with the actions `create` (`labelText`, `color`, `emoji`), `rename` (`labelId` or `labelText`, `newText`) and `delete` (`labelId` or `labelText`; `confirm`, `dryRun`), and `assign` / `unassign` put a label on a conversation and take an optional `threadType` (`"dm"` or `"group"`) per thread (engine 3.0.0).
+
+**`create`, `rename` and `delete` change one label** (engine 3.6.3) and leave the rest of the list as it is: each reads the list and its version, changes that one entry and sends the list back with that version. When the list changed meanwhile (another device), it reads again and retries once, then fails with a clear message. `--json` replies with the label (`labelId`, `text`, `color`, `emoji`) and the new version.
 
 From engine 3.0.0:
 
@@ -18,7 +23,7 @@ From engine 3.0.0:
 
 ## `label update` payload
 
-`update` is a **whole-list replace**, not a patch — whatever you pass becomes the complete label set. Read the current state first, edit it, then send it back:
+To add, rename or delete one label, use `create`, `rename` or `delete` above. `update` is a **whole-list replace**, not a patch — whatever you pass becomes the complete label set. Read the current state first, edit it, then send it back:
 
 ```bash
 # 1. Read the current labels (and the version number)
