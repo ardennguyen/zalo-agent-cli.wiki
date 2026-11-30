@@ -1,6 +1,6 @@
 # MCP Server (Tích hợp AI Agent)
 
-Kết nối Claude Code, Google Gemini Connected Apps (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 37 tools cho AI agent đọc, chờ tin nhắn đến, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, gắn/gỡ nhãn hội thoại, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, kiểm tra hoặc khôi phục cache cục bộ, chạy các lời gọi đọc/ghi khác của Zalo (`zalo_read`, `zalo_write`), và từ engine 3.0.0 làm được mọi việc khác của CLI cá nhân: hội thoại, hồ sơ, trả lời tự động, tin nhắn nhanh, danh mục sản phẩm, ngân hàng, zCloud, sticker và liên kết.
+Kết nối Claude Code, Google Gemini Connected Apps (hoặc bất kỳ MCP client nào) với hội thoại Zalo. MCP server cung cấp 39 tools cho AI agent đọc, chờ tin nhắn đến, tìm kiếm, phân tích, và trả lời tin nhắn Zalo (kể cả lịch sử, link preview, danh thiếp và media) theo thời gian thực — cùng với tra cứu người dùng, gắn/gỡ nhãn hội thoại, thả cảm xúc, thu hồi, chuyển tiếp, xóa tin nhắn, quản lý nhắc hẹn, ghi chú/ghim tin, bình chọn nhóm, xem thành viên nhóm và các hội thoại gần đây, kiểm tra hoặc khôi phục cache cục bộ, chạy các lời gọi đọc/ghi khác của Zalo (`zalo_read`, `zalo_write`), và từ engine 3.0.0 làm được mọi việc khác của CLI cá nhân: hội thoại, hồ sơ, trả lời tự động, tin nhắn nhanh, danh mục sản phẩm, ngân hàng, zCloud, sticker và liên kết.
 
 > **Engine 3.0.0 thay đổi hợp đồng của tool.** Tool chỉ nhận và trả về `msgId` và `userId` (các tên cũ `id`, `messageId` và `uid` đã bị bỏ), `threadType` là `"dm"` hoặc `"group"` ở mọi tham số và kết quả, mọi id là chuỗi, thao tác phá hủy được hỏi trước ([Xác nhận trước thao tác phá hủy](#xác-nhận-trước-thao-tác-phá-hủy-engine-300)), mọi người được gọi bằng biệt danh bạn đặt trước tiên ([Tên: biệt danh của bạn trước](#tên-biệt-danh-của-bạn-trước-engine-300)), và server HTTP mặc định chạy [on-demand](#hiện-diện-on-demand-engine-300). Client viết cho 2.5.x mà truyền `threadType: 0`/`1` hoặc đọc `messageId` cần được cập nhật. Xem [Một khái niệm, một tên](#một-khái-niệm-một-tên-engine-258).
 
@@ -146,7 +146,9 @@ Lọc nhiễu — chỉ theo dõi DM, hoặc chỉ nhóm cụ thể:
 | `zalo_cloud` | Chỉ mục zCloud cục bộ: `summary` (`top`; bỏ trống là mọi hội thoại), `plan` và `apply` (được bảo vệ; xóa các tin chứa mục trong kế hoạch trên mọi thiết bị, không hoàn tác được, theo trang 60 mục, dừng một hội thoại ở lần lỗi đầu tiên; mọi mục khớp nếu không có `limit`) (engine 3.0.0) | `action`, `threadIds?`, `kinds?`, `olderThanDays?`, `largerThanMb?`, `limit?`, `onlySavedLocally?`, `includeGroups?`, `includeMyCloud?` |
 | `zalo_sticker` | `search` sticker theo từ khóa, và `detail` (engine 3.0.0) | `action`, `keyword?`, `stickerIds?` |
 | `zalo_link` | `preview` một liên kết, và `scan` xem Zalo có coi nó là an toàn không (engine 3.0.0) | `action`, `url` |
-| `zalo_official` | Chạy một lệnh API [Official Account](Official-Account-(VN)) (`oa …`, `zbs …`, `social …`) theo tên lệnh CLI, trên các lần đăng nhập chính thức của chủ tài khoản, không bao giờ dùng tài khoản cá nhân. Bỏ `command` để liệt kê mọi lệnh cùng đối số và tùy chọn; lệnh có bảo vệ nhận `confirm` / `dryRun` (engine 3.0.0) | `command?`, `args?`, `options?` (tên cờ CLI không có dấu gạch), `confirm?`, `dryRun?`, `ticket?` |
+| `zalo_official` | Chạy một lệnh API [Official Account](Official-Account-(VN)) (`oa …`, `zbs …`, `social …`) hoặc một lệnh [Zalo Bot](Zalo-Bot-(VN)) (`bot …`, engine 3.7.0) theo tên lệnh CLI, trên các lần đăng nhập chính thức của chủ tài khoản, không bao giờ dùng tài khoản cá nhân. Bỏ `command` để liệt kê mọi lệnh cùng đối số và tùy chọn; lệnh có bảo vệ nhận `confirm` / `dryRun` (engine 3.0.0) | `command?`, `args?`, `options?` (tên cờ CLI không có dấu gạch), `confirm?`, `dryRun?`, `ticket?` |
+| `zalo_file` | Kho tải lên của tài khoản, cho client ở máy khác: `upload_begin` (một `uploadUrl` dùng một lần để `PUT` tệp lên, và `fileId` tệp sẽ có), `upload` (`data` hoặc `url`), `info`, `list`, `delete`; các tool nhận tệp sau đó nhận `{fileId}` (engine 3.4.0) | `action`, `fileId?`, `name?`, `data?`, `url?` |
+| `zalo_inbox` | Người gọi là ai trong các agent dùng chung tài khoản: `whoami`, `status` (`listening` / `away`), `agents`, và `route_test` (ai sẽ nhận một tin và vì sao, không thay đổi gì) (engine 3.6.3) | `action`, `status?`, `note?` |
 
 Mọi thao tác được bảo vệ còn nhận `confirm`, `dryRun` và `ticket` ([Xác nhận trước thao tác phá hủy](#xác-nhận-trước-thao-tác-phá-hủy-engine-300)). Tên action theo lệnh con CLI, dùng `_` thay cho `-`. Các tool của engine 3.0.0, `zalo_friend`, `zalo_group` và `zalo_send_message` từ chối tham số không nhận thay vì bỏ qua.
 
@@ -369,6 +371,25 @@ Khoảng thời gian chỉ đọc cache, vì server Zalo không có gì cũ hơn
 
 Server always-on (hoặc `presence.onKick: "exit"`) vẫn thoát với **mã 3** khi bị đá ra, để lại `kicked.json`. Daemon bị đăng xuất chỉ thoát với **mã 4** khi đặt `ZALO_EXIT_ON_SIGNED_OUT=1`. Unit systemd đi kèm không khởi động lại với cả hai mã.
 
+### Cuộc trò chuyện của Zalo Bot (`zb:`) (engine 3.7.0)
+
+Khi daemon của tài khoản chạy một [Zalo Bot](Zalo-Bot-(VN)) (có khối `bots` và một bot đã gắn qua admin API; không có thì không gì thay đổi), tin người ta gửi cho bot đến các agent như mọi tin:
+
+- **Thread và tin.** `threadId` là `zb:<bot>:<chat>`, `msgId` là `zb:<bot>:<message_id>`, và tin có `channel: {kind: "bot", bot, botId, event}`. `senderId` là mã Zalo cấp cho người đó riêng với bot, không phải mã của họ trên tài khoản. Engine lưu từng tin (Bot API không giữ lịch sử) và tải ngay ảnh, giọng nói hay tệp của tin; webhook của tài khoản nhận nó như mọi tin.
+- **Trả lời.** `zalo_send_message` tới threadId `zb:` gửi qua bot: `text` (markdown trừ khi `format: "plain"`; quá 2.000 ký tự theo cách Zalo đếm, đơn vị mã UTF-16, thì tách thành nhiều tin, không bao giờ cắt giữa một emoji), `files` / `filePath` (JPEG/PNG/WebP gửi như ảnh với text làm chú thích, `.aac` như tin thoại, các loại được chấp nhận khác như tệp), `voiceUrl` và `sticker` (mã sticker). Mỗi lần gửi theo nhịp (Mặc định một tin mỗi giây mỗi cuộc trò chuyện, mười tin mỗi giây mỗi bot) và được tính vào hạn mức tháng. `zalo_conversation {action: "typing"}` hiện bot đang gõ.
+- **Đọc.** `zalo_get_messages`, `zalo_wait_for_message`, `zalo_mark_read`, `zalo_search_messages`, `zalo_view_media` và các danh sách cuộc trò chuyện dùng được cho cuộc trò chuyện của bot; `zalo_get_history` chỉ đọc kho.
+- **Tuyến.** Một tuyến nhận điều kiện `match.channel`: `personal` (tài khoản cá nhân), `bot:<tên>` (một bot), `bot:*` (bot bất kỳ), hoặc một danh sách các giá trị đó. `handler` của bot quyết định trước: `companion` (Mặc định), `agent:<slug>`, hoặc `routes` (bảng tuyến). `route_test` của `zalo_inbox` và `POST /access/<ownId>/route-test` của admin API nhận `message.channel` để thử một tin bot.
+- **Trạng thái.** Mỗi thay đổi trạng thái của bot (`polling`, `webhook`, `idle` kèm lý do, `token_invalid`, hạn mức `warning` / `reached`) là một sự kiện `bot` trên webhook của tài khoản và luồng của fleet controller.
+
+| Lỗi | Khi nào |
+|---|---|
+| `BOT_UNSUPPORTED` | Việc bot không làm được (trích dẫn, nhắc tên, thẻ liên kết hay danh thiếp, video, thẻ ngân hàng, chuyển khoản QR, mức khẩn), và mọi tool trừ gửi, đọc và `typing` khi nhận mã `zb:` |
+| `BOT_NO_CONTACT` | Chưa ai trong cuộc trò chuyện đó nhắn cho bot: Zalo chỉ cho bot nhắn người đã nhắn nó |
+| `BOT_IDLE` | Phiên đăng nhập của tài khoản hỏng, bị đăng xuất, nhường cho phiên khác hoặc bị đá ra: bot không làm gì cho tới khi phiên ổn |
+| `BOT_QUOTA` | Đã dùng hết hạn mức tháng (`quota.monthly`, Mặc định 3.000), hoặc lỗi 429 của Zalo |
+| `BOT_TOKEN_INVALID`, `BOT_NOT_ALLOWED`, `BOT_CONTENT_REFUSED` | Lỗi 401 của Zalo (gắn token mới), 422 (bot không được nhắn cuộc trò chuyện này), 423 (từ ngữ bị cấm); không thử lại |
+| `BOT_UNAVAILABLE` | Lỗi 403, 503 của Zalo hoặc không trả lời, sau ba lần thử |
+
 ### MCP **không** expose những gì
 
 Từ engine 3.0.0, mọi lệnh CLI đều có hành động MCP tương ứng, trừ các lệnh **chỉ có trên CLI** sau, mỗi lệnh được giữ khỏi agent có chủ đích:
@@ -384,7 +405,7 @@ Từ engine 3.0.0, mọi lệnh CLI đều có hành động MCP tương ứng, 
 | `fleet …`, `presence status\|wake\|park` | Các daemon trên máy và thao tác ghi đè socket của người vận hành; `presence resume` là `zalo_profile` `presence_resume` ([Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM)) |
 | `profile lost-focus` | Tín hiệu hiện diện của client, vô nghĩa với server |
 | `cloud get`, `cloud key …` | Có thể nhận khóa zCloud của tài khoản, hoặc đăng ký một thiết bị để lấy khóa: việc của người vận hành. Khóa không bao giờ được đi qua agent hay tham số tool; `zalo_view_media` dùng khóa đã lưu |
-| `oa login\|setup\|init\|listen`, `social setup\|login` | Nhận app secret hoặc token, hoặc đăng nhập qua trình duyệt; `oa listen` là một máy chủ webhook chạy lâu dài. Mọi lệnh `oa`, `zbs` và `social` khác là `zalo_official` |
+| `oa login\|setup\|init\|listen`, `social setup\|login`, `bot login`, `bot webhook set` | Nhận app secret, token hoặc secret webhook, hoặc đăng nhập qua trình duyệt; `oa listen` là một máy chủ webhook chạy lâu dài. Mọi lệnh `oa`, `zbs`, `social` và `bot` khác là `zalo_official` |
 
 AI agent dùng chúng bằng cách gọi `zalo-agent <lệnh> --json` (hoặc `zalo-mcp <lệnh> --json`) khi người vận hành cho phép.
 
@@ -661,3 +682,4 @@ Zalo hiển thị nguyên văn `**đậm**` và `- mục`: chữ đậm, gạch 
 - [Lắng nghe](Lắng-Nghe) — lựa chọn còn lại, kiểu push (không chạy song song trên cùng một tài khoản)
 - [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) — nơi lưu bền vững mà server ghi vào, tách khỏi buffer để polling của nó
 - [Official Account (VN)](Official-Account-(VN)) — các API chính thức (`oa`, `zbs`, `social`), qua MCP bằng `zalo_official`
+- [Zalo Bot (VN)](Zalo-Bot-(VN)) — `bot …`, và cuộc trò chuyện của bot trong daemon của tài khoản (engine 3.7.0)

@@ -59,7 +59,7 @@ máy chủ đang chạy. Tệp và biến môi trường chỉ được đọc m
 Chính sách nhận `confirmMode`, `hiddenChats`, `allowPinArgument`, `ownMyDocuments`, `approval.*`, `media.deliver`, `media.inlineMaxBytes`,
 `media.allowDeliver`, `media.linkTtl`, `media.tempfileTtl`, `media.linkAuth`, `media.linkRateLimit`,
 `media.capability.*`, `media.autoOpen`, `webhook`, `webhookBatchSize`, `webhookMaxAge`, `quota.*`, `retention.*`,
-`groups.onLeave`, `presence.*` và `session.renew.*` (`presence.alwaysOn.*` chỉ có trong chính sách của tenant hoặc người dùng;
+`groups.onLeave`, `presence.*`, `session.renew.*`, `bots` và `botEvents` (chỉ trong chính sách riêng của tài khoản; engine 3.7.0) (`presence.alwaysOn.*` chỉ có trong chính sách của tenant hoặc người dùng;
 `quota.tenant.*` chỉ có trong chính sách của tenant). Khóa chỉ đọc khi khởi động (`httpPort`, `host`, `publicUrl`, `tls`,
 `oauth`, `trustedProxies`, `admin`, `media.downloadDir`, bộ cung cấp khóa và các tùy chọn của nó, `accounts`) và mọi bí
 mật (`webhookSecret`) bị từ chối với `restartRequired`; khóa khác bị từ chối vì không biết. Các tệp được niêm phong bằng
@@ -297,6 +297,7 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `ZALO_MEDIA_DIR` |  | thư mục gốc media tải về | `--media-dir` | `media.downloadDir` (chỉ MCP server) |
 | `ZALO_OA_DIR` |  | credentials Official Account. Mặc định `~/.zalo-agent` | `--oa-dir` |  |
 | `ZALO_OA_APP_SECRET`, `ZALO_SOCIAL_APP_SECRET` |  | app secret cho `oa login` / `oa init`, và cho `social setup` / `social login`, khi không truyền `--secret` (cờ hiện ra trong danh sách tiến trình). Không có cả hai thì hỏi tại một dấu nhắc không hiện ký tự trong terminal | `--secret` |  |
+| `ZALO_BOT_TOKEN`, `ZALO_BOT_WEBHOOK_SECRET`, `ZALO_BOT_API_BASE` |  | Zalo Bot: token mà `bot login` lưu (nếu không có thì `--token-stdin` hoặc lời nhắc không hiện ký tự; không bao giờ là cờ), secret mà `bot webhook set` đăng ký (nếu không có thì `--secret-stdin`, nếu không thì tạo mới và hiện một lần), và địa chỉ Bot API khác (Mặc định: `https://bot-api.zaloplatforms.com`; https, hoặc http trên host loopback). Token được niêm phong trong `<ZALO_OA_DIR>/bots/bots.json`. Xem [Zalo Bot](Zalo-Bot-(VN)) (engine 3.7.0) | | |
 | `ZALO_ACCOUNT` |  | tài khoản cho lệnh chạy một lần | `--account` |  |
 | `ZALO_ENV_FILE` |  | thêm một `.env` để nạp | `--env-file` |  |
 | `ZALO_MCP_HTTP_PORT` | có | phục vụ HTTP/HTTPS trên port này thay vì stdio | `--http` | `httpPort` |
@@ -403,6 +404,8 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `hiddenChats` | chưa đặt (= `exclude`) | `exclude`, `contentless` hoặc `include`: agent thấy gì về trò chuyện ẩn (xem biến ở trên) |
 | `allowPinArgument` | chưa đặt (= `false`) | `true` cho các tool trò chuyện ẩn nhận PIN qua input; khi đó PIN nằm trong log của client |
 | `ownMyDocuments` | chưa đặt (= `false`) | `true` chuyển tin của chủ tài khoản trong My Documents của mình tới agent, có `isSelf: true` (xem biến ở trên; engine 3.3.1) |
+| `bots` | chưa đặt (không bot nào chạy, không gì thay đổi) | `{<bot>: {mode, handler, enabled, pollTimeout, webhookUrl, pacing, quota}}`: các Zalo Bot của tài khoản mà daemon chạy (mặc định: `webhook` khi bot có `webhookUrl`, nếu không thì `poll` (chỉ để phát triển và thử nghiệm: Zalo không giữ hàng đợi), `companion`, `true`, `30` (tối đa 50), `1s` mỗi cuộc trò chuyện, `10` lần mỗi giây mỗi bot, `3000` mỗi tháng); token đến qua admin API, không bao giờ ở đây. Cũng là khóa chính sách, chỉ trong chính sách riêng của tài khoản (xem [Zalo Bot](Zalo-Bot-(VN)#trong-daemon-của-tài-khoản-kênh-bot); engine 3.7.0) |
+| `botEvents` | chưa đặt | `{url}`: luồng sự kiện của edge mà các bot chế độ webhook được kéo từ đó (xem [Zalo Bot](Zalo-Bot-(VN)#4-chế-độ-webhook-luồng-sự-kiện-của-edge); engine 3.7.0) |
 | `approval.secret` | không đặt (= `auto`) | `auto`, `pin`, `password` hoặc `none`: trang duyệt hỏi thêm gì ngoài một cú bấm (xem biến ở trên) |
 | `approval.deliver` | không đặt (= `result`) | `result`, `webhook` hoặc `both`: link của trang dùng một lần được gửi đi đâu |
 | `groupConfirm` | | đã lỗi thời: `false` nghĩa là `confirmMode: "off"` khi chưa đặt chế độ xác nhận |
@@ -535,7 +538,7 @@ CRM cần ba thứ từ một tài khoản: **nghe** tin mới, **gửi**, và *
 
 **Nghe: kéo.** `GET /events/wait?timeout=55&since=<cursor>` trả về mọi tin đang chờ trong bộ đệm (`&limit=<n>` giới hạn số tin), hoặc `{"status":"timeout"}`, kèm cursor để tiếp tục. Phản hồi có `messages` (đúng thứ tự), `count`, `hasMore` và `cursor` là của tin **cuối**, nên `since=<cursor>` tiếp tục đúng chỗ lô vừa kết thúc; `message` là tin đầu. **Thay đổi không tương thích ở 3.0.0:** trước đây mặc định là một tin mỗi lần gọi; client chỉ đọc `message` rồi đi tiếp từ `cursor` giờ sẽ bỏ sót phần còn lại của lô: hãy đọc `messages`, hoặc gửi `limit=1`. Khi có `limit`, để xả một đống tồn, gọi lại ngay khi `hasMore` còn true; `settle=200` (ms, tối đa 5000) chờ thêm chừng đó sau tin đầu tiên để một đợt tin đến dồn vào một phản hồi. `limit` và `settleMs` cũng có ở tool `zalo_wait_for_message` và ở `mcp wait --limit --settle`. Bộ đệm phía sau giữ tối đa `limits.bufferMaxSize` tin cho mỗi thread trong `limits.bufferMaxAge` (mẫu CRM nâng cả hai lên 2.000 và 6 giờ). Quá mức đó, đọc cache bằng `zalo_get_history` / `zalo_get_messages`.
 
-**Gửi.** Một lời gọi JSON-RPC tới `POST /mcp`: [`clients/crm-send-message.sh`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/config-samples/clients/crm-send-message.sh). Gửi `Accept: application/json, text/event-stream` (thiếu một trong hai, máy chủ trả 406); phản hồi là một dòng SSE `data:`, và gửi thành công trả về `{"success":true,"msgId":…,"cliMsgId":…,"threadType":"dm"}` (`threadType` là `"dm"` hoặc `"group"`, trong lời gọi cũng như trong phản hồi). `threadId` là id người dùng cho tin nhắn riêng hoặc id nhóm cho nhóm. Mỗi request `/mcp` dựng một máy chủ mới với đủ 37 tool, tốn vài mili giây CPU: ổn cho CRM, và là lý do một tài khoản chạm trần khoảng 60–170 request/giây (xem [`docs/deployment.vi.md`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/deployment.vi.md) §1.4).
+**Gửi.** Một lời gọi JSON-RPC tới `POST /mcp`: [`clients/crm-send-message.sh`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/config-samples/clients/crm-send-message.sh). Gửi `Accept: application/json, text/event-stream` (thiếu một trong hai, máy chủ trả 406); phản hồi là một dòng SSE `data:`, và gửi thành công trả về `{"success":true,"msgId":…,"cliMsgId":…,"threadType":"dm"}` (`threadType` là `"dm"` hoặc `"group"`, trong lời gọi cũng như trong phản hồi). `threadId` là id người dùng cho tin nhắn riêng hoặc id nhóm cho nhóm. Mỗi request `/mcp` dựng một máy chủ mới với đủ 39 tool, tốn vài mili giây CPU: ổn cho CRM, và là lý do một tài khoản chạm trần khoảng 60–170 request/giây (xem [`docs/deployment.vi.md`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/deployment.vi.md) §1.4).
 
 **Bắt kịp.** Sau thời gian ngừng, hỏi những gì đã lỡ: `zalo_get_history` theo từng thread (đặt `since` là lúc dừng, hoặc dùng `last`, thì tool trả các tin trong khoảng đó từ cũ đến mới và phân trang bằng `nextSince`), hoặc `zalo-agent sync --from <date>` (có thể yêu cầu chủ tài khoản xác nhận trên điện thoại).
 
@@ -602,7 +605,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://HOST:PORT/status | head -c 400
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://HOST:PORT/mcp
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://HOST:PORT/mcp -H 'Authorization: Bearer wrong'
 
-# các tool được phục vụ (mong đợi 37 tên):
+# các tool được phục vụ (mong đợi 39 tên):
 curl -s http://HOST:PORT/mcp -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | grep -o '"name":"zalo_[a-z_]*"' | wc -l

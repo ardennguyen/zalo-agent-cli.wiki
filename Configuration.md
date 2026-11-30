@@ -59,7 +59,7 @@ Files and the environment are read once at start; the policy is read again on ev
 The policy takes `confirmMode`, `hiddenChats`, `allowPinArgument`, `ownMyDocuments`, `approval.*`, `media.deliver`, `media.inlineMaxBytes`,
 `media.allowDeliver`, `media.linkTtl`, `media.tempfileTtl`, `media.linkAuth`, `media.linkRateLimit`,
 `media.capability.*`, `media.autoOpen`, `webhook`, `webhookBatchSize`, `webhookMaxAge`, `quota.*`, `retention.*`,
-`groups.onLeave`, `presence.*` and `session.renew.*` (`presence.alwaysOn.*` only in a tenant's or a user's policy; `quota.tenant.*` only
+`groups.onLeave`, `presence.*`, `session.renew.*`, `bots` and `botEvents` (an account's own policy only; engine 3.7.0) (`presence.alwaysOn.*` only in a tenant's or a user's policy; `quota.tenant.*` only
 in a tenant's).
 A key read only at start (`httpPort`, `host`, `publicUrl`, `tls`, `oauth`, `trustedProxies`, `admin`,
 `media.downloadDir`, the key provider and its options, `accounts`) and every secret (`webhookSecret`) is refused with
@@ -297,6 +297,7 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `ZALO_MEDIA_DIR` |  | downloaded media root | `--media-dir` | `media.downloadDir` (MCP server only) |
 | `ZALO_OA_DIR` |  | Official Account credentials. Default `~/.zalo-agent` | `--oa-dir` |  |
 | `ZALO_OA_APP_SECRET`, `ZALO_SOCIAL_APP_SECRET` |  | the app secret for `oa login` / `oa init`, and for `social setup` / `social login`, when `--secret` is not given (a flag shows in the process list). Without either, a terminal is asked at a prompt that does not echo | `--secret` |  |
+| `ZALO_BOT_TOKEN`, `ZALO_BOT_WEBHOOK_SECRET`, `ZALO_BOT_API_BASE` |  | Zalo Bot: the token `bot login` stores (else `--token-stdin` or a prompt that does not echo; never a flag), the secret `bot webhook set` registers (else `--secret-stdin`, else a new one shown once), and another Bot API base (Default: `https://bot-api.zaloplatforms.com`; https, or http on a loopback host). Tokens are sealed in `<ZALO_OA_DIR>/bots/bots.json`. See [Zalo Bot](Zalo-Bot) (engine 3.7.0) | | |
 | `ZALO_ACCOUNT` |  | account for one-shot commands | `--account` |  |
 | `ZALO_ENV_FILE` |  | an extra `.env` to load | `--env-file` |  |
 | `ZALO_MCP_HTTP_PORT` | yes | serve HTTP/HTTPS on this port instead of stdio | `--http` | `httpPort` |
@@ -404,6 +405,8 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `hiddenChats` | unset (= `exclude`) | `exclude`, `contentless` or `include`: what agents see of hidden chats (see the variable above) |
 | `allowPinArgument` | unset (= `false`) | `true` lets the hidden-chat tools take the PIN as an input; it then sits in the client's logs |
 | `ownMyDocuments` | unset (= `false`) | `true` passes the owner's own My Documents messages to the agents, marked `isSelf: true` (see the variable above; engine 3.3.1) |
+| `bots` | unset (no bot runs, nothing changes) | `{<bot>: {mode, handler, enabled, pollTimeout, webhookUrl, pacing, quota}}`: the account's Zalo Bots its daemon runs (defaults: `webhook` when the bot has a `webhookUrl`, else `poll` (development and tests only: Zalo keeps no queue), `companion`, `true`, `30` (at most 50), `1s` per chat, `10` a second per bot, `3000` a month); tokens come through the admin API, never here. Also a policy key, in an account's own policy only (see [Zalo Bot](Zalo-Bot#in-an-accounts-daemon-the-bot-channel); engine 3.7.0) |
+| `botEvents` | unset | `{url}`: the edge's event stream webhook-mode bots are pulled from (see [Zalo Bot](Zalo-Bot#4-webhook-mode-the-edges-event-stream); engine 3.7.0) |
 | `approval.secret` | unset (= `auto`) | `auto`, `pin`, `password` or `none`: what an approve page asks besides a click (see the variable above) |
 | `approval.deliver` | unset (= `result`) | `result`, `webhook` or `both`: where a one-time page's link goes |
 | `admin.tokenFile` | `null` | see `ZALO_MCP_ADMIN_TOKEN_FILE` |
@@ -535,7 +538,7 @@ A CRM needs three things from an account: to **hear** new messages, to **send**,
 
 **Hear: pull.** `GET /events/wait?timeout=55&since=<cursor>` returns every message already waiting in the buffer (`&limit=<n>` caps how many), or `{"status":"timeout"}`, with a cursor to resume from. The reply has `messages` (in order), `count`, `hasMore` and `cursor`, the **last** message's, so `since=<cursor>` continues exactly where the batch ended; `message` is the first. **Breaking in 3.0.0:** the default was one message per call; a client that reads only `message` and continues from `cursor` now skips the rest of the batch: read `messages`, or send `limit=1`. With a `limit`, drain a backlog by calling again at once while `hasMore` is true; `settle=200` (ms, at most 5000) waits that long after the first message so a burst lands in one reply. The same `limit` and `settleMs` exist on the `zalo_wait_for_message` tool and as `mcp wait --limit --settle`. The buffer behind it holds up to `limits.bufferMaxSize` messages per thread for `limits.bufferMaxAge` (the CRM sample raises both to 2,000 and 6 h). Past that, read the cache with `zalo_get_history` / `zalo_get_messages`.
 
-**Send.** A JSON-RPC call to `POST /mcp`: [`clients/crm-send-message.sh`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/config-samples/clients/crm-send-message.sh). Send `Accept: application/json, text/event-stream` (without both the server answers 406); the reply is one SSE `data:` line, and a successful send returns `{"success":true,"msgId":…,"cliMsgId":…,"threadType":"dm"}` (`threadType` is `"dm"` or `"group"`, in the call as in the reply). `threadId` is a user id for a direct message or a group id for a group. Each `/mcp` request builds a fresh server with all 37 tools, which costs a few milliseconds of CPU: fine for a CRM, and the reason one account tops out at roughly 60–170 requests/s (see [`docs/deployment.md`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/deployment.md) §1.4).
+**Send.** A JSON-RPC call to `POST /mcp`: [`clients/crm-send-message.sh`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/config-samples/clients/crm-send-message.sh). Send `Accept: application/json, text/event-stream` (without both the server answers 406); the reply is one SSE `data:` line, and a successful send returns `{"success":true,"msgId":…,"cliMsgId":…,"threadType":"dm"}` (`threadType` is `"dm"` or `"group"`, in the call as in the reply). `threadId` is a user id for a direct message or a group id for a group. Each `/mcp` request builds a fresh server with all 39 tools, which costs a few milliseconds of CPU: fine for a CRM, and the reason one account tops out at roughly 60–170 requests/s (see [`docs/deployment.md`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/deployment.md) §1.4).
 
 **Catch up.** After downtime, ask for what was missed: `zalo_get_history` per thread (with `since` set to when you stopped, or `last`, it returns that period oldest first and pages with `nextSince`), or `zalo-agent sync --from <date>` (which can ask the owner's phone to confirm).
 
@@ -602,7 +605,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://HOST:PORT/status | head -c 400
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://HOST:PORT/mcp
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://HOST:PORT/mcp -H 'Authorization: Bearer wrong'
 
-# the tools are served (expect 37 names):
+# the tools are served (expect 39 names):
 curl -s http://HOST:PORT/mcp -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | grep -o '"name":"zalo_[a-z_]*"' | wc -l

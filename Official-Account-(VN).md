@@ -1,6 +1,6 @@
 # Official Account (OA) và ZBS
 
-Quản lý Zalo Official Account qua các API chính thức của Zalo — **94 lệnh**: 70 lệnh `oa` (OA OpenAPI v2.0/v3.0), 18 lệnh `zbs` (ZBS Template Message) và 6 lệnh `social` ([Social API](#social-api-social)). Hoàn toàn độc lập với tài khoản cá nhân: auth khác, thư mục credentials khác, và không có rủi ro bị ban. `zbs` dùng chung lần đăng nhập của OA.
+Quản lý Zalo Official Account qua các API chính thức của Zalo — **94 lệnh**: 70 lệnh `oa` (OA OpenAPI v2.0/v3.0), 18 lệnh `zbs` (ZBS Template Message) và 6 lệnh `social` ([Social API](#social-api-social)). Zalo Bot (`bot …`, 15 lệnh, engine 3.7.0) có trang riêng: [Zalo Bot](Zalo-Bot-(VN)). Hoàn toàn độc lập với tài khoản cá nhân: auth khác, thư mục credentials khác, và không có rủi ro bị ban. `zbs` dùng chung lần đăng nhập của OA.
 
 - Mọi lệnh `oa` và `zbs` đều nhận `--oa-id <id>` (mặc định `default`) cho multi-OA, và `--json`. Ngoại lệ là `oa listen`: lệnh này đọc app id đã lưu của OA `default` (dùng `--app-id` cho app khác).
 - Lệnh `oa`/`zbs` không in disclaimer API không chính thức và không auto-login tài khoản cá nhân.

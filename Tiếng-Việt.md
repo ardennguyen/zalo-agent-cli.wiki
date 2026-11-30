@@ -67,13 +67,14 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 | `cloud` | Chỉ mục zCloud: báo cáo (`ls`, `plan`), tải một mục (`get`) và dọn dẹp (`apply`, cần `--yes`) | [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) |
 | `db` | Cache tin nhắn đã mã hóa: truy vấn chỉ đọc, sao lưu, xuất, kiểm tra toàn vẹn, dung lượng, dọn dẹp | [Cơ sở dữ liệu](Cơ-Sở-Dữ-Liệu) |
 | `read`, `write` | Các lời gọi đọc và ghi khác của Zalo | [Đọc & Ghi](Đọc-&-Ghi) |
-| `mcp` | MCP server (`start`, `wait`, `mark-read`, `approver`, `webhook`) — 37 tool cho AI agent + CLI zero-polling | [MCP Server](MCP-Server-(VN)) |
+| `mcp` | MCP server (`start`, `wait`, `mark-read`, `approver`, `agents`, `webhook`) — 39 tool cho AI agent + CLI zero-polling | [MCP Server](MCP-Server-(VN)) |
 | `presence` | Socket theo nhu cầu của daemon: `status`, `wake`, `park`, `resume` | [Hiện diện](Hiện-Diện) |
 | `policy` | Chính sách runtime và token admin: `get`, `set`, `unset`, `token` | [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức) |
 | `fleet` | Nhiều tài khoản trên một máy: `ports`, `status`, `start`, `stop`, `restart`, `purge`, `generate`, `serve` | [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM) |
 | **`oa`** | Zalo Official Account API — OAuth, tin tư vấn, người dùng, tag, bài viết, nhóm chat GMF, gọi thoại, webhook | [Official Account](Official-Account-(VN)) |
 | **`zbs`** | ZBS Template Message — template, gửi tin qua SĐT hoặc UID, trạng thái, quota | [Official Account](Official-Account-(VN)) |
 | **`social`** | Social API — người dùng Zalo đăng nhập vào ứng dụng của bạn; đọc ID, tên, ảnh đại diện | [Official Account](Official-Account-(VN)#social-api-social) |
+| **`bot`** | Zalo Bot API — gửi tin dưới tên bot, long polling, webhook, nhiều bot theo tên; kênh bot trong daemon của tài khoản (engine 3.7.0) | [Zalo Bot](Zalo-Bot-(VN)) |
 
 ## Hướng dẫn
 
@@ -97,9 +98,9 @@ zalo-agent msg send <THREAD_ID> "Xin chào nhóm!" -t 1
 
 - Đăng nhập QR qua HTTP server tự động (browser + terminal), báo ngay khi bị từ chối trên điện thoại; theo đúng trình tự đăng nhập chính thức của Zalo, CLI hiện trong danh sách thiết bị liên kết trên điện thoại (engine 3.0.0). Đăng nhập lại trên cùng máy giữ nguyên mã thiết bị, và `login` tự khôi phục lịch sử khi bạn đã tích ô "đồng bộ tin nhắn" trên điện thoại
 - Đa tài khoản với proxy riêng biệt (1:1), device fingerprint riêng cho từng tài khoản; chạy song song nhiều tài khoản live (`--account <ID>`)
-- **322 lệnh** (228 lệnh tài khoản cá nhân + 94 lệnh OA, ZBS và Social API) phủ hết tính năng Zalo cá nhân cùng API chính thức
+- **349 lệnh** (240 lệnh tài khoản cá nhân + 109 lệnh OA, ZBS, Social API và Zalo Bot) phủ hết tính năng Zalo cá nhân cùng API chính thức
 - **Zalo Official Account (OA) API và ZBS Template Message** — OAuth login, tin tư vấn, người dùng, tag, bài viết, nhóm chat GMF, gọi thoại, tin template, webhook
-- **MCP server** (stdio + HTTP/HTTPS + OAuth 2.0) — 37 tool cho Claude Code, Gemini và các MCP client: mọi lệnh của CLI đều có thao tác MCP tương ứng (trừ một danh sách ngắn chỉ dành cho CLI), thao tác phá hủy cần xác nhận theo `confirmMode`
+- **MCP server** (stdio + HTTP/HTTPS + OAuth 2.0) — 39 tool cho Claude Code, Gemini và các MCP client: mọi lệnh của CLI đều có thao tác MCP tương ứng (trừ một danh sách ngắn chỉ dành cho CLI), thao tác phá hủy cần xác nhận theo `confirmMode`
 - **Mã hóa dữ liệu cục bộ** (engine 3.0.0) — credentials, `zalo.db` (SQLCipher), outbox webhook và media đã tải đều được mã hóa bằng khóa của từng tài khoản, khóa đó lại được bảo vệ bởi key provider của máy (DPAPI, keychain, keyring, systemd-creds, passphrase, KMS); mỗi tin nhắn trong cache có mã chống sửa (row MAC)
 - **Bộ nhớ đệm cục bộ** — `listen` và `mcp start` ghi mọi tin nhắn vào `zalo.db` và tự lấy bù khi mất kết nối, `sync` khôi phục toàn bộ lịch sử từ điện thoại; đọc qua MCP tool, `--json` hoặc nhóm lệnh `db`
 - **Hội thoại ẩn có PIN** — bị loại khỏi mọi danh sách, tìm kiếm, webhook và MCP tool trừ khi mở khóa; PIN không bao giờ tới agent hay log

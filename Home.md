@@ -6,7 +6,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 
 Engine là của chính dự án và đi theo giao thức Zalo hiện hành (từ 3.0.0 không còn zca-js), nên CLI theo kịp phiên bản Zalo mới nhất mà không phải chờ một thư viện bên thứ ba.
 
-> Tài liệu này được đối chiếu với **engine 3.6.3**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+> Tài liệu này được đối chiếu với **engine 3.7.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
 
 ## Điều cần biết về Zalo
 
@@ -39,7 +39,7 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 ## Danh Sách Lệnh
 
-Tổng cộng **322 lệnh** (228 lệnh tài khoản cá nhân + 94 lệnh Official Account, ZBS và Social API) trong 41 nhóm, cộng thêm **37 MCP tool**.
+Tổng cộng **349 lệnh** (240 lệnh tài khoản cá nhân + 109 lệnh Official Account, ZBS, Social API và Zalo Bot) trong 45 nhóm, cộng thêm **39 MCP tool**.
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
@@ -54,20 +54,21 @@ Tổng cộng **322 lệnh** (228 lệnh tài khoản cá nhân + 94 lệnh Offi
 | [Nhắc nhở](Nhắc-Nhở) | 6 | Tạo, sửa, xóa nhắc nhở |
 | [Trả lời tự động](Trả-Lời-Tự-Động) | 4 | Quy tắc trả lời tự động |
 | [Tin nhắn nhanh](Tin-Nhắn-Nhanh) | 6 | Tin nhắn nhanh đã lưu, bật/tắt |
-| [Nhãn](Nhãn) | 2 | Nhãn hội thoại |
+| [Nhãn](Nhãn) | 5 | Nhãn hội thoại |
 | [zBusiness](zBusiness) | 11 | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Ngân hàng](Ngân-Hàng) | 5 | Tài khoản ngân hàng đã lưu, danh sách ngân hàng được hỗ trợ |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ, tự lấp khoảng trống khi mất kết nối |
 | [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ) | 13 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud`, `cloud ls`, `cloud plan`, `cloud get`, `cloud apply`, `cloud key status/devices/setup/forget` |
 | [Cơ sở dữ liệu](Cơ-Sở-Dữ-Liệu) | 6 | `db query`, `backup`, `export`, `verify`, `usage`, `purge` — cache tin nhắn đã mã hóa |
 | [Đọc & Ghi](Đọc-&-Ghi) | 4 | `read list/run`, `write list/run` — các lời gọi khác của Zalo |
-| [MCP Server](MCP-Server-(VN)) | 8 | `mcp start`, `wait`, `mark-read`, `approver`, `webhook status/list/retry/purge` — 37 tool cho AI agent, webhook bền vững, health/metrics |
+| [MCP Server](MCP-Server-(VN)) | 9 | `mcp start`, `wait`, `mark-read`, `approver`, `agents`, `webhook status/list/retry/purge` — 39 tool cho AI agent, webhook bền vững, health/metrics |
 | [Hiện diện](Hiện-Diện) | 4 | `presence status/wake/park/resume` — socket theo nhu cầu của daemon |
 | [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức) | 4 | `policy get/set/unset/token` — chính sách runtime, admin API, hạn mức dung lượng, thời hạn lưu |
 | [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM) | 8 | `fleet ports/status/start/stop/restart/purge/generate/serve` — nhiều tài khoản trên một máy, bộ điều khiển cho CRM |
 | [**`oa`** Official Account](Official-Account-(VN)) | 70 | OAuth login, tin tư vấn, người dùng, tag, bài viết, nhóm chat GMF, gọi thoại, webhook |
 | [**`zbs`** ZBS Template Message](Official-Account-(VN)#zbs-template-message) | 18 | Template, gửi tin qua SĐT (hash, RSA, journey) hoặc UID, trạng thái, quota, chất lượng |
 | [**`social`** Social API](Official-Account-(VN)#social-api-social) | 6 | Người dùng Zalo đăng nhập vào ứng dụng của bạn (OAuth v4, PKCE, DPoP); đọc ID, tên, ảnh đại diện |
+| [**`bot`** Zalo Bot](Zalo-Bot-(VN)) | 15 | Gửi tin dưới tên Zalo Bot (văn bản, ảnh, tệp, thoại AAC, sticker), long polling, webhook; nhiều bot theo tên, token được niêm phong; kênh bot trong daemon của tài khoản (engine 3.7.0) |
 
 ## Hướng Dẫn
 
@@ -139,7 +140,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 
 The engine is the project's own and follows Zalo's current protocol (no zca-js since 3.0.0), so the CLI keeps up with the latest Zalo version without waiting for a third-party library.
 
-> Documented against **engine 3.6.3**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
+> Documented against **engine 3.7.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Zalo facts
 
@@ -172,7 +173,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Command Reference
 
-**322 commands** (228 personal-account + 94 Official Account, ZBS and Social API) in 41 groups, plus **37 MCP tools**.
+**349 commands** (240 personal-account + 109 Official Account, ZBS, Social API and Zalo Bot) in 45 groups, plus **39 MCP tools**.
 
 | Group | Commands | Description |
 |-------|----------|-------------|
@@ -187,20 +188,21 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 | [Reminders](Reminders) | 6 | Create, edit, remove reminders |
 | [Auto-Reply](Auto-Reply) | 4 | Auto-reply rules |
 | [Quick Messages](Quick-Messages) | 6 | Saved quick messages, on/off |
-| [Labels](Labels) | 2 | Conversation labels |
+| [Labels](Labels) | 5 | Conversation labels |
 | [Catalog](Catalog) | 11 | Zalo Shop catalogs & products |
 | [Bank](Bank) | 5 | Saved bank accounts, supported banks |
 | [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache, heals its own gaps |
 | [Local Cache & Sync](Local-Cache-&-Sync) | 13 | `sync`, `sync-media`, `sync-reactions`, `sync-boards`, `sync-cloud`, `cloud ls`, `cloud plan`, `cloud get`, `cloud apply`, `cloud key status/devices/setup/forget` |
 | [Database](Database) | 6 | `db query`, `backup`, `export`, `verify`, `usage`, `purge` — the encrypted message cache |
 | [Read & Write](Read-&-Write) | 4 | `read list/run`, `write list/run` — Zalo's other calls |
-| [MCP Server](MCP-Server) | 8 | `mcp start`, `wait`, `mark-read`, `approver`, `webhook status/list/retry/purge` — 37 tools for AI agents, durable webhook, health and metrics |
+| [MCP Server](MCP-Server) | 9 | `mcp start`, `wait`, `mark-read`, `approver`, `agents`, `webhook status/list/retry/purge` — 39 tools for AI agents, durable webhook, health and metrics |
 | [Presence](Presence) | 4 | `presence status/wake/park/resume` — the daemon's on-demand socket |
 | [Policy & Quotas](Policy-&-Quotas) | 4 | `policy get/set/unset/token` — runtime policy, admin API, storage quotas, retention |
 | [Fleet & CRM](Fleet-&-CRM) | 8 | `fleet ports/status/start/stop/restart/purge/generate/serve` — many accounts on one machine, a controller for a CRM |
 | [**`oa`** Official Account](Official-Account) | 70 | OAuth login, consultation messages, users, tags, articles, GMF group chats, voice calls, webhook |
 | [**`zbs`** ZBS Template Message](Official-Account#zbs-template-message) | 18 | Templates, sends by phone number (hashed, RSA, journey) or UID, status, quota, quality |
 | [**`social`** Social API](Official-Account#social-api-social) | 6 | A Zalo user logs in to your app (OAuth v4, PKCE, DPoP); their ID, name and avatar |
+| [**`bot`** Zalo Bot](Zalo-Bot) | 15 | Send as a Zalo Bot (text, photos, files, AAC voice, stickers), long polling, webhook; several bots by name, sealed tokens; the bot channel in an account's daemon (engine 3.7.0) |
 
 ### Guides
 

@@ -1,6 +1,6 @@
 # Official Account (OA) and ZBS
 
-Manage a Zalo Official Account through Zalo's official APIs — **94 commands**: 70 `oa` commands (the OA OpenAPI v2.0/v3.0), 18 `zbs` commands (ZBS Template Message) and 6 `social` commands ([Social API](#social-api-social)). Completely independent from the personal account: different auth, different credential directory, and no ban risk. `zbs` uses the OA's login.
+Manage a Zalo Official Account through Zalo's official APIs — **94 commands**: 70 `oa` commands (the OA OpenAPI v2.0/v3.0), 18 `zbs` commands (ZBS Template Message) and 6 `social` commands ([Social API](#social-api-social)). Zalo Bot (`bot …`, 15 commands, engine 3.7.0) has its own page: [Zalo Bot](Zalo-Bot). Completely independent from the personal account: different auth, different credential directory, and no ban risk. `zbs` uses the OA's login.
 
 - Every `oa` and `zbs` command accepts `--oa-id <id>` (default `default`) for multi-OA, and `--json`. The exception is `oa listen`, which reads the `default` OA's saved app id (pass `--app-id` for another app).
 - `oa`/`zbs` commands skip the unofficial-API disclaimer and don't auto-login the personal account.

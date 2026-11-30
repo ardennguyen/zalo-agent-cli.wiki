@@ -26,6 +26,7 @@
 
 **Official Account (OA) & ZBS**
 - [[Official Account & ZBS (VN)|Official-Account-(VN)]]
+- [[Zalo Bot (VN)|Zalo-Bot-(VN)]]
 
 **MCP Server (AI Agent)**
 - [[MCP Server (VN)|MCP-Server-(VN)]]
@@ -63,5 +64,5 @@
 - [[Fleet & CRM]]
 - [[Bank Card & QR Payments]]
 - [[Local Cache & Sync]]
-- [[Official Account & ZBS|Official-Account]]
+- [[Official Account & ZBS|Official-Account]] · [[Zalo Bot|Zalo-Bot]]
 - [[MCP Server]]

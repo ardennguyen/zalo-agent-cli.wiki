@@ -1,6 +1,6 @@
 # MCP Server (AI Agent Integration)
 
-Connect Claude Code, Google Gemini Connected Apps, or any MCP client to your Zalo conversations. The MCP server exposes 37 tools that let AI agents read, wait for, search, reason about, and reply to Zalo messages (including history, link previews, contact cards, and media) in real time — plus look up users, manage conversation labels, react, recall, forward, delete messages, manage reminders, group notes/pins, and group polls, list a group's members and recent conversations, check or restore cache coverage, run Zalo's other reads and writes (`zalo_read`, `zalo_write`), and, since engine 3.0.0, do everything else the personal CLI does: conversations, profile, auto-reply, quick messages, catalog, bank, zCloud, stickers and links.
+Connect Claude Code, Google Gemini Connected Apps, or any MCP client to your Zalo conversations. The MCP server exposes 39 tools that let AI agents read, wait for, search, reason about, and reply to Zalo messages (including history, link previews, contact cards, and media) in real time — plus look up users, manage conversation labels, react, recall, forward, delete messages, manage reminders, group notes/pins, and group polls, list a group's members and recent conversations, check or restore cache coverage, run Zalo's other reads and writes (`zalo_read`, `zalo_write`), and, since engine 3.0.0, do everything else the personal CLI does: conversations, profile, auto-reply, quick messages, catalog, bank, zCloud, stickers and links.
 
 > **Engine 3.0.0 changes the tool contract.** Tools take and return only `msgId` and `userId` (the older `id`, `messageId` and `uid` are gone), `threadType` is `"dm"` or `"group"` in every input and reply, every id is a string, destructive actions are asked about first ([Confirmation before destructive actions](#confirmation-before-destructive-actions-engine-300)), people are named by the alias you gave them first ([Names: your alias first](#names-your-alias-first-engine-300)), and an HTTP server runs [on-demand](#on-demand-presence-engine-300) by default. A client written for 2.5.x that passes `threadType: 0`/`1` or reads `messageId` must be updated. See [One name for each id](#one-name-for-each-id-engine-258).
 
@@ -146,7 +146,9 @@ Filter noise — watch only DMs, or only specific groups:
 | `zalo_cloud` | The local zCloud index: `summary` (`top`; omit for every conversation), `plan` and `apply` (guarded; deletes the messages behind the planned items on every device, no undo, in pages of 60, stopping a conversation at its first failure; every match unless `limit`) (engine 3.0.0) | `action`, `threadIds?`, `kinds?`, `olderThanDays?`, `largerThanMb?`, `limit?`, `onlySavedLocally?`, `includeGroups?`, `includeMyCloud?` |
 | `zalo_sticker` | `search` stickers by keyword, and their `detail` (engine 3.0.0) | `action`, `keyword?`, `stickerIds?` |
 | `zalo_link` | A link's `preview`, and whether Zalo considers it safe (`scan`) (engine 3.0.0) | `action`, `url` |
-| `zalo_official` | Runs an [Official Account](Official-Account) API command (`oa …`, `zbs …`, `social …`) by its CLI name, on the owner's official logins, never the personal account. Omit `command` to list every command with its arguments and options; guarded ones take `confirm` / `dryRun` (engine 3.0.0) | `command?`, `args?`, `options?` (CLI flag names without dashes), `confirm?`, `dryRun?`, `ticket?` |
+| `zalo_official` | Runs an [Official Account](Official-Account) API command (`oa …`, `zbs …`, `social …`) or a [Zalo Bot](Zalo-Bot) command (`bot …`, engine 3.7.0) by its CLI name, on the owner's official logins, never the personal account. Omit `command` to list every command with its arguments and options; guarded ones take `confirm` / `dryRun` (engine 3.0.0) | `command?`, `args?`, `options?` (CLI flag names without dashes), `confirm?`, `dryRun?`, `ticket?` |
+| `zalo_file` | The account's upload store, for a caller on another machine: `upload_begin` (a one-time `uploadUrl` to `PUT` the file to, and the `fileId` it will have), `upload` (`data` or `url`), `info`, `list`, `delete`; the file tools then take `{fileId}` (engine 3.4.0) | `action`, `fileId?`, `name?`, `data?`, `url?` |
+| `zalo_inbox` | Who the caller is among the agents sharing the account: `whoami`, `status` (`listening` / `away`), `agents`, and `route_test` (who would get a message and why, changing nothing) (engine 3.6.3) | `action`, `status?`, `note?` |
 
 Every guarded action also takes `confirm`, `dryRun` and `ticket` ([Confirmation before destructive actions](#confirmation-before-destructive-actions-engine-300)). An action is named after its CLI subcommand, with `_` for `-`. The engine 3.0.0 tools, `zalo_friend`, `zalo_group` and `zalo_send_message` refuse an input they do not take instead of ignoring it.
 
@@ -369,6 +371,25 @@ A period reads only the cache, because Zalo's server has nothing older than the 
 
 An always-on server (or `presence.onKick: "exit"`) still exits with **code 3** on a kick, leaving `kicked.json`. A signed-out daemon exits with **code 4** only with `ZALO_EXIT_ON_SIGNED_OUT=1`. The shipped systemd unit does not restart on either code.
 
+### Zalo Bot conversations (`zb:`) (engine 3.7.0)
+
+When the account's daemon runs a [Zalo Bot](Zalo-Bot) (a `bots` block and a bot linked through the admin API; nothing changes without one), what people send the bot reaches the agents like any message:
+
+- **Threads and messages.** `threadId` is `zb:<bot>:<chat>`, `msgId` is `zb:<bot>:<message_id>`, and the message carries `channel: {kind: "bot", bot, botId, event}`. `senderId` is the id Zalo gives the person for that bot, not their id on the account. The engine stores each one (the Bot API keeps no history) and downloads its photo, voice or file at once; the account's webhook gets it like any message.
+- **Replies.** `zalo_send_message` to a `zb:` threadId sends through the bot: `text` (markdown unless `format: "plain"`; past 2,000 characters as Zalo counts them, in UTF-16 code units, it is split into several messages, never inside an emoji), `files` / `filePath` (JPEG/PNG/WebP as a photo with the text as caption, `.aac` as voice, other accepted types as a file), `voiceUrl` and `sticker` (a sticker id). Each send is paced (Default one a second per conversation, ten a second per bot) and counted against the month's quota. `zalo_conversation {action: "typing"}` shows the bot as typing.
+- **Reads.** `zalo_get_messages`, `zalo_wait_for_message`, `zalo_mark_read`, `zalo_search_messages`, `zalo_view_media` and the conversation lists work on bot conversations; `zalo_get_history` reads the store only.
+- **Routes.** A route takes the condition `match.channel`: `personal` (the personal account), `bot:<name>` (one bot), `bot:*` (any bot), or a list of them. The bot's `handler` decides first: `companion` (Default), `agent:<slug>`, or `routes` (the routes table). `zalo_inbox` `route_test` and the admin API's `POST /access/<ownId>/route-test` take a `message.channel` to test a bot message.
+- **Status.** Each change of a bot's state (`polling`, `webhook`, `idle` with its reason, `token_invalid`, quota `warning` / `reached`) is a `bot` event on the account's webhook and the fleet controller's stream.
+
+| Error | When |
+|---|---|
+| `BOT_UNSUPPORTED` | What a bot cannot do (a quote, a mention, a link or contact card, a video, a bank card, a QR transfer, an urgency), and every tool but the sends, the reads and `typing` given a `zb:` id |
+| `BOT_NO_CONTACT` | Nobody in that conversation wrote to the bot: Zalo lets a bot write only to people who wrote to it |
+| `BOT_IDLE` | The account's login is broken, signed out, yielded or kicked: its bots do nothing until it is healthy |
+| `BOT_QUOTA` | The month's quota is used up (`quota.monthly`, Default 3,000), or Zalo's 429 |
+| `BOT_TOKEN_INVALID`, `BOT_NOT_ALLOWED`, `BOT_CONTENT_REFUSED` | Zalo's 401 (link a new token), 422 (the bot may not message this chat), 423 (forbidden words); not retried |
+| `BOT_UNAVAILABLE` | Zalo's 403, 503 or no answer, after three tries |
+
 ### What MCP does *not* expose
 
 Since engine 3.0.0 every CLI command has an MCP action, apart from these **CLI-only** commands, each kept from agents on purpose:
@@ -384,7 +405,7 @@ Since engine 3.0.0 every CLI command has an MCP action, apart from these **CLI-o
 | `fleet …`, `presence status\|wake\|park` | The machine's daemons and an operator's override of the socket; `presence resume` is `zalo_profile` `presence_resume` ([Fleet & CRM](Fleet-&-CRM)) |
 | `profile lost-focus` | A client-presence signal, meaningless for a server |
 | `cloud get`, `cloud key …` | Can take the account's zCloud key, or register a device to fetch it: an operator's step. A key must never pass through an agent or a tool input; `zalo_view_media` uses the stored one |
-| `oa login\|setup\|init\|listen`, `social setup\|login` | Take an app secret or token, or log in through a browser; `oa listen` is a long-running webhook server. Every other `oa`, `zbs` and `social` command is `zalo_official` |
+| `oa login\|setup\|init\|listen`, `social setup\|login`, `bot login`, `bot webhook set` | Take an app secret, a token or a webhook secret, or log in through a browser; `oa listen` is a long-running webhook server. Every other `oa`, `zbs`, `social` and `bot` command is `zalo_official` |
 
 Agents reach them by shelling out to `zalo-agent <command> --json` (or `zalo-mcp <command> --json`) when the operator allows it.
 
@@ -661,3 +682,4 @@ Zalo shows `**bold**` and `- item` exactly as typed: bold, bullets and headings 
 - [Listener](Listener) — the alternative, push-based consumer (cannot run at the same time on one account)
 - [Local Cache & Sync](Local-Cache-&-Sync) — the persistent store the server writes to, separate from its polling buffer
 - [Official Account](Official-Account) — the official APIs (`oa`, `zbs`, `social`), over MCP through `zalo_official`
+- [Zalo Bot](Zalo-Bot) — `bot …`, and a bot's conversations in an account's daemon (engine 3.7.0)
