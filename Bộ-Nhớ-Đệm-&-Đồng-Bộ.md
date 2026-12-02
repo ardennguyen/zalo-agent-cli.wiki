@@ -190,6 +190,8 @@ Bản khôi phục từ điện thoại không mang cảm xúc, còn ghi chú, t
 | `sync-reactions` | `-w, --wait <s>` (`15`, cho mỗi trang), `-p, --pages <n>` (mặc định: đến khi server báo hết), `--no-removals` (không áp dụng các mục bỏ cảm xúc; mặc định có áp dụng, vì danh sách tồn là nhật ký theo thứ tự) |
 | `sync-boards` | `-T, --thread <threadId>`, `-n, --limit <n>` (hội thoại gần nhất trước; mặc định: tất cả), `-c, --concurrency <n>` (`3`), `--no-reminders`, `--no-boards` (bỏ qua ghi chú/tin ghim/bình chọn) |
 
+**Bước bảng tin bỏ qua những gì tài khoản không còn có (engine 3.8.0).** Hội thoại tài khoản đã rời, bị xóa khỏi, đã giải tán hoặc đã xóa được bỏ qua mà không hỏi Zalo; hội thoại Zalo trả lời là không có bảng tin cho tài khoản (không tìm thấy nhóm, không còn là thành viên, không được phép, không phải bạn bè, bị chặn) được tính `gone` chứ không phải lỗi, và bỏ khỏi các lượt sau cho tới khi nó quay lại (một tin mới hơn, thay đổi bảng tin hoặc sự kiện nhóm). Kết quả cho `done`, `gone`, `skipped`, `failed` (chỉ lỗi thật) và `rateLimited`; bước này chỉ `partial` khi có lỗi thật hoặc dừng vì giới hạn tần suất.
+
 ## Media: `sync-media`
 
 ```bash

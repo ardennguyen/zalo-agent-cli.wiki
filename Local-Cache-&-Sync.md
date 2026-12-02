@@ -190,6 +190,8 @@ A phone restore carries no reactions, and notes, pins, polls and reminders are n
 | `sync-reactions` | `-w, --wait <s>` (`15`, per page), `-p, --pages <n>` (default: until the server says there is no more), `--no-removals` (do not apply un-react entries; by default they are applied, since the backlog is an ordered log) |
 | `sync-boards` | `-T, --thread <threadId>`, `-n, --limit <n>` (most recent conversations first; default: all), `-c, --concurrency <n>` (`3`), `--no-reminders`, `--no-boards` (skip notes/pins/polls) |
 
+**The boards stage skips what the account no longer has (engine 3.8.0).** A conversation the account left, was removed from, saw disbanded or deleted is skipped without asking Zalo; one Zalo answers has no board for the account (group not found, not a member, not allowed, not a friend, blocked) is counted `gone`, not failed, and left out of later passes until it comes back (a newer message, a board change or a group event). The result gives `done`, `gone`, `skipped`, `failed` (real failures only) and `rateLimited`; the stage is `partial` only for a real failure or a rate-limit stop.
+
 ## Media: `sync-media`
 
 ```bash

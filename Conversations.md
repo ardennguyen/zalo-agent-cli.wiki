@@ -17,7 +17,7 @@
 | `conv unarchive <threadId> [-t 0\|1]` | Move it back to Focused ("Ưu tiên") |
 | `conv mute <threadId> [-t 0\|1] [-d secs]` | Mute (-1 = forever, the default) |
 | `conv unmute <threadId> [-t 0\|1]` | Unmute |
-| `conv read <threadId> [-t 0\|1] [--mark-only]` | Mark as read, as Zalo's "Mark as read" does — see below |
+| `conv read <threadId> [-t 0\|1] [--read] [--mark-only]` | Needs `--read` (engine 3.8.0). Mark as read, as Zalo's "Mark as read" does — see below |
 | `conv unread <threadId> [-t 0\|1]` | Mark as unread, at the newest cached message, as Zalo does |
 | `conv hidden [--pin-stdin]` | List hidden conversations (asks for the PIN) — see below |
 | `conv hide <threadIds...> [-t 0\|1]` | Hide conversation(s). Refused when no PIN is set |
@@ -51,7 +51,9 @@ A 1-1 is titled by the alias you set for the person (engine 3.0.0, see [Friends]
 
 ## Marking read (engine 3.0.0)
 
-`conv read` marks a conversation read as Zalo's **"Mark as read"** does (opening a chat in Zalo does the same):
+**Needs `--read` (engine 3.8.0).** A read mark on Zalo is asked for, never a side effect: the account owner keeps track of what he has not read on his phone and computers. Without `--read` (with `--mark-only` too) nothing is sent, the chat stays unread, and the command says so and exits 0 (`--json`: `{success: true, threadId, threadType, markedRead: false, leftUnread: true, note}`). A script that marks chats read adds `--read`. Over MCP, `zalo_conversation` `read` and `seen` still mark when called, and their reply adds `readMarks` and `readMarksSource` (the policy key `readMarks`, see [Configuration](Configuration)).
+
+`conv read --read` marks a conversation read as Zalo's **"Mark as read"** does (opening a chat in Zalo does the same):
 
 1. One **seen** receipt naming every cached incoming message after your read position (the newest 50, oldest first). End-to-end encrypted messages are left out and counted, and so are messages restored by sync under an encrypted sender id.
 2. A **reaction-seen** receipt when someone's reaction in the conversation is unread.

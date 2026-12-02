@@ -17,7 +17,7 @@
 | `conv unarchive <threadId> [-t 0\|1]` | Chuyển về lại tab "Ưu tiên" |
 | `conv mute <threadId> [-t 0\|1] [-d secs]` | Tắt thông báo (-1 = vĩnh viễn, mặc định) |
 | `conv unmute <threadId> [-t 0\|1]` | Bật lại thông báo |
-| `conv read <threadId> [-t 0\|1] [--mark-only]` | Đánh dấu đã đọc, giống "Đánh dấu đã đọc" của Zalo — xem bên dưới |
+| `conv read <threadId> [-t 0\|1] [--read] [--mark-only]` | Cần `--read` (engine 3.8.0). Đánh dấu đã đọc, giống "Đánh dấu đã đọc" của Zalo — xem bên dưới |
 | `conv unread <threadId> [-t 0\|1]` | Đánh dấu chưa đọc, tại tin mới nhất trong cache, giống Zalo |
 | `conv hidden [--pin-stdin]` | Danh sách hội thoại ẩn (hỏi mã PIN) — xem bên dưới |
 | `conv hide <threadIds...> [-t 0\|1]` | Ẩn hội thoại. Bị từ chối khi chưa đặt PIN |
@@ -51,7 +51,9 @@ Hội thoại 1-1 được đặt tiêu đề theo biệt danh bạn đặt cho 
 
 ## Đánh dấu đã đọc (engine 3.0.0)
 
-`conv read` đánh dấu một hội thoại là đã đọc giống **"Đánh dấu đã đọc"** của Zalo (mở một hội thoại trong Zalo cũng làm vậy):
+**Cần `--read` (engine 3.8.0).** Đánh dấu đã đọc trên Zalo phải được yêu cầu, không bao giờ là tác dụng phụ: chủ tài khoản theo dõi những gì mình chưa đọc trên điện thoại và máy tính. Không có `--read` (kể cả với `--mark-only`) thì không gửi gì, cuộc trò chuyện vẫn chưa đọc, lệnh báo rõ và thoát mã 0 (`--json`: `{success: true, threadId, threadType, markedRead: false, leftUnread: true, note}`). Script nào cần đánh dấu đã đọc thì thêm `--read`. Qua MCP, `zalo_conversation` `read` và `seen` vẫn đánh dấu khi được gọi, và phản hồi có thêm `readMarks` và `readMarksSource` (khóa chính sách `readMarks`, xem [Cấu hình](Cấu-Hình)).
+
+`conv read --read` đánh dấu một hội thoại là đã đọc giống **"Đánh dấu đã đọc"** của Zalo (mở một hội thoại trong Zalo cũng làm vậy):
 
 1. Một xác nhận **đã xem** nêu mọi tin đến trong cache sau vị trí đã đọc của bạn (50 tin mới nhất, từ cũ đến mới). Tin mã hóa đầu-cuối bị bỏ ra và được đếm, các tin được sync khôi phục với id người gửi đã mã hóa cũng vậy.
 2. Một xác nhận **đã xem cảm xúc** khi có cảm xúc của ai đó trong hội thoại chưa được xem.

@@ -119,7 +119,7 @@ Các dòng khởi động cho biết chế độ: `Presence: on-demand: parks af
 
 `-w` bền vững: mỗi sự kiện được xếp hàng trên đĩa (`webhook-outbox.db`, được mã hóa như cơ sở dữ liệu tin nhắn từ engine 3.0.0) và giao đúng thứ tự, ít nhất một lần, thử lại với thời gian chờ tăng dần khi bên nhận hỏng, và được giữ qua các lần khởi động lại. Dead-letter và tồn đọng: `zalo-agent mcp webhook status|list|retry|purge` (`purge` có bảo vệ: `--yes`). `ZALO_WEBHOOK_BATCH_SIZE` gộp sự kiện; bên nhận trả 2xx ngay và loại trùng theo id tin nhắn. Chi tiết ở [MCP Server](MCP-Server-(VN)).
 
-Khi chạy nền (`-d`), `daemon.log` có dấu thời gian, mức log (các dòng theo từng sự kiện là `debug`) và xoay vòng theo dung lượng. `zalo-agent listen --status` in tình trạng của daemon.
+Khi chạy nền (`-d`), `daemon.log` có dấu thời gian, mức log (các dòng theo từng sự kiện là `debug`) và xoay vòng theo dung lượng. `zalo-agent listen --status` in tình trạng của daemon. Từ engine 3.8.0 log không chứa nội dung riêng tư ở mọi mức: dòng sự kiện nêu sự kiện, id hội thoại và id tin, còn nội dung tin nhắn, tên, số điện thoại, email và tên tệp được ghi thành `‹private N chars›` (quyền xem có thời hạn để hỗ trợ: khóa chính sách `logging.supportContent`, xem [Cấu hình](Cấu-Hình)). Đầu ra sự kiện của listener trên terminal không đổi.
 
 ## Giữ kết nối, và khi nào nó dừng
 
