@@ -170,6 +170,7 @@ DELETE /zalo/admin/access/<ownId>/bots/shop   unlink it (its webhook removed at 
 | `mode` | `webhook` with a `webhookUrl`, else `poll` | `webhook` (production): Zalo posts to `webhookUrl` (an edge you run), which queues the events; the engine pulls them from `botEvents.url`. `poll` (development and tests only): the engine calls `getUpdates` (Zalo's webhook is removed first); Zalo keeps no queue, so an event that comes between two polls, or while the bots are idle, is lost |
 | `handler` | `companion` | who gets the bot's messages: `companion` (the account's companion agent; without one the routes decide), `agent:<slug>`, or `routes` (the routes table, with the `channel` condition). With routing off every agent sees them, as every message |
 | `enabled` | `true` | `false` keeps the bot linked but idle |
+| `owners` | `[]` | the account owner's id as this bot sees him (bot-scoped, at most 10). His messages to the bot count as the owner's for the routes (`senders: owner`) and can prove his requests to `zalo_inbox` `assistant`; anyone else is a bot user (engine 3.8.0) |
 | `pollTimeout` | `30` | seconds Zalo holds a `getUpdates` call (Zalo's own default), 1-50; a larger value is held at 50 (Zalo's gateway ends a wait of about 60 s or more with HTTP 504) |
 | `webhookUrl` | none | the https URL `setWebhook` registers (needed in webhook mode) with the bot's `webhookSecret` |
 | `pacing.perChat` | `1s` | at least this long between two sends in one conversation (`0`: none) |

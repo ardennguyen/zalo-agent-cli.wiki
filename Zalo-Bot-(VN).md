@@ -170,6 +170,7 @@ DELETE /zalo/admin/access/<ownId>/bots/shop   gỡ bot (webhook ở Zalo đượ
 | `mode` | `webhook` khi có `webhookUrl`, nếu không thì `poll` | `webhook` (chạy thật): Zalo gửi tới `webhookUrl` (một edge bạn chạy), nơi xếp hàng các sự kiện; engine kéo chúng từ `botEvents.url`. `poll` (chỉ để phát triển và thử nghiệm): engine gọi `getUpdates` (webhook ở Zalo được xóa trước); Zalo không giữ hàng đợi, nên sự kiện đến giữa hai lần poll, hay lúc các bot đang nghỉ, sẽ mất |
 | `handler` | `companion` | ai nhận tin của bot: `companion` (agent companion của tài khoản; không có thì bảng tuyến quyết định), `agent:<slug>`, hoặc `routes` (bảng tuyến, với điều kiện `channel`). Khi tắt định tuyến, mọi agent đều thấy chúng, như mọi tin |
 | `enabled` | `true` | `false` giữ bot đã gắn nhưng không chạy |
+| `owners` | `[]` | id của chủ tài khoản theo cách bot này thấy (theo bot, tối đa 10). Tin của chủ gửi bot được tính là của chủ cho các tuyến (`senders: owner`) và chứng minh được yêu cầu của chủ với `zalo_inbox` `assistant`; người khác là người dùng bot (engine 3.8.0) |
 | `pollTimeout` | `30` | số giây Zalo giữ một lần gọi `getUpdates` (mặc định của chính Zalo), 1-50; giá trị lớn hơn được giữ ở 50 (cổng của Zalo kết thúc lần chờ từ khoảng 60 giây trở lên bằng HTTP 504) |
 | `webhookUrl` | không có | URL https mà `setWebhook` đăng ký (cần ở chế độ webhook) cùng `webhookSecret` của bot |
 | `pacing.perChat` | `1s` | tối thiểu khoảng này giữa hai lần gửi trong một cuộc trò chuyện (`0`: không) |
