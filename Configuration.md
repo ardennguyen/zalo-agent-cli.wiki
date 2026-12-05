@@ -168,6 +168,14 @@ reactions, boardItems, reminders, cloudItems, convState, files, filesShared, fil
 written to the JSONL and webhook by `listen`, and by `mcp start` to its webhook and live buffer (a system event in
 `zalo_get_messages` / `zalo_wait_for_message`).
 
+**`conversation_gone`** (engine 3.8.1), for a consumer that keeps its own copy of the account's conversations: one event
+when a conversation stops being the account's, ids only: `{event: "conversation_gone", accountId, threadId,
+threadType: "dm"|"group", reason: "deleted"|"disbanded"|"left"|"removed", at}` (`at` ISO-8601 UTC). `deleted`: the
+conversation was deleted (live, on another of the owner's devices, in the zCloud queue, or by this server's own
+`zalo_conversation` `delete`); the same delete seen again says nothing. `disbanded`, `left`, `removed` (removed or
+blocked from it): a group exit, said at once, before any purge. `mcp start` sends it to its webhook (the same signed
+receiver as the message events) and live buffer; `listen` prints it and writes it to the JSONL and webhook.
+
 It is a **live** runtime policy key (tenant < user < account), read at the moment of each exit, no restart. Lowest
 first: the default, `storage.json` `groups.onLeave` then `accounts.<ownId>.groups.onLeave`,
 `ZALO_GROUPS_ON_LEAVE[_<ownId>]`, then the policy. **Switching `keep` -> `purge`** purges the groups kept so far on the

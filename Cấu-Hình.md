@@ -168,6 +168,14 @@ reason, leftAt, mode, source, purged: {messages, reactions, boardItems, reminder
 filesShared, fileErrors, links}|null}` -- `listen` in ra và ghi vào JSONL và webhook, `mcp start` gửi tới webhook và bộ
 đệm trực tiếp (một sự kiện hệ thống trong `zalo_get_messages` / `zalo_wait_for_message`).
 
+**`conversation_gone`** (engine 3.8.1), cho bên tiêu thụ giữ bản sao riêng các cuộc trò chuyện của tài khoản: một sự kiện
+khi một cuộc trò chuyện không còn là của tài khoản, chỉ có id: `{event: "conversation_gone", accountId, threadId,
+threadType: "dm"|"group", reason: "deleted"|"disbanded"|"left"|"removed", at}` (`at` theo ISO-8601 UTC). `deleted`: cuộc
+trò chuyện bị xóa (trực tiếp, trên thiết bị khác của chủ, trong hàng đợi zCloud, hoặc do chính `zalo_conversation`
+`delete` của server này); cùng một lần xóa thấy lại thì không báo nữa. `disbanded`, `left`, `removed` (bị xóa hoặc bị chặn
+khỏi nhóm): một lần rời nhóm, báo ngay, trước khi dọn. `mcp start` gửi tới webhook (cùng bộ nhận có ký như sự kiện tin
+nhắn) và bộ đệm trực tiếp; `listen` in ra và ghi vào JSONL và webhook.
+
 Đây là khóa chính sách runtime **áp dụng ngay** (tenant < user < account), được đọc tại thời điểm mỗi lần rời nhóm,
 không cần khởi động lại. Thấp nhất trước: mặc định, `storage.json` `groups.onLeave` rồi `accounts.<ownId>.groups.onLeave`,
 `ZALO_GROUPS_ON_LEAVE[_<ownId>]`, rồi chính sách. **Chuyển `keep` -> `purge`** sẽ xóa các nhóm đã giữ tới nay ở lần kiểm

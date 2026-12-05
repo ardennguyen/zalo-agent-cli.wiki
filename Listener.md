@@ -91,6 +91,7 @@ Each event is one JSON object (with `--json`, one per line on stdout; with `-w`,
 |-------|------|
 | `undo` | A message was recalled: `msgId` is the recalled message, `applied` whether the cache dropped its text and media. A recall must never be opt-in |
 | `account_state` | The account's state changed: `idle`, `connecting`, `connected`, `kicked`, `yielded`, `login_needed`, `signed_out`, `maintenance` (see [Presence](Presence#account_state-events)) |
+| `conversation_gone` | A conversation stopped being the account's (engine 3.8.1): `threadId`, `threadType`, `reason` (`deleted`, `disbanded`, `left`, `removed`), `at` (ISO). Ids only; said once, a group exit before any purge |
 | `group_gone` | The account left a group, was removed or blocked from it, or it was disbanded: `threadId`, `reason` (`leave`, `removed`, `blocked`, `disbanded`), `leftAt`, `mode` (`purge` or `keep`, from `groups.onLeave`), `purged` counts. Replaces 2.x's `thread_gone`. See [Groups](Groups) |
 | `queue_overflow` | Zalo dropped part of its offline queue: `fromTs`, `toTs`, `queues`, `direct`, `groups`, `pending`, `command` (ids and counts only). Groups are repaired from Zalo's group message store; a 1-1 overflow stays a pending gap |
 | `storage_quota` | Storage over a quota: `level` `warn`, `over`, `grace_ending`, `purged` or `ok`, with `usedBytes`, `limitBytes`, `purgeAt`. See [Policy & Quotas](Policy-&-Quotas) |

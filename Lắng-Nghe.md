@@ -91,6 +91,7 @@ Mỗi sự kiện là một đối tượng JSON (với `--json`, mỗi dòng st
 |---------|---------|
 | `undo` | Một tin bị thu hồi: `msgId` là tin bị thu hồi, `applied` cho biết cache đã bỏ nội dung và media của nó chưa. Thu hồi không bao giờ là tùy chọn |
 | `account_state` | Trạng thái tài khoản thay đổi: `idle`, `connecting`, `connected`, `kicked`, `yielded`, `login_needed`, `signed_out`, `maintenance` (xem [Hiện diện](Hiện-Diện#sự-kiện-account_state)) |
+| `conversation_gone` | Một cuộc trò chuyện không còn là của tài khoản (engine 3.8.1): `threadId`, `threadType`, `reason` (`deleted`, `disbanded`, `left`, `removed`), `at` (ISO). Chỉ có id; báo một lần, rời nhóm thì báo trước khi dọn |
 | `group_gone` | Tài khoản rời nhóm, bị xóa hoặc bị chặn khỏi nhóm, hoặc nhóm bị giải tán: `threadId`, `reason` (`leave`, `removed`, `blocked`, `disbanded`), `leftAt`, `mode` (`purge` hoặc `keep`, theo `groups.onLeave`), số lượng đã xóa trong `purged`. Thay cho `thread_gone` của 2.x. Xem [Nhóm](Nhóm) |
 | `queue_overflow` | Zalo bỏ mất một phần hàng đợi offline: `fromTs`, `toTs`, `queues`, `direct`, `groups`, `pending`, `command` (chỉ id và số đếm). Nhóm được sửa từ kho tin nhắn nhóm của Zalo; tràn hàng đợi 1-1 vẫn là khoảng trống đang chờ |
 | `storage_quota` | Dung lượng vượt hạn mức: `level` là `warn`, `over`, `grace_ending`, `purged` hoặc `ok`, kèm `usedBytes`, `limitBytes`, `purgeAt`. Xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức) |
