@@ -303,6 +303,26 @@ Các mức là các nhóm Hành vi của tài khoản, theo thứ tự, nhóm đ
 - **Danh sách chủ** (một danh sách cho phân công, mức quyền, quy tắc và bot): chính tài khoản, `routing.owners` (các user
   id Zalo khác của chủ, và `bot:<tên bot>:<id>` cho id của chủ trên một Zalo Bot của tài khoản; tối đa 200), các id tìm
   được cho `routing.ownerPhones`, và `bots.<bot>.owners` của từng bot.
+- **AI trên tài khoản khác của chủ không phải là chủ** (engine 3.9.2). Tin từ một tài khoản khác của chủ (một id trong
+  `routing.owners` hoặc tìm được cho `routing.ownerPhones`, không bao giờ là chính tài khoản này) mà chữ bắt đầu bằng một
+  dấu AI là tin của AI: `🤖` (mọi dấu mặc định của agent `🤖 <tên>:` và dấu riêng của Companion), một dấu trong
+  **`routing.aiMarks`** (tối đa 200 dấu, mỗi dấu 1 đến 40 ký tự: dấu của các agent trên các tài khoản khác của chủ) hoặc
+  dấu của một agent của chính tài khoản này. Tin đó không gọi ai (`route.by: "ai"`), không mở cuộc gọi nào, dù bật hay
+  tắt phân công, và tin trả lời trích nó cũng không là cuộc gọi, nên hai tài khoản của cùng một chủ trong một cuộc trò
+  chuyện không bao giờ trả lời nhau. Tin chủ tự gõ không có dấu và vẫn là của chủ. `zalo_inbox` `origin` trả lời, với các
+  id tin nhắn, engine này có gửi chúng không.
+- **AI không bao giờ là một người, trên mọi tài khoản của hệ thống** (engine 3.9.2). Mỗi tin AI gửi qua một tài khoản
+  (của một agent hay Companion qua các công cụ, một tin tự trả lời khi vắng; không bao giờ là lời nhân viên được chuyển)
+  là một sự kiện phân công **`aiSent`** (các id tin nhắn, không gì khác). Fleet controller báo ngay cho mọi daemon khác
+  cùng máy và nhận các tin từ máy khác qua **`POST /zalo/admin/ai-sent`** `{msgIds}` (khoá quản trị), do một control
+  plane chuyển tiếp. Tin đến do AI gửi qua một tài khoản khác mang **`ai`** (`{by: "owner"}` từ một tài khoản của chủ:
+  không gọi ai; `{by: "service"}` từ tài khoản của người khác: không bao giờ là chủ). **Không có chuỗi AI nói với AI:**
+  AI ở đây trả lời AI của tài khoản khác một lần; tin AI tiếp theo trong cuộc trò chuyện đó không gọi ai
+  (`route.by: "aiLoop"`) cho tới khi một người viết vào đó. Tin có thể là của AI chờ tối đa 8 giây để nhận báo cáo về
+  lần gửi đó.
+- **Tin trả lời là một cuộc gọi** khi nó trích tin của một agent, hoặc một tin đã gọi agent đó (từ kích hoạt, tin trả
+  lời agent, tin My Documents có gắn thẻ). Tin mà một luồng trong bảng, handler của Zalo Bot hay luồng mặc định giao cho
+  agent thì không gọi ai: tin trả lời trích nó được phân công như mọi tin khác (engine 3.9.2).
 - **Một lệnh tool cần gì**: đọc cần `read`; gửi, chuyển tiếp, thả cảm xúc, thu hồi, đang gõ và đánh dấu đã đọc cần
   `reply`; mọi thứ thay đổi tài khoản hay cuộc trò chuyện cần `full`. Mọi tool và danh sách dùng cùng một quyết định: cuộc
   trò chuyện mà lệnh nêu được kiểm ở đó (tin nhắn, bình chọn hay nhắc hẹn nêu không kèm cuộc trò chuyện thì theo cuộc bộ
@@ -536,6 +556,9 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `routing.briefAgents` | chưa đặt (không agent nào) | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): các agent được đọc bản tóm tắt lịch sử trò chuyện của Trợ lý cho cuộc mà luồng của chúng phủ, bằng `zalo_inbox` `brief` (agent khác nhận `BRIEF_OFF`). Câu trả lời chỉ giữ trong bộ nhớ, năm phút |
 | `routing.assistant` | chưa đặt | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): `{url}`, nơi nhận các lời gọi tính năng dùng chung của Trợ lý (công việc định kỳ, công việc, báo cáo, tệp workspace, quy tắc) từ các agent đã phân công, qua `zalo_inbox` `assistant`, mở cho mọi kết nối MCP trừ của chính Trợ lý (agent đã gắn, hoặc kết nối không gắn agent nào); bên nhận quyết định từng lời gọi bên gọi được làm gì, và lời gọi được ký như webhook. Mỗi lời gọi mang `actingFor`, quyết định quyền của chính engine: quyền của chủ cho kết nối không trả lời cuộc gọi nào, nếu không thì quyền của người gọi trong cuộc gọi nó đang trả lời (xem [Cuộc gọi](#cuộc-gọi-agent-được-làm-gì-routingaccess); bằng chứng của chủ ở 3.8 và `owner_access` đã bỏ từ engine 3.9.0) |
 | `routing.myDocuments` | chưa đặt | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): `{handler: companion \| routes \| agent:<slug>, words}`. Có khóa này, tin của chính chủ trong My Documents chỉ tới agent khi có gắn thẻ (với handler là agent: `@<từ>` hoặc `#<từ>` ở vị trí gọi, engine 3.9.0, từ là slug của agent hoặc một trong `words`; với `routes`: từ kích hoạt của một tuyến hoặc `@<agent>`); tin khác chỉ được quan sát. Chưa đặt: My Documents được phân tuyến như mọi cuộc trò chuyện |
+| `routing.callNames` | chưa đặt | chính sách của tài khoản (engine 3.9.2): `{"<slug agent>": ["@AI", "Shop AI", …]}` (tối đa 50 agent, mỗi agent 20 tên), các tên khác một responder trả lời. Mỗi tên gọi nó: `@Tên`/`#Tên` trong ba từ đầu, `#Tên` ở cuối, hoặc tên trơn là cả tin nhắn hoặc theo sau là "," hay ":"; tên trơn chỉ mở đầu một câu là lời của chính người gửi. Từ chủ thì luôn được; từ người khác khi một luồng tới agent đó cho người ấy dùng từ kích hoạt của nó |
+| `routing.peers` | chưa đặt | chính sách của tài khoản (engine 3.9.2): `{rank, accounts: [{phone, rank, names}]}` (tối đa 20 tài khoản, mỗi tài khoản 60 tên), các tài khoản khác của chủ trên dịch vụ. Lời gọi trong nhóm mà nhiều tài khoản sẽ nhận thì chỉ đúng một tài khoản trả lời: tài khoản gửi tin, nếu không thì tài khoản được @nhắc, nếu không thì tài khoản đầu tiên theo thứ tự trong số các tài khoản có trong nhóm; các tài khoản còn lại chuyển tin tới `nobody` (`route.by: "peer"`, hoặc `elsewhere: true` khi tắt phân công) |
+| `routing.aiMarks` | chưa đặt | chính sách của tài khoản (engine 3.9.2): tối đa 200 dấu (1 đến 40 ký tự) mà các agent AI trên các tài khoản khác của chủ đặt ở đầu tin (xem [Cuộc gọi](#cuộc-gọi-agent-được-làm-gì-routingaccess)) |
 | `logging.supportContent` | chưa đặt (tắt) | chỉ trong chính sách (tài khoản; engine 3.8.0): `{"until": "<ISO-8601 UTC>", "grant": "<32 hex>"}`, `until` tối đa 31 ngày tới: quyền xem có thời hạn để hỗ trợ, cho thấy nội dung riêng tư mà log daemon bình thường che đi. Mỗi dòng có nội dung bắt đầu bằng `[support-content]`; việc che tự tiếp tục khi qua `until`; `null` tắt ngay |
 | `approval.secret` | không đặt (= `auto`) | `auto`, `pin`, `password` hoặc `none`: trang duyệt hỏi thêm gì ngoài một cú bấm (xem biến ở trên) |
 | `approval.deliver` | không đặt (= `result`) | `result`, `webhook` hoặc `both`: link của trang dùng một lần được gửi đi đâu |

@@ -10,7 +10,7 @@
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Send contact card |
 | `msg send-bank <threadId> <accountNum> -b BANK [-n name] [-t 0\|1]` | Send bank card |
 | `msg send-qr-transfer <threadId> <accountNum> -b BANK [-a amount] [-m content] [--template tpl] [-t 0\|1]` | Send VietQR transfer |
-| `msg send-voice <threadId> <voiceUrl> [-t 0\|1] [--ttl ms]` | Send voice from URL |
+| `msg send-voice <threadId> <url\|file> [-t 0\|1] [--ttl ms] [--upload-timeout s]` | Send a voice message from a URL or a local `.aac`/`.m4a` file (uploaded first; engine 3.9.2) |
 | `msg send-link <threadId> <url> [-m caption] [-t 0\|1]` | Send link with preview |
 | `msg send-video <threadId> <videoUrlOrFile> --thumb <urlOrFile> [-t 0\|1] [-m caption] [-d ms] [-W px] [-H px] [--upload-timeout ms]` | Send a video from a URL or, from engine 3.0.0, a local file: it goes up in chunks (on the running daemon's socket when one is up), a local `--thumb` image goes up as a photo, and it arrives as a video, as Zalo sends one. `-W`/`-H` default to 1280×720 |
 | `msg sticker <threadId> <keyword> [-t 0\|1]` | Search and send sticker |

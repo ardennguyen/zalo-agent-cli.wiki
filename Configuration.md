@@ -304,6 +304,25 @@ The levels are the account's Behaviour groups, in order, the first that matches 
 - **The owner list** (one list for routing, levels, guidelines and bots): the account itself, `routing.owners` (other
   Zalo user ids of the owner, and `bot:<bot name>:<id>` for his id on one of the account's Zalo Bots; at most 200), the
   ids found for `routing.ownerPhones`, and a bot's own `bots.<bot>.owners`.
+- **An AI on the owner's other account is not the owner** (engine 3.9.2). A message from one of his other accounts (an
+  id of `routing.owners` or found for `routing.ownerPhones`, never this account itself) whose text starts with an AI
+  mark is an AI's: `🤖` (every default agent mark `🤖 <name>:` and the Companion's own), one of **`routing.aiMarks`**
+  (at most 200 marks of 1 to 40 characters: the marks of the agents on his other accounts) or a mark of this account's
+  own agents. It calls nobody (`route.by: "ai"`), opens no call, with routing on or off, and a reply quoting it is no
+  call either, so two accounts of one owner in one conversation never answer each other. What he types himself carries
+  no mark and stays his. `zalo_inbox` `origin` answers, for message ids, whether this engine sent them.
+- **An AI is never a person, on any account of the fleet** (engine 3.9.2). Every AI send of an account (an agent's or
+  the Companion's through the tools, an absence auto-reply; never a staff member's relayed words) is a routing event
+  **`aiSent`** (its message ids, nothing else). The fleet controller tells it at once to every other daemon of its host
+  and takes the ones from other hosts on **`POST /zalo/admin/ai-sent`** `{msgIds}` (admin credential), which a control
+  plane relays. An incoming message an AI sent through another account carries **`ai`** (`{by: "owner"}` from one of
+  the owner's accounts: nobody's call; `{by: "service"}` from anyone else's: never the owner). **No AI-to-AI chain:**
+  an AI here answers another account's AI once; the next AI message in that conversation calls nobody
+  (`route.by: "aiLoop"`) until a person writes there. A message that may be an AI's waits up to 8 seconds for the
+  report of its send.
+- **A reply is a call** when it quotes a responder's message, or a message that called it (a trigger, a reply to it,
+  a tagged My Documents message). A message a route of the table, a Zalo Bot's handler or the default route gave it
+  called nobody: a reply quoting it is routed like any message (engine 3.9.2).
 - **What a tool call needs**: reading `read`; sending, forwarding, reacting, recalling, typing and marking read
   `reply`; anything that changes the account or a conversation `full`. Every tool and list uses the one decision: a
   conversation the call names is checked there (a message, a poll or a reminder named without it, in the one the cache
@@ -537,6 +556,9 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `routing.briefAgents` | unset (none) | the account's policy, or the `routing` block of `mcp-config.json` (engine 3.8.0): the agents that may read the assistant's Chat history brief of a conversation their route covers, with `zalo_inbox` `brief` (`BRIEF_OFF` for any other agent). The answer is kept in memory only, five minutes |
 | `routing.assistant` | unset | the account's policy, or the `routing` block of `mcp-config.json` (engine 3.8.0): `{url}`, where the routed agents' calls of the assistant's shared features go (its scheduled tasks, tasks, reports, workspace files, rules), through `zalo_inbox` `assistant`, open to every MCP connection but the assistant's own (a bound agent, or one bound to none); the receiver decides per call what the caller may do, and the call is signed like the webhook. Each call carries `actingFor`, the engine's own access decision: the owner's rights for a connection answering no call, else the caller's of the call it answers (see [Calls](#calls-what-an-agent-may-do-routingaccess); the owner's proofs of 3.8 and `owner_access` are gone since engine 3.9.0) |
 | `routing.myDocuments` | unset | the account's policy, or the `routing` block of `mcp-config.json` (engine 3.8.0): `{handler: companion \| routes \| agent:<slug>, words}`. With it, the owner's own My Documents message goes to an agent only when tagged (with an agent handler `@<word>` or `#<word>` in call position, engine 3.9.0, the word being the agent's slug or one of `words`; with `routes`, a route's trigger or `@<agent>`); anything else is observed only. Unset: My Documents is routed like any chat |
+| `routing.callNames` | unset | the account's policy (engine 3.9.2): `{"<agent slug>": ["@AI", "Shop AI", …]}` (at most 50 agents of 20 names), the other names a responder answers to. Each calls it: `@Name`/`#Name` among the first three words, `#Name` at the end, or the plain name as the whole message or followed by "," or ":"; a plain name that only starts a sentence is the sender's own words. From the owner always; from anyone else where a route to that agent lets him use its trigger |
+| `routing.peers` | unset | the account's policy (engine 3.9.2): `{rank, accounts: [{phone, rank, names}]}` (at most 20 accounts of 60 names), the owner's other accounts of the service. A group call several of them would take is answered by exactly one: the account it was sent from, else the one it @mentions, else the first in the order among those in the group; the others route it to `nobody` (`route.by: "peer"`, or `elsewhere: true` with routing off) |
+| `routing.aiMarks` | unset | the account's policy (engine 3.9.2): at most 200 marks (1 to 40 characters) the AI agents of the owner's other accounts start their messages with (see [Calls](#calls-what-an-agent-may-do-routingaccess)) |
 | `logging.supportContent` | unset (off) | policy only (account; engine 3.8.0): `{"until": "<ISO-8601 UTC>", "grant": "<32 hex>"}`, `until` at most 31 days ahead: a timed support view of the private content the daemon log otherwise redacts. Each line showing some starts with `[support-content]`; redaction resumes by the clock when `until` passes; `null` turns it off at once |
 | `approval.secret` | unset (= `auto`) | `auto`, `pin`, `password` or `none`: what an approve page asks besides a click (see the variable above) |
 | `approval.deliver` | unset (= `result`) | `result`, `webhook` or `both`: where a one-time page's link goes |

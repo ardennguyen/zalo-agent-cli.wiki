@@ -10,7 +10,7 @@
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Gửi danh thiếp liên hệ |
 | `msg send-bank <threadId> <accountNum> -b BANK [-n name] [-t 0\|1]` | Gửi thẻ chuyển khoản |
 | `msg send-qr-transfer <threadId> <accountNum> -b BANK [-a amount] [-m content] [--template tpl] [-t 0\|1]` | Gửi VietQR chuyển khoản |
-| `msg send-voice <threadId> <voiceUrl> [-t 0\|1] [--ttl ms]` | Gửi tin nhắn thoại từ URL |
+| `msg send-voice <threadId> <url\|file> [-t 0\|1] [--ttl ms] [--upload-timeout s]` | Gửi tin nhắn thoại từ URL hoặc tệp `.aac`/`.m4a` trên máy (tải lên trước; engine 3.9.2) |
 | `msg send-link <threadId> <url> [-m caption] [-t 0\|1]` | Gửi link kèm xem trước |
 | `msg send-video <threadId> <videoUrlOrFile> --thumb <urlOrFile> [-t 0\|1] [-m caption] [-d ms] [-W px] [-H px] [--upload-timeout ms]` | Gửi video từ URL hoặc, từ engine 3.0.0, từ tệp cục bộ: tệp được tải lên theo từng phần (qua socket của daemon đang chạy nếu có), ảnh `--thumb` cục bộ được tải lên như một ảnh, và tin đến nơi dưới dạng video, như Zalo gửi. `-W`/`-H` mặc định 1280×720 |
 | `msg sticker <threadId> <keyword> [-t 0\|1]` | Tìm và gửi nhãn dán |
