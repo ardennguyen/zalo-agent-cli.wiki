@@ -64,14 +64,14 @@ zalo-agent mcp start --http 3847 -d
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847 -d
 
 # HTTPS gốc + OAuth 2.1 cho một connector (tự thử bind thêm port 443). OAuth chỉ bật khi có client;
-# mỗi kết nối được duyệt bằng mật khẩu người duyệt (zalo-agent mcp approver set).
+# mỗi kết nối được duyệt bằng mật khẩu xác nhận (zalo-agent mcp approver set).
 #   ZALO_MCP_OAUTH_CLIENT_ID=zalo-connector  ZALO_MCP_OAUTH_CLIENT_SECRET=<openssl rand -hex 20>
 #   ZALO_MCP_OAUTH_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback
 zalo-agent mcp start --http 3100 --host 192.168.1.20 --public-url https://zalo.example.com:3100 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem -d
 ```
 
-MCP client kết nối qua `POST https://zalo.example.com/mcp` kèm `Authorization: Bearer <token>`, hoặc qua **OAuth 2.1 Authorization Server** tích hợp sẵn (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/revoke`, và `/register` khi bật đăng ký động) cho các cloud connector như **Google Gemini Connected Apps** và **Claude Custom Connectors**. Từ engine 3.0.1 OAuth **tắt trừ khi đã cấu hình một client** (`--auth` một mình trả 404 cho mọi route OAuth), mỗi lần kết nối đều **được chủ tài khoản duyệt** trên một trang dùng một lần bằng mật khẩu người duyệt (`zalo-agent mcp approver set`), mỗi client có callback URL đã đăng ký riêng, PKCE `S256` là bắt buộc, access token sống 1 giờ và refresh token 30 ngày, xoay vòng mỗi lần dùng và thu hồi được. Từng bước cho Claude.ai, Claude Desktop và Gemini: [Cấu hình](Cấu-Hình) §3.4 "OAuth cho connector từ xa". OAuth issuer và mọi link server đưa ra (trang duyệt, trang PIN, link media, trang QR) đều dựng từ `publicUrl`. Bộ cấu hình VPS đầy đủ (unit, proxy, key provider, timer) nằm ở [Cài đặt VPS](Cài-Đặt-VPS) và [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM).
+MCP client kết nối qua `POST https://zalo.example.com/mcp` kèm `Authorization: Bearer <token>`, hoặc qua **OAuth 2.1 Authorization Server** tích hợp sẵn (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/revoke`, và `/register` khi bật đăng ký động) cho các cloud connector như **Google Gemini Connected Apps** và **Claude Custom Connectors**. Từ engine 3.0.1 OAuth **tắt trừ khi đã cấu hình một client** (`--auth` một mình trả 404 cho mọi route OAuth), mỗi lần kết nối đều **được chủ tài khoản duyệt** trên một trang dùng một lần bằng mật khẩu xác nhận (`zalo-agent mcp approver set`), mỗi client có callback URL đã đăng ký riêng, PKCE `S256` là bắt buộc, access token sống 1 giờ và refresh token 30 ngày, xoay vòng mỗi lần dùng và thu hồi được. Từng bước cho Claude.ai, Claude Desktop và Gemini: [Cấu hình](Cấu-Hình) §3.4 "OAuth cho connector từ xa". OAuth issuer và mọi link server đưa ra (trang duyệt, trang PIN, link media, trang QR) đều dựng từ `publicUrl`. Bộ cấu hình VPS đầy đủ (unit, proxy, key provider, timer) nằm ở [Cài đặt VPS](Cài-Đặt-VPS) và [Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM).
 
 > Server mặc định bind `127.0.0.1` trừ khi `--host` / `ZALO_MCP_HOST` nói khác. **Không bao giờ bind địa chỉ ngoài loopback mà thiếu token** (`ZALO_MCP_AUTH_TOKEN`, hoặc OAuth đã cấu hình): nếu không, bất kỳ ai truy cập được port đều đọc và gửi tin nhắn dưới danh nghĩa bạn. Khởi động như vậy server in `WARNING: no --auth token`.
 
@@ -189,8 +189,8 @@ Một lời từ chối có `confirmationRequired: true` (JSON trước: `{"erro
 
 | `approval.secret` | Trang hỏi |
 |---|---|
-| `auto` (mặc định) | Mật khẩu người duyệt khi đã đặt và link đi qua agent; nếu không thì một cú bấm |
-| `password` | Mật khẩu người duyệt, đặt bằng `zalo-agent mcp approver set` (gõ ở dấu nhắc ẩn hoặc truyền qua `--stdin`; chỉ lưu dạng băm scrypt có salt; `mcp approver status` / `remove`) |
+| `auto` (mặc định) | Mật khẩu xác nhận khi đã đặt và link đi qua agent; nếu không thì một cú bấm |
+| `password` | Mật khẩu xác nhận, đặt bằng `zalo-agent mcp approver set` (gõ ở dấu nhắc ẩn hoặc truyền qua `--stdin`; chỉ lưu dạng băm scrypt có salt; `mcp approver status` / `remove`) |
 | `pin` | Mã PIN trò chuyện ẩn, kèm cơ chế khóa |
 | `none` | Một cú bấm là duyệt (yếu hơn) |
 
@@ -379,8 +379,8 @@ Khi daemon của tài khoản chạy một [Zalo Bot](Zalo-Bot-(VN)) (có khối
 - **Thread và tin.** `threadId` là `zb:<bot>:<chat>`, `msgId` là `zb:<bot>:<message_id>`, và tin có `channel: {kind: "bot", bot, botId, event}`. `senderId` là mã Zalo cấp cho người đó riêng với bot, không phải mã của họ trên tài khoản. Engine lưu từng tin (Bot API không giữ lịch sử) và tải ngay ảnh, giọng nói hay tệp của tin; webhook của tài khoản nhận nó như mọi tin.
 - **Trả lời.** `zalo_send_message` tới threadId `zb:` gửi qua bot: `text` (markdown trừ khi `format: "plain"`; quá 2.000 ký tự theo cách Zalo đếm, đơn vị mã UTF-16, thì tách thành nhiều tin, không bao giờ cắt giữa một emoji), `files` / `filePath` (JPEG/PNG/WebP gửi như ảnh với text làm chú thích, `.aac` như tin thoại, các loại được chấp nhận khác như tệp), `voiceUrl` và `sticker` (mã sticker). Mỗi lần gửi theo nhịp (Mặc định một tin mỗi giây mỗi cuộc trò chuyện, mười tin mỗi giây mỗi bot) và được tính vào hạn mức tháng. `zalo_conversation {action: "typing"}` hiện bot đang gõ.
 - **Đọc.** `zalo_get_messages`, `zalo_wait_for_message`, `zalo_mark_read`, `zalo_search_messages`, `zalo_view_media` và các danh sách cuộc trò chuyện dùng được cho cuộc trò chuyện của bot; `zalo_get_history` chỉ đọc kho.
-- **Tuyến.** Một tuyến nhận điều kiện `match.channel`: `personal` (tài khoản cá nhân), `bot:<tên>` (một bot), `bot:*` (bot bất kỳ), hoặc một danh sách các giá trị đó. `handler` của bot quyết định trước: `companion` (Mặc định), `agent:<slug>`, hoặc `routes` (bảng tuyến). `route_test` của `zalo_inbox` và `POST /access/<ownId>/route-test` của admin API nhận `message.channel` để thử một tin bot.
-- **Trạng thái.** Mỗi thay đổi trạng thái của bot (`polling`, `webhook`, `idle` kèm lý do, `token_invalid`, hạn mức `warning` / `reached`) là một sự kiện `bot` trên webhook của tài khoản và luồng của fleet controller.
+- **Tuyến.** Một tuyến nhận điều kiện `match.channel`: `personal` (tài khoản cá nhân), `bot:<tên>` (một bot), `bot:*` (bot bất kỳ), hoặc một danh sách các giá trị đó. Các cuộc gọi đi trước (từ kích hoạt, `@agent` hoặc `#agent` ở vị trí gọi, trả lời tin của một agent), rồi bảng tuyến, rồi `handler` của bot như một tuyến riêng (`companion`, Mặc định: Trợ lý của tài khoản; `agent:<slug>`; `routes`: không có), rồi tuyến mặc định (engine 3.9.0; trước đó handler quyết định trước). Tin Zalo giữ lại (`message.unsupported.received`, `type: "unsupported"`) được lưu và liệt kê nhưng không giao cho ai (engine 3.9.0). `route_test` của `zalo_inbox` và `POST /access/<ownId>/route-test` của admin API nhận `message.channel` để thử một tin bot.
+- **Trạng thái.** Mỗi thay đổi trạng thái của bot (`polling`, `webhook`, `idle` kèm lý do, `taken_over` khi một ứng dụng khác đặt webhook của bot (engine 3.9.0, xem [Zalo Bot](Zalo-Bot-(VN))), `token_invalid`, hạn mức `warning` / `reached`) là một sự kiện `bot` trên webhook của tài khoản và luồng của fleet controller.
 
 | Lỗi | Khi nào |
 |---|---|
@@ -402,7 +402,7 @@ Từ engine 3.0.0, mọi lệnh CLI đều có hành động MCP tương ứng, 
 | `account security status\|migrate\|rekey\|provider` | Cách máy này bảo vệ tệp khi lưu trữ: việc của người vận hành |
 | `db query\|backup\|export\|verify\|purge` | SQL thô và bản sao của cache đã mã hóa (trò chuyện ẩn chỉ hiện với `--include-hidden` và mã PIN), và xóa dữ liệu vĩnh viễn. Agent đọc qua `zalo_get_history` / `zalo_search_messages`; `db usage` là `zalo_profile` `usage`. Xem [Cơ sở dữ liệu](Cơ-Sở-Dữ-Liệu) |
 | `policy get\|set\|unset\|token` | Chính sách chạy: agent không bao giờ xem hay đổi giới hạn của chính nó ([Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức)) |
-| `mcp start`, `mcp webhook …`, `mcp approver` | Khởi động server; vận hành outbox webhook; mật khẩu người duyệt không bao giờ được tới tay agent |
+| `mcp start`, `mcp webhook …`, `mcp approver` | Khởi động server; vận hành outbox webhook; mật khẩu xác nhận không bao giờ được tới tay agent |
 | `fleet …`, `presence status\|wake\|park` | Các daemon trên máy và thao tác ghi đè socket của người vận hành; `presence resume` là `zalo_profile` `presence_resume` ([Vận hành Fleet & CRM](Vận-Hành-Fleet-&-CRM)) |
 | `profile lost-focus` | Tín hiệu hiện diện của client, vô nghĩa với server |
 | `cloud get`, `cloud key …` | Có thể nhận khóa zCloud của tài khoản, hoặc đăng ký một thiết bị để lấy khóa: việc của người vận hành. Khóa không bao giờ được đi qua agent hay tham số tool; `zalo_view_media` dùng khóa đã lưu |
@@ -501,7 +501,7 @@ File này tuỳ chọn, và được merge nông theo từng key cấp 1 lên tr
 | `mcp webhook list` | Sự kiện đang chờ hoặc dead-letter, cũ trước (`--dead`, `--pending`; mọi dòng trừ khi có `-n, --limit`) |
 | `mcp webhook retry [n]` | Đưa dead-letter trở lại hàng đợi (tất cả, hoặc một cái theo số); daemon gửi lại trong vòng 30 giây |
 | `mcp webhook purge [n]` | Xóa hẳn dead-letter. Được bảo vệ: `--yes`, `--dry-run`, thiếu cả hai thì thoát mã 2 |
-| `mcp approver set\|status\|remove` | Mật khẩu người duyệt của trang duyệt (gõ ở dấu nhắc ẩn, hoặc `--stdin`; chỉ lưu dạng băm scrypt có salt) |
+| `mcp approver set\|status\|remove` | Mật khẩu xác nhận của trang duyệt (trước engine 3.9.0 gọi là mật khẩu người duyệt; gõ ở dấu nhắc ẩn, hoặc `--stdin`; chỉ lưu dạng băm scrypt có salt) |
 
 Mọi lệnh `mcp` nhận `--account <id>`.
 
@@ -519,7 +519,7 @@ zalo-agent mcp start --http 3847
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847
 
 # HTTPS gốc + OAuth 2.1 (cho Gemini Connected Apps / Claude Custom Connectors; cần một OAuth client
-# và mật khẩu người duyệt, xem Cấu hình §3.4)
+# và mật khẩu xác nhận, xem Cấu hình §3.4)
 zalo-agent mcp start --http 3100 --host 192.168.1.20 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem --public-url https://zalo.example.com -d
 
@@ -534,7 +534,7 @@ zalo-agent mcp start --http 3847 -d
 zalo-agent mcp start --status
 zalo-agent mcp start --stop
 
-# Mật khẩu người duyệt cho trang duyệt của confirmMode "human"
+# Mật khẩu xác nhận cho trang duyệt của confirmMode "human"
 zalo-agent mcp approver set
 ```
 

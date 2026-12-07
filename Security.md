@@ -7,7 +7,7 @@ Since engine 3.0.0 every file that holds a secret or message content is **encryp
 
 ## At a glance
 
-- **Sealed at rest** (engine 3.0.0): the saved login, the device identity, phone-restore sessions, voice transcripts, the message database (`zalo.db`, SQLCipher), the webhook outbox, downloaded media, the runtime policy files and the approver password hash. One keyring per account, wrapped by a key provider of the machine. A copied file is useless on another machine or under another user.
+- **Sealed at rest** (engine 3.0.0): the saved login, the device identity, phone-restore sessions, voice transcripts, the message database (`zalo.db`, SQLCipher), the webhook outbox, downloaded media, the runtime policy files and the confirmation password hash. One keyring per account, wrapped by a key provider of the machine. A copied file is useless on another machine or under another user.
 - **Fail closed:** no provider, a wrong key or an edited file stops the command with a message; nothing falls back to plaintext.
 - **Tamper evidence:** every cached message row carries a MAC; `db verify` checks them all.
 - **Media never leaves decrypted on its own:** `zalo_view_media` / `msg media` hand it out inline, as a short-lived link or as a short-lived private copy.
@@ -23,7 +23,7 @@ Since engine 3.0.0 every file that holds a secret or message content is **encryp
 | `accounts/<ownId>/trusted-device.json` | the private key and linking secret of the device this CLI became at the official QR login | boot |
 | `accounts/<ownId>/sync/open-sessions.json` | the phone's session ids of a history restore | data |
 | `accounts/<ownId>/voice-text.json` | the text of transcribed voice messages | data |
-| `accounts/<ownId>/hidden-threads.json`, `approver-secret.json` | the ids of hidden chats (no PIN); the approver password's salted scrypt hash | boot |
+| `accounts/<ownId>/hidden-threads.json`, `approver-secret.json` | the ids of hidden chats (no PIN); the confirmation password's salted scrypt hash | boot |
 | `accounts/<ownId>/policy.json`, `users/<userId>.json`, `tenants/<tenantId>.json` | the [runtime policy](Policy-&-Quotas) | boot |
 | `accounts/<ownId>/zalo.db` (+ `-wal`) | messages, conversations, contacts, the search index | SQLCipher v4, a subkey of the data key |
 | `accounts/<ownId>/webhook-outbox.db` | webhook events waiting for, or refused by, the receiver (message content) | SQLCipher v4, its own subkey |
@@ -145,7 +145,7 @@ Every link lives 10 minutes (`media.linkTtl`), is held in memory only, and **end
 With `confirmMode: "human"` a guarded action is approved by a person, never by the caller's `confirm: true`:
 
 - Under stdio with form elicitation the client asks the user; otherwise (and always over HTTP) the reply carries a one-time **approve page** (`secureUrl`, `ticketExpiresAt` 5 minutes, `retryWith.ticket`). Once approved, the same call with `ticket` goes ahead, once (bound to the account, the action and its target).
-- **`approval.secret`** (`ZALO_MCP_APPROVAL_SECRET[_<ownId>]`) makes the page ask for something only the person has, so an agent that can open the link it relays still cannot approve: `password` (an approver password set with `zalo-agent mcp approver set`, typed twice at a hidden prompt or `--stdin`, at least 8 characters, kept only as a salted scrypt hash; `mcp approver status` / `remove`), `pin` (the hidden-chat PIN), `none` (a click approves: weaker) or `auto` (default: the approver password when one is set and the link reaches the agent). Six wrong secrets start the PIN's back-off.
+- **`approval.secret`** (`ZALO_MCP_APPROVAL_SECRET[_<ownId>]`) makes the page ask for something only the person has, so an agent that can open the link it relays still cannot approve: `password` (a confirmation password set with `zalo-agent mcp approver set`, typed twice at a hidden prompt or `--stdin`, at least 8 characters, kept only as a salted scrypt hash; `mcp approver status` / `remove`), `pin` (the hidden-chat PIN), `none` (a click approves: weaker) or `auto` (default: the confirmation password when one is set and the link reaches the agent). Six wrong secrets start the PIN's back-off.
 - **`approval.deliver`** (`ZALO_MCP_APPROVAL_DELIVER[_<ownId>]`) keeps the link away from the agent: `result` (default), `webhook` (POSTed to the MCP webhook as a signed `approval_requested` event; the tool result carries only a claim `ticket`, from which the page cannot be rebuilt) or `both`. PIN pages follow it too.
 - `mcp start` warns once when `confirmMode` is `human` and the link reaches the agent with no secret.
 

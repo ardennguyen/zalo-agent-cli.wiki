@@ -7,7 +7,7 @@ Từ engine 3.0.0, mọi file chứa bí mật hoặc nội dung tin nhắn đ�
 
 ## Tóm tắt
 
-- **Niêm phong khi lưu trữ** (engine 3.0.0): thông tin đăng nhập, danh tính thiết bị, phiên khôi phục từ điện thoại, bản chép lời tin nhắn thoại, cơ sở dữ liệu tin nhắn (`zalo.db`, SQLCipher), hàng đợi webhook, media đã tải, các file chính sách runtime và hash mật khẩu người phê duyệt. Mỗi tài khoản một keyring, được bọc bởi một key provider của máy. File bị chép sang máy khác hoặc sang người dùng khác là vô dụng.
+- **Niêm phong khi lưu trữ** (engine 3.0.0): thông tin đăng nhập, danh tính thiết bị, phiên khôi phục từ điện thoại, bản chép lời tin nhắn thoại, cơ sở dữ liệu tin nhắn (`zalo.db`, SQLCipher), hàng đợi webhook, media đã tải, các file chính sách runtime và hash mật khẩu xác nhận. Mỗi tài khoản một keyring, được bọc bởi một key provider của máy. File bị chép sang máy khác hoặc sang người dùng khác là vô dụng.
 - **Đóng khi lỗi (fail closed):** thiếu provider, sai khóa hay file bị sửa thì lệnh dừng và báo lý do; không bao giờ lùi về dạng văn bản thuần.
 - **Phát hiện chỉnh sửa:** mỗi dòng tin nhắn trong cache mang một MAC; `db verify` kiểm tra tất cả.
 - **Media không tự rời khỏi máy ở dạng giải mã:** `zalo_view_media` / `msg media` trao nó dạng inline, dạng link ngắn hạn hoặc bản sao riêng tư ngắn hạn.
@@ -23,7 +23,7 @@ Từ engine 3.0.0, mọi file chứa bí mật hoặc nội dung tin nhắn đ�
 | `accounts/<ownId>/trusted-device.json` | khóa riêng và bí mật liên kết của thiết bị mà CLI trở thành khi đăng nhập QR chính thức | boot |
 | `accounts/<ownId>/sync/open-sessions.json` | id phiên của điện thoại trong một lần khôi phục lịch sử | data |
 | `accounts/<ownId>/voice-text.json` | văn bản của tin nhắn thoại đã chép lời | data |
-| `accounts/<ownId>/hidden-threads.json`, `approver-secret.json` | id các hội thoại ẩn (không có PIN); hash scrypt có salt của mật khẩu người phê duyệt | boot |
+| `accounts/<ownId>/hidden-threads.json`, `approver-secret.json` | id các hội thoại ẩn (không có PIN); hash scrypt có salt của mật khẩu xác nhận | boot |
 | `accounts/<ownId>/policy.json`, `users/<userId>.json`, `tenants/<tenantId>.json` | [chính sách runtime](Chính-Sách-&-Hạn-Mức) | boot |
 | `accounts/<ownId>/zalo.db` (+ `-wal`) | tin nhắn, hội thoại, danh bạ, chỉ mục tìm kiếm | SQLCipher v4, một khóa con của data key |
 | `accounts/<ownId>/webhook-outbox.db` | sự kiện webhook đang chờ gửi hoặc bị bên nhận từ chối (có nội dung tin nhắn) | SQLCipher v4, khóa con riêng |
@@ -145,7 +145,7 @@ Mỗi link sống 10 phút (`media.linkTtl`), chỉ nằm trong bộ nhớ, và 
 Với `confirmMode: "human"`, một thao tác cần xác nhận được một người phê duyệt, không bao giờ bằng `confirm: true` của bên gọi:
 
 - Chạy stdio với elicitation dạng form thì client hỏi người dùng; các trường hợp khác (và luôn luôn qua HTTP) câu trả lời mang một **trang phê duyệt** dùng một lần (`secureUrl`, `ticketExpiresAt` 5 phút, `retryWith.ticket`). Khi đã phê duyệt, chính lời gọi đó kèm `ticket` được thực hiện, một lần (gắn với tài khoản, thao tác và đối tượng của nó).
-- **`approval.secret`** (`ZALO_MCP_APPROVAL_SECRET[_<ownId>]`) bắt trang hỏi thêm thứ chỉ người đó có, nên agent mở được link nó chuyển tiếp vẫn không tự phê duyệt được: `password` (mật khẩu người phê duyệt đặt bằng `zalo-agent mcp approver set`, gõ hai lần ở dấu nhắc ẩn hoặc qua `--stdin`, ít nhất 8 ký tự, chỉ lưu hash scrypt có salt; `mcp approver status` / `remove`), `pin` (PIN hội thoại ẩn), `none` (bấm là duyệt: yếu hơn) hoặc `auto` (mặc định: dùng mật khẩu người phê duyệt khi đã đặt và link đi qua agent). Sai 6 lần thì áp dụng thời gian chờ như với PIN.
+- **`approval.secret`** (`ZALO_MCP_APPROVAL_SECRET[_<ownId>]`) bắt trang hỏi thêm thứ chỉ người đó có, nên agent mở được link nó chuyển tiếp vẫn không tự phê duyệt được: `password` (mật khẩu xác nhận đặt bằng `zalo-agent mcp approver set`, gõ hai lần ở dấu nhắc ẩn hoặc qua `--stdin`, ít nhất 8 ký tự, chỉ lưu hash scrypt có salt; `mcp approver status` / `remove`), `pin` (PIN hội thoại ẩn), `none` (bấm là duyệt: yếu hơn) hoặc `auto` (mặc định: dùng mật khẩu xác nhận khi đã đặt và link đi qua agent). Sai 6 lần thì áp dụng thời gian chờ như với PIN.
 - **`approval.deliver`** (`ZALO_MCP_APPROVAL_DELIVER[_<ownId>]`) giữ link tránh xa agent: `result` (mặc định), `webhook` (POST tới webhook MCP dưới dạng sự kiện `approval_requested` có chữ ký; kết quả tool chỉ mang một `ticket` để nhận kết quả, không dựng lại được trang từ nó) hoặc `both`. Trang nhập PIN cũng theo thiết lập này.
 - `mcp start` cảnh báo một lần khi `confirmMode` là `human` mà link đi tới agent không kèm bí mật nào.
 

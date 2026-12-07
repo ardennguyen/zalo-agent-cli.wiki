@@ -64,14 +64,14 @@ zalo-agent mcp start --http 3847 -d
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847 -d
 
 # Native HTTPS + OAuth 2.1 for a connector (tries a second bind on :443 too). OAuth is on only with a
-# client set; each connection is approved with the approver password (zalo-agent mcp approver set).
+# client set; each connection is approved with the confirmation password (zalo-agent mcp approver set).
 #   ZALO_MCP_OAUTH_CLIENT_ID=zalo-connector  ZALO_MCP_OAUTH_CLIENT_SECRET=<openssl rand -hex 20>
 #   ZALO_MCP_OAUTH_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback
 zalo-agent mcp start --http 3100 --host 192.168.1.20 --public-url https://zalo.example.com:3100 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem -d
 ```
 
-MCP clients connect via `POST https://zalo.example.com/mcp` with `Authorization: Bearer <token>`, or via the built-in **OAuth 2.1 Authorization Server** (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/revoke`, and `/register` when dynamic registration is on) for cloud connectors such as **Google Gemini Connected Apps** and **Claude Custom Connectors**. Since engine 3.0.1 OAuth is **off unless a client is configured** (`--auth` alone answers 404 on every OAuth route), every connection is **approved by the account owner** on a one-time page with the approver password (`zalo-agent mcp approver set`), each client has its own registered callback URLs, PKCE `S256` is required, access tokens last 1 hour and refresh tokens 30 days, rotated on every use and revocable. Step by step for Claude.ai, Claude Desktop and Gemini: [Configuration](Configuration) §3.4 "OAuth for remote connectors". The OAuth issuer and every link the server hands out (approve pages, PIN pages, media links, the QR page) are built from `publicUrl`. A complete VPS set (unit, proxy, key provider, timers) is in [VPS Setup](VPS-Setup) and [Fleet & CRM](Fleet-&-CRM).
+MCP clients connect via `POST https://zalo.example.com/mcp` with `Authorization: Bearer <token>`, or via the built-in **OAuth 2.1 Authorization Server** (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/revoke`, and `/register` when dynamic registration is on) for cloud connectors such as **Google Gemini Connected Apps** and **Claude Custom Connectors**. Since engine 3.0.1 OAuth is **off unless a client is configured** (`--auth` alone answers 404 on every OAuth route), every connection is **approved by the account owner** on a one-time page with the confirmation password (`zalo-agent mcp approver set`), each client has its own registered callback URLs, PKCE `S256` is required, access tokens last 1 hour and refresh tokens 30 days, rotated on every use and revocable. Step by step for Claude.ai, Claude Desktop and Gemini: [Configuration](Configuration) §3.4 "OAuth for remote connectors". The OAuth issuer and every link the server hands out (approve pages, PIN pages, media links, the QR page) are built from `publicUrl`. A complete VPS set (unit, proxy, key provider, timers) is in [VPS Setup](VPS-Setup) and [Fleet & CRM](Fleet-&-CRM).
 
 > The server binds `127.0.0.1` unless `--host` / `ZALO_MCP_HOST` says otherwise. **Never bind a non-loopback address without a token** (`ZALO_MCP_AUTH_TOKEN`, or OAuth configured): without one, anyone who can reach the port can read and send messages as you. Started that way, the server prints `WARNING: no --auth token`.
 
@@ -189,8 +189,8 @@ A refusal carries `confirmationRequired: true` (JSON first: `{"error":"Not done:
 
 | `approval.secret` | The page asks for |
 |---|---|
-| `auto` (default) | The approver password when one is set and the link travels through the agent; else a click |
-| `password` | The approver password, set with `zalo-agent mcp approver set` (typed at a hidden prompt or piped with `--stdin`; only a salted scrypt hash is kept; `mcp approver status` / `remove`) |
+| `auto` (default) | The confirmation password when one is set and the link travels through the agent; else a click |
+| `password` | The confirmation password, set with `zalo-agent mcp approver set` (typed at a hidden prompt or piped with `--stdin`; only a salted scrypt hash is kept; `mcp approver status` / `remove`) |
 | `pin` | The hidden-chat PIN, with its lockout |
 | `none` | A click approves (weaker) |
 
@@ -379,8 +379,8 @@ When the account's daemon runs a [Zalo Bot](Zalo-Bot) (a `bots` block and a bot 
 - **Threads and messages.** `threadId` is `zb:<bot>:<chat>`, `msgId` is `zb:<bot>:<message_id>`, and the message carries `channel: {kind: "bot", bot, botId, event}`. `senderId` is the id Zalo gives the person for that bot, not their id on the account. The engine stores each one (the Bot API keeps no history) and downloads its photo, voice or file at once; the account's webhook gets it like any message.
 - **Replies.** `zalo_send_message` to a `zb:` threadId sends through the bot: `text` (markdown unless `format: "plain"`; past 2,000 characters as Zalo counts them, in UTF-16 code units, it is split into several messages, never inside an emoji), `files` / `filePath` (JPEG/PNG/WebP as a photo with the text as caption, `.aac` as voice, other accepted types as a file), `voiceUrl` and `sticker` (a sticker id). Each send is paced (Default one a second per conversation, ten a second per bot) and counted against the month's quota. `zalo_conversation {action: "typing"}` shows the bot as typing.
 - **Reads.** `zalo_get_messages`, `zalo_wait_for_message`, `zalo_mark_read`, `zalo_search_messages`, `zalo_view_media` and the conversation lists work on bot conversations; `zalo_get_history` reads the store only.
-- **Routes.** A route takes the condition `match.channel`: `personal` (the personal account), `bot:<name>` (one bot), `bot:*` (any bot), or a list of them. The bot's `handler` decides first: `companion` (Default), `agent:<slug>`, or `routes` (the routes table). `zalo_inbox` `route_test` and the admin API's `POST /access/<ownId>/route-test` take a `message.channel` to test a bot message.
-- **Status.** Each change of a bot's state (`polling`, `webhook`, `idle` with its reason, `token_invalid`, quota `warning` / `reached`) is a `bot` event on the account's webhook and the fleet controller's stream.
+- **Routes.** A route takes the condition `match.channel`: `personal` (the personal account), `bot:<name>` (one bot), `bot:*` (any bot), or a list of them. The calls come first (a trigger, `@agent` or `#agent` in call position, a reply to an agent's message), then the routes table, then the bot's `handler` as a route of its own (`companion`, the Default: the account's Companion; `agent:<slug>`; `routes`: none), then the default route (engine 3.9.0; until then the handler decided first). A message Zalo withholds (`message.unsupported.received`, `type: "unsupported"`) is stored and listed but routed to nobody (engine 3.9.0). `zalo_inbox` `route_test` and the admin API's `POST /access/<ownId>/route-test` take a `message.channel` to test a bot message.
+- **Status.** Each change of a bot's state (`polling`, `webhook`, `idle` with its reason, `taken_over` when another app set the bot's webhook (engine 3.9.0, see [Zalo Bot](Zalo-Bot)), `token_invalid`, quota `warning` / `reached`) is a `bot` event on the account's webhook and the fleet controller's stream.
 
 | Error | When |
 |---|---|
@@ -501,7 +501,7 @@ The file is optional and shallow-merged per top-level key over these defaults �
 | `mcp webhook list` | Queued events or dead letters, oldest first (`--dead`, `--pending`; every row unless `-n, --limit`) |
 | `mcp webhook retry [n]` | Put dead letters back in the queue (all, or one by number); the daemon sends them within 30 s |
 | `mcp webhook purge [n]` | Delete dead letters for good. Guarded: `--yes`, `--dry-run`, exit 2 without either |
-| `mcp approver set\|status\|remove` | The approver password of approve pages (typed at a hidden prompt, or `--stdin`; only a salted scrypt hash is kept) |
+| `mcp approver set\|status\|remove` | The confirmation password of approve pages (called the approver password before engine 3.9.0; typed at a hidden prompt, or `--stdin`; only a salted scrypt hash is kept) |
 
 Every `mcp` command takes `--account <id>`.
 
@@ -519,7 +519,7 @@ zalo-agent mcp start --http 3847
 ZALO_MCP_HOST=192.168.1.20 zalo-agent mcp start --http 3847
 
 # Native HTTPS + OAuth 2.1 (for Gemini Connected Apps / Claude Custom Connectors; needs an OAuth client
-# and an approver password, see Configuration §3.4)
+# and a confirmation password, see Configuration §3.4)
 zalo-agent mcp start --http 3100 --host 192.168.1.20 \
   --cert /path/to/fullchain.pem --key /path/to/privkey.pem --public-url https://zalo.example.com -d
 
@@ -534,7 +534,7 @@ zalo-agent mcp start --http 3847 -d
 zalo-agent mcp start --status
 zalo-agent mcp start --stop
 
-# The approver password for confirmMode "human" approve pages
+# The confirmation password for confirmMode "human" approve pages
 zalo-agent mcp approver set
 ```
 
