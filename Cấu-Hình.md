@@ -257,6 +257,86 @@ xong, tối đa 60 giây; `ZALO_CONNECT_SLOT_WAIT` (giây, mặc định `120`) 
 tiếp tục. Cả hai có dạng `_<ownId>`. `/status` và `/metrics` có `lastWakeMs` / `lastCatchUpMs`
 (`zalo_presence_last_wake_seconds`, `zalo_presence_last_catch_up_seconds`) và thời gian kết nối được tính.
 
+### Cuộc gọi: agent được làm gì (`routing.access`)
+
+**Cuộc gọi và mức quyền (`routing.access`, tài khoản; engine 3.9.0).** Cuộc gọi chính là quyền. Một tin gọi một agent, hoặc được
+luồng giao cho nó (từ kích hoạt, `@agent` hoặc `#agent`, trả lời tin của nó, một luồng trong bảng, luồng mặc định, người
+xử lý của Zalo Bot, chuyển giao của một quy tắc Trợ lý), mở một **cuộc gọi** cho agent đó trong cuộc trò chuyện đó theo
+**mức của người gọi**: cuộc gọi của agent quan sát tối đa là `read`, của agent báo vắng cho người gửi tối đa là `reply`,
+và chuyển giao nâng `read` lên `reply`. Khi cuộc gọi đang mở, agent được đọc cuộc trò chuyện đó và làm việc ở đó theo mức
+ấy. **Agent, hoặc kết nối không gắn agent, khi không trả lời cuộc gọi nào thì làm việc thay chủ**, theo mức của chủ, ở
+mọi nơi: kết nối đã được duyệt cứ thế dùng được. **Ngoài cuộc trò chuyện của một cuộc gọi**, mỗi cuộc gọi đang mở giới
+hạn agent ở mức quy tắc của người gọi đó cho phép ở đó: cuộc gọi của chủ theo mức của chủ, người gọi `full` thì `full`,
+người khác thì không gì cả; cuộc gọi thấp nhất quyết định, và một lệnh tool nêu cuộc gọi của nó (`callId`) chỉ được kiểm
+theo cuộc gọi đó. Gửi vào My Documents luôn được phép (đó là báo cho chủ); đọc My Documents theo cùng quy tắc trên.
+
+Các mức là các nhóm Hành vi của tài khoản, theo thứ tự, nhóm đầu tiên khớp người gọi được dùng:
+
+```json
+"access": {
+  "groups": [
+    {"id": "me", "who": "owner", "level": "full"},
+    {"id": "vip", "who": "people", "users": ["<user id>"], "phones": ["0901234567"], "level": "reply"},
+    {"id": "whole", "who": "labels", "labels": [{"id": "3", "text": "Khách sỉ"}], "level": "reply"},
+    {"id": "team", "who": "everyone", "where": {"kind": "threads", "threads": ["<group id>"]}, "level": "full"},
+    {"id": "dms", "who": "everyone", "where": {"kind": "dm"}, "level": "reply"},
+    {"id": "all", "who": "everyone", "level": "read"}
+  ],
+  "default": "read"
+}
+```
+
+- Mỗi nhóm hỏi **ai** viết tin và **ở đâu** (3.9.0). **`who`**: `owner` (danh sách chủ bên dưới; chủ luôn nhận mức của
+  nhóm owner đầu tiên có `where` chứa cuộc trò chuyện, dù nó đứng ở đâu, `full` nếu không có), `people` (`users`, và
+  `phones` tra qua tài khoản như `ownerPhones`), `labels` (`labels`, mỗi nhãn `{id, text}` hoặc phần chữ: nhãn Zalo trên
+  tin nhắn riêng của người gửi, dù họ viết ở đâu; khớp theo id trước, như luồng khớp nhãn), `everyone`. **`where`**
+  (mặc định `{"kind": "any"}`): `any`, `dm` (mọi tin nhắn riêng), `group` (mọi nhóm), `threads` (`threads`: các cuộc trò
+  chuyện liệt kê, riêng hay nhóm đều được) hoặc `labels` (`labels`: cuộc trò chuyện có một trong các nhãn đó).
+  **`who: "groups"`** kèm `groups` (id cuộc trò chuyện) vẫn được đọc như `who: "everyone"` với
+  `where: {"kind": "threads"}`; cách viết này **đã lỗi thời** và không nhận `where`. **`level`**: `none`, `read`,
+  `reply` hoặc `full`. **`default`**: mức của người gọi không khớp nhóm nào
+  (`read` nếu không đặt). Tối đa 100 nhóm; `id` gồm 1 tới 64 chữ, số, `_` hoặc `-`. **Không có khối này thì chủ là
+  `full`, mọi người gọi khác là `reply`** (được trả lời trong chính cuộc trò chuyện của lời gọi, không gì ngoài đó). Khối không hợp lệ thì đóng chặt (không nhóm nào,
+  `default: read`) và được ghi log.
+- **Người gọi** của một tin: người kia trong tin nhắn riêng, người gửi trong nhóm (nếu không có thì chính nhóm); là chủ
+  với tin của chính tài khoản và mọi người trong danh sách chủ.
+- **Danh sách chủ** (một danh sách cho phân công, mức quyền, quy tắc và bot): chính tài khoản, `routing.owners` (các user
+  id Zalo khác của chủ, và `bot:<tên bot>:<id>` cho id của chủ trên một Zalo Bot của tài khoản; tối đa 200), các id tìm
+  được cho `routing.ownerPhones`, và `bots.<bot>.owners` của từng bot.
+- **Một lệnh tool cần gì**: đọc cần `read`; gửi, chuyển tiếp, thả cảm xúc, thu hồi, đang gõ và đánh dấu đã đọc cần
+  `reply`; mọi thứ thay đổi tài khoản hay cuộc trò chuyện cần `full`. Mọi tool và danh sách dùng cùng một quyết định: cuộc
+  trò chuyện mà lệnh nêu được kiểm ở đó (tin nhắn, bình chọn hay nhắc hẹn nêu không kèm cuộc trò chuyện thì theo cuộc bộ
+  nhớ đệm biết; cuộc bộ nhớ đệm không biết bị từ chối khi agent đang trả lời cuộc gọi); lệnh không nêu cuộc nào là việc
+  của cả tài khoản (hồ sơ, bạn bè, tra cứu); các danh sách và tìm kiếm (`zalo_list_conversations`, `zalo_list_threads`,
+  `zalo_search_threads`, `zalo_search_messages`, các danh sách của `zalo_conversation`) được lọc theo những gì người gọi
+  được đọc, kể cả cuộc trò chuyện Zalo Bot (`zb:`).
+- **Từ chối** (không gì tới Zalo): `OUTSIDE_CALL` (ngoài các cuộc gọi nó đang trả lời), `CALLER_LEVEL` (mức không cho
+  phép), `CALL_CLOSED` (`callId` đã nêu không còn mở). Mỗi lần là một sự kiện `refusedSend` kèm `code`.
+- **Trên mỗi tin** agent đọc: **`call: {id, level, owner, group, by}`**, chỉ cuộc gọi của chính nó, không bao giờ của
+  agent khác. Webhook và bộ đệm mang của mọi agent dưới dạng **`calls: {<slug>: {id, level, owner, group, by}}`**. Khi
+  tắt phân công, Trợ lý của tài khoản (agent loại `companion`, đang bật) vẫn nhận một cuộc gọi cho mỗi tin, theo mức của
+  người gọi.
+- **Mọi tool nhận `callId` tùy chọn** (`c` + 12 ký tự hex): cuộc gọi mà lệnh tool phục vụ. Kết quả gửi tin nêu cuộc gọi
+  nó đã trả lời (`callId`). `zalo_inbox` `whoami` liệt kê các cuộc gọi đang mở (`calls`) và đang làm thay ai (`actsFor`:
+  `owner` hoặc `callers`).
+- **Việc riêng của Trợ lý** (engine 3.9.1): một yêu cầu từ Trợ lý của tài khoản (agent loại `companion`) có header
+  **`X-Zalo-Call: none`** không thuộc cuộc gọi nào của nó và làm thay chủ tài khoản (runtime đọc tên của tài khoản và của
+  chủ, My Documents của chủ, nhãn), dù các lượt AI của nó đang trả lời cuộc gọi nào. Các lượt AI tới engine qua relay
+  của runtime, relay không bao giờ chuyển header này, nên cuộc gọi của khách vẫn giới hạn chúng. Nêu `callId` thì yêu
+  cầu lại thuộc cuộc gọi đó; yêu cầu của agent khác có header này vẫn là yêu cầu thường.
+- **Đóng cuộc gọi**: `zalo_inbox` `done` (`callId`, mọi cuộc gọi trong `threadId`, hoặc tất cả; có `callId` và `msgId`, tin
+  cuối lượt đã trả lời, thì cuộc gọi có tin mới hơn đến sau vẫn mở, `kept`), `@end` của chủ trong cuộc
+  trò chuyện đó, agent rời tài khoản, hoặc dừng an toàn: 30 phút không hoạt động, muộn nhất 6 giờ (không phải cài đặt).
+  Tin cho một agent mà cuộc gọi đã đóng trong lúc đó (client xếp hàng nay kết nối lại) mở lại cuộc gọi khi agent đọc nó.
+  Mỗi agent, cuộc trò chuyện và người gọi chỉ một cuộc gọi: tin tiếp theo của cùng người gọi giữ nó tiếp tục, theo mức của
+  tin đó.
+- **Giữ qua khởi động lại**: các cuộc gọi đang mở được niêm phong cùng trạng thái phân công (`routing-state.json`, phiên
+  bản 2), nên khởi động lại không bao giờ biến cuộc gọi của một người thành quyền của chủ. Trạng thái của 3.8 (phiên bản
+  1) vẫn đọc được: giữ tin nào đã phân cho ai và hộp thư nhân viên; bỏ các quyền cuộc trò chuyện vĩnh viễn, nhận việc,
+  tạm dừng và tập trung. Tệp `owner-proofs.json` còn sót được xóa.
+- Sự kiện phân công: `callOpened` (`callId`, `responder`, `threadId`, `threadType`, `owner`, `level`, `group?`, `msgId?`,
+  `by`) và `callClosed` (`callId`, `responder`, `threadId`, `reason`: `done`, `end`, `safety` hoặc `gone`).
+
 ### Gia hạn phiên đăng nhập đã lưu (`session.renew`)
 
 Engine 3.0.1. Một lần đăng nhập QR kéo dài khoảng 90 ngày và Zalo không bao giờ tự gia hạn: chỉ một lần quét QR mới bằng điện thoại
@@ -418,7 +498,7 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `botEvents` | chưa đặt | `{url}`: luồng sự kiện của edge mà các bot chế độ webhook được kéo từ đó (xem [Zalo Bot](Zalo-Bot-(VN)#4-chế-độ-webhook-luồng-sự-kiện-của-edge); engine 3.7.0) |
 | `routing.guidelines` | chưa đặt | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): các quy tắc chủ viết cho Trợ lý cũng áp dụng cho các agent khác gắn với tài khoản, theo phạm vi (`all`, `agents`, `agent:<slug>`, `chat:<id cuộc trò chuyện>`, `group:<id nhóm quyền>`), mỗi quy tắc có công tắc `routed` (mặc định bật), các nhóm quyền của tài khoản (`owner`, `people`, `groups`, `everyone`; khớp đầu tiên thắng) và `instructionsMax` (mặc định 4000 ký tự). Hướng dẫn MCP của agent có mục `YOUR GUIDELINES`; `zalo_inbox` `guidelines` trả các quy tắc đang áp dụng; tin đã phân công có `route.guidelines` (id) và `route.guidelinesRev` |
 | `routing.briefAgents` | chưa đặt (không agent nào) | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): các agent được đọc bản tóm tắt lịch sử trò chuyện của Trợ lý cho cuộc mà luồng của chúng phủ, bằng `zalo_inbox` `brief` (agent khác nhận `BRIEF_OFF`). Câu trả lời chỉ giữ trong bộ nhớ, năm phút |
-| `routing.assistant` | chưa đặt | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): `{url}`, nơi nhận các lời gọi tính năng dùng chung của Trợ lý (công việc định kỳ, công việc, báo cáo, tệp workspace, quy tắc) từ các agent đã phân công, qua `zalo_inbox` `assistant`, mở cho mọi kết nối MCP trừ của chính Trợ lý (agent đã gắn, hoặc kết nối không gắn agent nào); bên nhận quyết định từng lời gọi bên gọi được làm gì, và lời gọi được ký như webhook. Quyền của chủ, và `zalo_inbox` `owner_access` (mở một cuộc trò chuyện cho bên gọi trong 30 phút), cần bằng chứng của chủ: kết nối OAuth mà console đã đánh dấu là của chủ (bên nhận xác nhận lại ở mỗi lời gọi), hoặc `msgId` của yêu cầu của chủ không quá 30 phút |
+| `routing.assistant` | chưa đặt | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): `{url}`, nơi nhận các lời gọi tính năng dùng chung của Trợ lý (công việc định kỳ, công việc, báo cáo, tệp workspace, quy tắc) từ các agent đã phân công, qua `zalo_inbox` `assistant`, mở cho mọi kết nối MCP trừ của chính Trợ lý (agent đã gắn, hoặc kết nối không gắn agent nào); bên nhận quyết định từng lời gọi bên gọi được làm gì, và lời gọi được ký như webhook. Mỗi lời gọi mang `actingFor`, quyết định quyền của chính engine: quyền của chủ cho kết nối không trả lời cuộc gọi nào, nếu không thì quyền của người gọi trong cuộc gọi nó đang trả lời (xem [Cuộc gọi](#cuộc-gọi-agent-được-làm-gì-routingaccess); bằng chứng của chủ ở 3.8 và `owner_access` đã bỏ từ engine 3.9.0) |
 | `routing.myDocuments` | chưa đặt | chính sách của tài khoản, hoặc khối `routing` của `mcp-config.json` (engine 3.8.0): `{handler: companion \| routes \| agent:<slug>, words}`. Có khóa này, tin của chính chủ trong My Documents chỉ tới agent khi có gắn thẻ (với handler là agent: `@<từ>` ở đầu hoặc `#<từ>` ở bất kỳ đâu, từ là slug của agent hoặc một trong `words`; với `routes`: từ kích hoạt của một tuyến hoặc `@<agent>`); tin khác chỉ được quan sát. Chưa đặt: My Documents được phân tuyến như mọi cuộc trò chuyện |
 | `logging.supportContent` | chưa đặt (tắt) | chỉ trong chính sách (tài khoản; engine 3.8.0): `{"until": "<ISO-8601 UTC>", "grant": "<32 hex>"}`, `until` tối đa 31 ngày tới: quyền xem có thời hạn để hỗ trợ, cho thấy nội dung riêng tư mà log daemon bình thường che đi. Mỗi dòng có nội dung bắt đầu bằng `[support-content]`; việc che tự tiếp tục khi qua `until`; `null` tắt ngay |
 | `approval.secret` | không đặt (= `auto`) | `auto`, `pin`, `password` hoặc `none`: trang duyệt hỏi thêm gì ngoài một cú bấm (xem biến ở trên) |
