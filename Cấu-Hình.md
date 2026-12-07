@@ -59,7 +59,7 @@ máy chủ đang chạy. Tệp và biến môi trường chỉ được đọc m
 Chính sách nhận `confirmMode`, `hiddenChats`, `allowPinArgument`, `ownMyDocuments`, `readMarks` (engine 3.8.0), `approval.*`, `media.deliver`, `media.inlineMaxBytes`,
 `media.allowDeliver`, `media.linkTtl`, `media.tempfileTtl`, `media.linkAuth`, `media.linkRateLimit`,
 `media.capability.*`, `media.autoOpen`, `webhook`, `webhookBatchSize`, `webhookMaxAge`, `quota.*`, `retention.*`,
-`groups.onLeave`, `presence.*`, `session.renew.*`, `bots` và `botEvents` (chỉ trong chính sách riêng của tài khoản; engine 3.7.0), `logging.supportContent` (chỉ trong chính sách riêng của tài khoản; engine 3.8.0) (`presence.alwaysOn.*` chỉ có trong chính sách của tenant hoặc người dùng;
+`groups.onLeave`, `presence.*`, `session.renew.*`, `bots` và `botEvents` (chỉ trong chính sách riêng của tài khoản; engine 3.7.0), `logging.supportContent` (chỉ trong chính sách riêng của tài khoản; engine 3.8.0), `pages.brand` (engine 3.9.0) (`presence.alwaysOn.*` chỉ có trong chính sách của tenant hoặc người dùng;
 `quota.tenant.*` chỉ có trong chính sách của tenant). Khóa chỉ đọc khi khởi động (`httpPort`, `host`, `publicUrl`, `tls`,
 `oauth`, `trustedProxies`, `admin`, `media.downloadDir`, bộ cung cấp khóa và các tùy chọn của nó, `accounts`) và mọi bí
 mật (`webhookSecret`) bị từ chối với `restartRequired`; khóa khác bị từ chối vì không biết. Các tệp được niêm phong bằng
@@ -336,6 +336,42 @@ Các mức là các nhóm Hành vi của tài khoản, theo thứ tự, nhóm đ
   tạm dừng và tập trung. Tệp `owner-proofs.json` còn sót được xóa.
 - Sự kiện phân công: `callOpened` (`callId`, `responder`, `threadId`, `threadType`, `owner`, `level`, `group?`, `msgId?`,
   `by`) và `callClosed` (`callId`, `responder`, `threadId`, `reason`: `done`, `end`, `safety` hoặc `gone`).
+
+### Thương hiệu trên các trang trình duyệt (`pages.brand`) (engine 3.9.0)
+
+Các trang bảo mật dùng một lần (đồng ý cho ứng dụng kết nối, duyệt một thao tác, mã PIN trò chuyện ẩn) có phần đầu trang
+mang biểu tượng và tên sản phẩm, và tên đó đứng sau tiêu đề trang. Khi chưa đặt, đó là **zalo-agent-cli** với biểu
+tượng bong bóng chat, và tiêu đề là tiêu đề riêng của trang. Một hệ thống phục vụ engine dưới tên sản phẩm của mình đặt
+`pages.brand` trong chính sách chạy (tenant < người dùng < tài khoản, áp dụng ngay: trang kế tiếp hiện nó):
+
+```json
+{ "pages": { "brand": { "name": "Example Desk", "mark": "<svg viewBox=\"0 0 32 32\">...</svg>", "color": "#0068ff", "colorDark": "#4d94ff" } } }
+```
+
+| Trường | Giá trị |
+|---|---|
+| `name` | bắt buộc: văn bản thuần, 1-40 ký tự, hiện ở đầu trang và sau tiêu đề (" · Example Desk") |
+| `mark` | không bắt buộc: một tài liệu SVG (`<svg ...>...</svg>`, tối đa 16 KB) hoặc một URI `data:image/(svg+xml\|png\|webp\|jpeg\|gif)` (tối đa 48 KB). Được lưu dưới dạng URI `data:` và luôn hiện như một ảnh, nên không gì bên trong được chạy hay tải; CSP của trang khi đó cho phép `img-src data:`. Chưa đặt: biểu tượng mặc định |
+| `color`, `colorDark` | không bắt buộc: `#rgb` hoặc `#rrggbb`, màu thương hiệu của đầu trang, nút và liên kết ở giao diện sáng và tối (chỉ có `color` thì dùng cho cả hai). Chưa đặt: màu xanh mặc định |
+
+`zalo-agent policy set pages.brand '{"name":"Example Desk"}'` đặt giá trị; `policy unset pages.brand` trở về mặc
+định. Giá trị không đúng các dạng trên bị từ chối, kèm tên trường sai. Trang đăng nhập QR giữ mặc định.
+
+### Ứng dụng đã kết nối và khóa API: dùng lần cuối và tự dọn (engine 3.9.0)
+
+- **Dùng lần cuối và tự dọn** (engine 3.9.0; hành vi cố định, không có cài đặt), cho các ứng dụng đã kết nối (grant và client OAuth, `/zalo/admin/access/<ownId>/oauth/...`) và khóa API (`/zalo/admin/access/<ownId>/api-keys`). Mỗi grant có `lastUsedAt` (lần cuối một access
+  token mở `/mcp` hoặc làm mới; `null`: chưa dùng từ khi được duyệt), mỗi client và khóa API cũng có `lastUsedAt`, ghi
+  nhiều nhất mỗi giờ một lần, không ghi theo từng lệnh. Daemon đang chạy dọn ngay sau khi khởi động rồi mỗi ngày: grant
+  không dùng 30 ngày bị thu hồi, client tự đăng ký (`dynamic`) không còn grant nào và không dùng 30 ngày bị xóa (client
+  tạo tại đây hoặc cấu hình sẵn thì không bao giờ), khóa API không dùng 90 ngày bị thu hồi trừ khi có `keep`. Mỗi mục có
+  `removeAfter`, thời điểm nó bị gỡ nếu không dùng lại (`null`: không bao giờ), để console báo trước. Mỗi lần gỡ là một
+  dòng trong nhật ký audit chính sách (chỉ id) và một mục trong `GET /zalo/admin/access/<ownId>/removals` (và `removals` của bản tổng hợp), mới
+  nhất trước, giữ 90 ngày: `{at, kind: grant|client|apiKey, id, reason, clientId, name, agent, lastUsedAt}`, `reason` là
+  `unused`, `expired` (grant có refresh token đã hết hạn: cũng là không dùng) hoặc `replaced`. Một ứng dụng đăng ký lại
+  với cùng tên và cùng redirect URI, không có secret (URI http loopback với cổng bất kỳ), nhận lại client cũ của nó, và
+  grant nó nhận sau đó thay thế (thu hồi) grant cũ của nó cho cùng agent (`reason: replaced`); vì vậy cùng một ứng dụng
+  đăng nhập trên hai máy cho cùng agent chỉ giữ một lần đăng nhập.
+- Khóa API tạo với **`keep`** (`POST .../api-keys` `{label, expiresAt?, keep?}`, hoặc `PUT .../api-keys/<keyId>` `{keep}`) không bao giờ bị gỡ vì không dùng.
 
 ### Gia hạn phiên đăng nhập đã lưu (`session.renew`)
 

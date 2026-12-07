@@ -59,7 +59,7 @@ Files and the environment are read once at start; the policy is read again on ev
 The policy takes `confirmMode`, `hiddenChats`, `allowPinArgument`, `ownMyDocuments`, `readMarks` (engine 3.8.0), `approval.*`, `media.deliver`, `media.inlineMaxBytes`,
 `media.allowDeliver`, `media.linkTtl`, `media.tempfileTtl`, `media.linkAuth`, `media.linkRateLimit`,
 `media.capability.*`, `media.autoOpen`, `webhook`, `webhookBatchSize`, `webhookMaxAge`, `quota.*`, `retention.*`,
-`groups.onLeave`, `presence.*`, `session.renew.*`, `bots` and `botEvents` (an account's own policy only; engine 3.7.0), `logging.supportContent` (an account's own policy only; engine 3.8.0) (`presence.alwaysOn.*` only in a tenant's or a user's policy; `quota.tenant.*` only
+`groups.onLeave`, `presence.*`, `session.renew.*`, `bots` and `botEvents` (an account's own policy only; engine 3.7.0), `logging.supportContent` (an account's own policy only; engine 3.8.0), `pages.brand` (engine 3.9.0) (`presence.alwaysOn.*` only in a tenant's or a user's policy; `quota.tenant.*` only
 in a tenant's).
 A key read only at start (`httpPort`, `host`, `publicUrl`, `tls`, `oauth`, `trustedProxies`, `admin`,
 `media.downloadDir`, the key provider and its options, `accounts`) and every secret (`webhookSecret`) is refused with
@@ -337,6 +337,43 @@ The levels are the account's Behaviour groups, in order, the first that matches 
   `owner-proofs.json` is removed.
 - Routing events: `callOpened` (`callId`, `responder`, `threadId`, `threadType`, `owner`, `level`, `group?`, `msgId?`,
   `by`) and `callClosed` (`callId`, `responder`, `threadId`, `reason`: `done`, `end`, `safety` or `gone`).
+
+### The brand on the browser pages (`pages.brand`) (engine 3.9.0)
+
+The one-time secure pages (an app's consent, an approval, the hidden-chat PIN) show a header with the product's mark
+and name, and the name after the page title. Unset, that is **zalo-agent-cli** and its speech-bubble mark, and the
+title is the page's own. A deployment that serves the engine under its own product sets `pages.brand` in the runtime
+policy (tenant < user < account, live: the next page shows it):
+
+```json
+{ "pages": { "brand": { "name": "Example Desk", "mark": "<svg viewBox=\"0 0 32 32\">...</svg>", "color": "#0068ff", "colorDark": "#4d94ff" } } }
+```
+
+| Field | Value |
+|---|---|
+| `name` | required: plain text, 1-40 characters, shown in the header and after the title (" · Example Desk") |
+| `mark` | optional: an SVG document (`<svg ...>...</svg>`, at most 16 KB) or a `data:image/(svg+xml\|png\|webp\|jpeg\|gif)` URI (at most 48 KB). Stored as a `data:` URI and always shown as an image, so nothing in it runs or loads; the page's CSP then allows `img-src data:`. Unset: the default mark |
+| `color`, `colorDark` | optional: `#rgb` or `#rrggbb`, the brand color of the header, buttons and links in the light and the dark theme (`color` alone serves both). Unset: the default blue |
+
+`zalo-agent policy set pages.brand '{"name":"Example Desk"}'` sets it; `policy unset pages.brand` goes back to the
+default. A value that is not one of these is refused with the field it names. The QR login page keeps the default.
+
+### Connected apps and API keys: last used and automatic clean-up (engine 3.9.0)
+
+- **Last used and automatic clean-up** (engine 3.9.0; fixed behavior, no setting), for the connected apps (OAuth grants and clients, `/zalo/admin/access/<ownId>/oauth/...`) and API keys (`/zalo/admin/access/<ownId>/api-keys`). Each grant lists `lastUsedAt` (its last access
+  token on `/mcp` or refresh; `null`: not used since it was approved) and each client and API key `lastUsedAt` too,
+  written at most once an hour, never per call. A running daemon cleans up shortly after it starts and then daily: a
+  grant not used for 30 days is revoked, a registered client (`dynamic`) left with no live grant and not used for 30
+  days is removed (a client made here or configured never is), and an API key not used for 90 days is revoked unless it
+  has `keep`. Each item lists `removeAfter`, the time it goes if it is not used again (`null`: never), so a console can
+  warn ahead. Every removal is one line in the policy audit log (ids only) and one entry in `GET /zalo/admin/access/<ownId>/removals` (and the
+  summary's `removals`), newest first, kept 90 days: `{at, kind: grant|client|apiKey, id, reason, clientId, name,
+  agent, lastUsedAt}`, `reason` being `unused`, `expired` (a grant whose refresh token ran out: also unused) or
+  `replaced`. An app that registers again with the same name and redirect URIs and no secret (an http loopback URI
+  with any port) gets its earlier client back, and the grant it then gets replaces (revokes) its earlier grant for the
+  same agent (`reason: replaced`); the same app signed in on two machines for the same agent therefore keeps one
+  sign-in.
+- An API key made with **`keep`** (`POST .../api-keys` `{label, expiresAt?, keep?}`, or `PUT .../api-keys/<keyId>` `{keep}`) is never removed for not being used.
 
 ### Renewing the saved login (`session.renew`)
 
