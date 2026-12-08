@@ -142,12 +142,15 @@ Token đến tài khoản qua admin API (thông tin xác thực admin, không ba
 
 ```
 POST   /zalo/admin/access/<ownId>/bots        {"bot": "shop", "token": "<token>", "webhookSecret": "<8-256 ký tự>"?, "check": true?}
+POST   /zalo/admin/access/<ownId>/bots/check  {"token": "<token>"}   bot đứng sau một token, trước khi gắn (engine 3.10.0)
 GET    /zalo/admin/access/<ownId>/bots        các bot và cách mỗi bot chạy (trạng thái của daemon; `running: false` khi không có daemon)
 POST   /zalo/admin/access/<ownId>/bots/shop/reclaim   lấy lại bot từ một ứng dụng khác đã đặt webhook của nó
 DELETE /zalo/admin/access/<ownId>/bots/shop   gỡ bot (webhook ở Zalo được xóa trước, cố gắng hết mức; không bao giờ khi ứng dụng khác đang giữ nó)
 ```
 
 `POST` kiểm tra token bằng `getMe` (trừ khi `check` là `false`; lỗi 401 của Zalo thành `400 BOT_TOKEN_INVALID`), niêm phong nó trong thư mục tài khoản (`accounts/<ownId>/bots.json`, cạnh các bí mật khác của tài khoản; kho của `bot login` là riêng) và báo cho daemon đang chạy. Trả `201` cho bot mới, `200` cho token mới cùng tên (sau khi đặt lại trong Zalo Bot Creator), với `{bot, botId, name, accountType, canJoinGroups, tokenHint, webhookSecretHint, linkedAt, tokenAt, updatedAt, replaced, checked, applied}`. Không phản hồi, dòng log, sự kiện hay mục nhật ký nào chứa token hay secret. Một tài khoản gắn tối đa 10 bot (gói miễn phí của Zalo cho 3 bot mỗi tài khoản Zalo). Lần gắn đầu tiên và một token mới là hành động của chủ tài khoản: bot được nhận về daemon này kể cả khi một ứng dụng khác đang giữ webhook của nó, và dấu bị chiếm (nếu có) được xóa.
+
+`POST …/bots/check` (engine 3.10.0) đọc bot đứng sau một token bằng `getMe` trước khi gắn, để console đề xuất tên Zalo của bot làm tên gọi bot: `{botId, name, accountType, canJoinGroups, suggestedBot, linkedAs}`. `name` là tên Zalo của bot; `suggestedBot` là tên bot tạo từ tên đó (bỏ dấu, chữ thường, các từ nối bằng `-`, tối đa 32 ký tự; `null` khi không còn gì); `linkedAs` là tên mà chính bot này đã được gắn trên tài khoản, nếu không thì `null`. Không lưu gì, và token không có trong phản hồi hay dòng log nào; token bị Zalo từ chối là `400 BOT_TOKEN_INVALID`, như khi gắn.
 
 `POST …/bots/<bot>/reclaim` lấy lại một bot ở trạng thái `taken_over`: yêu cầu được ghi vào hồ sơ của bot, daemon đang chạy đặt lại chế độ của bot ở Zalo một lần nữa (`setWebhook` hoặc `deleteWebhook`, bất kể ai đang giữ webhook), và phản hồi là trạng thái mới của bot (`{bot, state, …, reclaimed: true, applied}`; chờ tối đa 10 giây để bot rời `taken_over`). Khi không có daemon, `applied` là `false` và yêu cầu được thực hiện lúc daemon khởi động. `404 BOT_NOT_FOUND` cho bot chưa gắn. Một dòng nhật ký (`bot.reclaim`, chỉ tên bot).
 
