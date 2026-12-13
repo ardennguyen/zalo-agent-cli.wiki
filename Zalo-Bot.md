@@ -184,9 +184,11 @@ DELETE /zalo/admin/access/<ownId>/bots/shop   unlink it (its webhook removed at 
 | `quota.monthly` | `3000` | the bot's sends a month (Zalo Basic); set your Zalo plan's figure |
 | `quota.warnAt` | `0.8` | the share of the quota that turns its state to `warning` |
 
-Beside the bots, the block takes **`kickedNotice`** (engine 3.11.0) `{chat, owner}` (not a bot: a bot's name is lowercase), the texts
-notice-only mode sends while the account is open elsewhere (below), each 1-2000 characters. `{account}` is the account's
-name and `{since}` when it started (`HH:mm dd/MM`, Vietnam time). Unset, the defaults: `chat` "The assistant is paused
+Beside the bots, the block takes **`kickedNotice`** (engine 3.11.0) `{chat, owner, ownerSignedOut, timeZone}` (not a bot: a bot's name is lowercase), the texts
+notice-only mode sends while the account is open elsewhere (below), each 1-2000 characters. `ownerSignedOut` (engine 3.12.0)
+is the owner's text when the account was signed out (unset: `owner`). `{account}` is the account's name and `{since}` when
+it started (`HH:mm dd/MM` in `timeZone`, an IANA time zone such as `Europe/Berlin` (engine 3.12.0); unset:
+`Asia/Ho_Chi_Minh`; an unknown zone is refused). Unset, the defaults: `chat` "The assistant is paused
 for now. Your message has been received.", `owner` "Zalo account {account} is open somewhere else, so the assistant
 stopped at {since}. Sign the account in again to resume."
 
