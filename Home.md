@@ -6,7 +6,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 
 Engine là của chính dự án và đi theo giao thức Zalo hiện hành (từ 3.0.0 không còn zca-js), nên CLI theo kịp phiên bản Zalo mới nhất mà không phải chờ một thư viện bên thứ ba.
 
-> Tài liệu này được đối chiếu với **engine 3.13.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+> Tài liệu này được đối chiếu với **engine 3.14.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
 
 ## Điều cần biết về Zalo
 
@@ -140,7 +140,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 
 The engine is the project's own and follows Zalo's current protocol (no zca-js since 3.0.0), so the CLI keeps up with the latest Zalo version without waiting for a third-party library.
 
-> Documented against **engine 3.13.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
+> Documented against **engine 3.14.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Zalo facts
 
