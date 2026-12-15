@@ -24,6 +24,8 @@ Một tài khoản Zalo là một daemon (`mcp start` hoặc `listen`) với c�
 
 `fleet start|stop|restart` hỏi, cho từng tài khoản, xem unit `zalo-mcp@<ownId>` của nó có được nạp và đang chạy, đang khởi động, đang dừng, bị giữ ở trạng thái `failed` hay được enable không. Nếu có, chúng điều khiển **systemd** (`systemctl start|stop|restart`); nếu không, chúng tự spawn hoặc dừng daemon. Daemon khởi động bên cạnh một unit đang chạy sẽ tranh `daemon.lock` với unit, còn tiến trình bị dừng dưới `Restart=always` sẽ quay lại sau 15 s, nên các lệnh không bao giờ làm hai việc đó. `ZALO_FLEET_SUPERVISOR=systemd|spawn` quyết định cho mọi tài khoản (`common.env` được sinh ra đặt `systemd`). `systemctl` bị từ chối là một lỗi (thoát mã 1) kèm dòng `sudo systemctl` cần chạy; `--json` cho biết `supervisor` của từng tài khoản. Luật polkit được sinh cho phép user dịch vụ điều khiển `zalo-mcp@*` và không gì khác.
 
+**Dừng qua fleet controller thì được giữ** (engine 3.16.0). `POST /zalo/admin/accounts/<ownId>/stop` trả `held: true`: cho tới `start` hoặc `restart` của nó, hoặc `fleet start|restart <ownId>` có nêu tên tài khoản, không gì tự khởi động lại nó: không phải sự kiện Zalo Bot (`bots/wake` trả `409 BOT_IDLE`, `reason: "stopped"`), không phải bộ đối chiếu lease, không phải `fleet start` không nêu tên hay `fleet restart --unhealthy|--all`, và không phải unit của nó sau khi khởi động lại máy (daemon thoát mã 6, unit giữ ở trạng thái dừng mà không đánh dấu `failed`; chạy lại `fleet generate` trên máy cài trước 3.16.0). `GET /zalo/admin/accounts` hiện `held`.
+
 ### Rải tải
 
 Cả fleet khởi động lại cùng lúc là thời điểm nặng nhất của mỗi daemon (mỗi lần khởi động đều đăng nhập và tải danh sách bạn bè, nhóm). Trong từng daemon:

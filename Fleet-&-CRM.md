@@ -24,6 +24,8 @@ One Zalo account is one daemon (`mcp start` or `listen`) with its own port, toke
 
 `fleet start|stop|restart` ask, per account, whether its `zalo-mcp@<ownId>` unit is loaded and running, starting, stopping, kept down (`failed`) or enabled. If so, they drive **systemd** (`systemctl start|stop|restart`); otherwise they spawn or stop the daemon themselves. A daemon started beside a running unit would race it for `daemon.lock`, and a process stopped under `Restart=always` comes back 15 s later, so the commands never do either. `ZALO_FLEET_SUPERVISOR=systemd|spawn` decides for every account (the generated `common.env` sets `systemd`). A refused `systemctl` is a failure (exit 1) that prints the `sudo systemctl` line to run; `--json` gives each account's `supervisor`. The generated polkit rule lets the service user drive `zalo-mcp@*` and nothing else.
 
+**A stop through the fleet controller holds** (engine 3.16.0). `POST /zalo/admin/accounts/<ownId>/stop` answers `held: true`: until its `start` or `restart`, or `fleet start|restart <ownId>` with the account named, nothing starts it again on its own: not a Zalo Bot event (`bots/wake` answers `409 BOT_IDLE`, `reason: "stopped"`), not the lease reconciler, not a bare `fleet start` or `fleet restart --unhealthy|--all`, and not its unit after a reboot (the daemon exits 6, which the unit keeps down without marking it `failed`; run `fleet generate` again on a host set up before 3.16.0). `GET /zalo/admin/accounts` shows `held`.
+
 ### Spreading the load
 
 A fleet restarting together is each daemon's heaviest moment (every start logs in and loads the friend and group lists). Inside each daemon:
