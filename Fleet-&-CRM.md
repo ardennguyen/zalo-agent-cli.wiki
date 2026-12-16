@@ -50,7 +50,7 @@ Hundreds of accounts also need a proxy each; see [Multi-Account & Proxy](Multi-A
 | `relogin` | Zalo refused its session; it is logging in again (transient) |
 | `yielded` | on-demand: another session of the same login took the socket; the daemon stays up and refuses requests until `presence resume --yes` (engine 3.0) |
 | `kicked` | another session took the account. A daemon that already exited on the kick still shows `kicked` from the `kicked.json` it left, until the account connects again or a login succeeds; `--json` carries how, when and Zalo's reason. Restarting only evicts the other session in turn |
-| `signed_out` | Zalo keeps refusing the saved login; the daemon stays up and refuses requests until the account is added again by QR (engine 3.0) |
+| `signed_out` | Zalo keeps refusing the saved login; the daemon stays up and refuses requests until the account is added again by QR (engine 3.0). A login Zalo refuses as the daemon starts does the same, with its port served (engine 3.16.1; before, the daemon exited 1 and its unit restarted it in a loop) |
 | `down` | the socket has been down at least `--down-for` seconds |
 | `unresponsive` | a daemon holds the lock but does not answer on its channel |
 | `stopped` | no daemon runs for it |
