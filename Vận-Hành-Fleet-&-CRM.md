@@ -51,6 +51,7 @@ Hàng trăm tài khoản còn cần mỗi tài khoản một proxy; xem [Đa tà
 | `yielded` | on-demand: một phiên khác của cùng lần đăng nhập đã lấy socket; daemon vẫn chạy và từ chối yêu cầu cho tới khi `presence resume --yes` (engine 3.0) |
 | `kicked` | một phiên khác đã chiếm tài khoản. Daemon đã thoát vì bị đá vẫn hiện `kicked` nhờ file `kicked.json` nó để lại, cho tới khi tài khoản kết nối lại hoặc đăng nhập thành công; `--json` cho biết cách, lúc nào và lý do Zalo đưa ra. Khởi động lại chỉ đá phiên kia ra lần nữa |
 | `signed_out` | Zalo liên tục từ chối phiên đăng nhập đã lưu; daemon vẫn chạy và từ chối yêu cầu cho tới khi tài khoản được thêm lại bằng QR (engine 3.0). Khi Zalo từ chối ngay lúc daemon khởi động cũng vậy, cổng vẫn mở (engine 3.16.1; trước đó daemon thoát mã 1 và unit khởi động lại nó liên tục) |
+| `locked` | Zalo đã khóa hoặc hạn chế tài khoản (lần đăng nhập nhận mã 210 hoặc 212); daemon vẫn chạy, không kết nối Zalo và từ chối yêu cầu với `ACCOUNT_LOCKED` cho tới khi chủ tài khoản nhờ bộ phận hỗ trợ của Zalo mở khóa rồi thêm lại bằng QR (engine 3.16.2) |
 | `down` | socket rớt ít nhất `--down-for` giây |
 | `unresponsive` | có daemon giữ khóa nhưng không trả lời trên kênh của nó |
 | `stopped` | không có daemon nào chạy cho tài khoản |
