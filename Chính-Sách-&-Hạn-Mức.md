@@ -242,7 +242,7 @@ Việc xóa **chỉ xóa** và chỉ chạy trong tiến trình đang giữ `dae
 
 ## Rời nhóm
 
-`groups.onLeave` quyết định lịch sử cục bộ của một nhóm ra sao khi tài khoản rời nhóm, bị xóa hoặc bị chặn khỏi nhóm, hoặc nhóm bị giải tán: `purge` (mặc định, như ứng dụng Zalo: xóa ngay) hoặc `keep` (giữ lại và liệt kê với cờ `gone: true`; gửi tin vào đó bị từ chối). Đây là khóa chính sách **trực tiếp**, đọc đúng lúc mỗi lần rời (tenant < người dùng < tài khoản, trên `storage.json` và `ZALO_GROUPS_ON_LEAVE[_<ownId>]`).
+`groups.onLeave` quyết định lịch sử cục bộ của một nhóm ra sao khi tài khoản rời nhóm, bị xóa hoặc bị chặn khỏi nhóm, hoặc nhóm bị giải tán: `purge` (mặc định, như Zalo vẫn làm: xóa ngay) hoặc `keep` (giữ lại và liệt kê với cờ `gone: true`; gửi tin vào đó bị từ chối). Đây là khóa chính sách **trực tiếp**, đọc đúng lúc mỗi lần rời (tenant < người dùng < tài khoản, trên `storage.json` và `ZALO_GROUPS_ON_LEAVE[_<ownId>]`).
 
 - **`keep` → `purge`** xóa các nhóm đã giữ đến giờ ở lượt hạn mức/lưu giữ kế tiếp (hoặc `db purge`, hoặc `fleet purge` cho tài khoản đang dừng).
 - **`purge` → `keep`** chỉ đổi các lần rời về sau: **lịch sử đã xóa không bao giờ quay lại.** `policy set` in một ghi chú nói rõ điều đó.

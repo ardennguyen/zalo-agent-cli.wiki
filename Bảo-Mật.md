@@ -90,7 +90,7 @@ Server Linux không có keyring desktop và chưa cấu hình provider sẽ **t�
 
 ### Lớp dkey (tùy chọn, mặc định tắt)
 
-Với `"dkeyLayer": true` (hoặc `ZALO_STORAGE_DKEY_LAYER=1`), data key của tài khoản được bọc thêm dưới một khóa sinh từ `dkey` mà Zalo trả về ở mỗi lần đăng nhập (giống cách ứng dụng Zalo bảo vệ cơ sở dữ liệu của mình). Khi đó một ổ đĩa bị chép, kể cả kèm bí mật của provider, cũng không đọc được gì nếu không đăng nhập Zalo. Cái giá: dữ liệu cục bộ chỉ mở được sau khi đăng nhập, nên lệnh chạy một lần đọc cache sẽ đăng nhập trước, và báo dữ liệu đang khóa khi không tới được Zalo. Thông tin đăng nhập và danh tính thiết bị vẫn chỉ nằm dưới boot key (chúng phải mở được trước khi đăng nhập). dkey là hằng số của tài khoản do Zalo giữ: đăng xuất một thiết bị không làm nó đổi. Thiết lập có hiệu lực ở lần đăng nhập sau hoặc khi chạy `account security migrate`.
+Với `"dkeyLayer": true` (hoặc `ZALO_STORAGE_DKEY_LAYER=1`), data key của tài khoản được bọc thêm dưới một khóa sinh từ `dkey` mà Zalo trả về ở mỗi lần đăng nhập (giống cách Zalo bảo vệ dữ liệu cục bộ của mình). Khi đó một ổ đĩa bị chép, kể cả kèm bí mật của provider, cũng không đọc được gì nếu không đăng nhập Zalo. Cái giá: dữ liệu cục bộ chỉ mở được sau khi đăng nhập, nên lệnh chạy một lần đọc cache sẽ đăng nhập trước, và báo dữ liệu đang khóa khi không tới được Zalo. Thông tin đăng nhập và danh tính thiết bị vẫn chỉ nằm dưới boot key (chúng phải mở được trước khi đăng nhập). dkey là hằng số của tài khoản do Zalo giữ: đăng xuất một thiết bị không làm nó đổi. Thiết lập có hiệu lực ở lần đăng nhập sau hoặc khi chạy `account security migrate`.
 
 ## Nâng cấp từ 2.5.x: điều gì xảy ra với file của bạn
 
@@ -179,7 +179,7 @@ Mã hóa khi lưu trữ bảo vệ khi bị mất ổ đĩa hoặc ảnh đĩa l
 ## Các lớp bảo vệ khác
 
 - Credentials, danh tính thiết bị và file credentials xuất ra được ghi với quyền **0600**; mật khẩu proxy luôn được che trong output, và cấu hình proxy lưu tách khỏi credentials.
-- **`logout` đăng xuất thiết bị ở phía Zalo** (engine 3.0.0): lệnh thực hiện các lời gọi mà ứng dụng Zalo gửi khi đăng xuất, rồi thử đăng nhập lại một lần bằng thông tin đã lưu và chỉ báo "đã đăng xuất" khi Zalo từ chối, nên mọi bản sao credentials cũng hết dùng được theo. `logout --keep-session` chỉ hủy khóa phiên của máy này (phiên đăng nhập vẫn còn). Khi credentials có thể đã lộ, hãy dùng `logout` thường hoặc gỡ phiên trên điện thoại.
+- **`logout` đăng xuất thiết bị ở phía Zalo** (engine 3.0.0): lệnh thực hiện các lời gọi mà Zalo gửi khi đăng xuất, rồi thử đăng nhập lại một lần bằng thông tin đã lưu và chỉ báo "đã đăng xuất" khi Zalo từ chối, nên mọi bản sao credentials cũng hết dùng được theo. `logout --keep-session` chỉ hủy khóa phiên của máy này (phiên đăng nhập vẫn còn). Khi credentials có thể đã lộ, hãy dùng `logout` thường hoặc gỡ phiên trên điện thoại.
 - Đăng nhập QR chính thức biến CLI thành một thiết bị đồng hành tin cậy (`trusted-device.json`, là bí mật). `logout` giữ nó để lần đăng nhập sau giữ nguyên mã thiết bị (điện thoại vẫn hiện một mục mới và đăng xuất mục cũ); `logout --purge` và `account remove` xóa nó.
 - Mọi lần `logout` đều xóa credentials đã lưu; `logout --purge` / `account remove` xóa thêm thư mục dữ liệu và keyring của tài khoản. Tất cả đều từ chối, không thay đổi gì, khi daemon `listen` / `mcp` đang giữ tài khoản.
 - Sổ đăng ký tài khoản, credentials và `mcp-config.json` được ghi nguyên tử dưới khóa; sổ đăng ký không đọc được là lỗi không thay đổi gì, không bao giờ bị coi là "không có tài khoản" (engine 2.5.6+).

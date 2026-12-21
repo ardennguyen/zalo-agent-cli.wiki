@@ -164,7 +164,8 @@ As a background daemon (`-d`) its `daemon.log` has timestamps, a level (the per-
 
   Whatever stays pending is printed with the exact command that restores it: `zalo-agent sync --from <YYYY-MM-DD>`. That run is the phone-backed restore — it needs a tap on "ĐỒNG BỘ NGAY" on the phone, so the daemon never starts it on its own. **You do not need to stop the daemon to run it**: [`zalo-agent sync`](Local-Cache-&-Sync) runs on the daemon's own socket (waking a parked one). `--no-self-heal` turns the catch-up off (always-on only); gaps are then only recorded and reported.
 - **Replays what happened while it was away** — after the message queues, the same step replays the control events missed meanwhile (group and friend events, pins and unread marks made on another device, transcribed voice messages, alias changes), as if they had just arrived. A group you left meanwhile is purged (or flagged, with `groups.onLeave: "keep"`), and a late or replayed group event never brings it back.
-- **Runs the storage jobs** — as the process holding the account's lock, it applies the retention rules and storage quotas on their timer and answers `db purge` over its channel. See [Policy & Quotas](Policy-&-Quotas).
+- **Runs the storage jobs** — as the process holding the account's lock, it applies the retention rules and storage quotas on their timer and answers `db purge` over its channel; it re-measures the account's storage once its figure is older than 10 minutes (engine 3.17.0). See [Policy & Quotas](Policy-&-Quotas).
+- **Fetches the zCloud key on its own** (engine 3.17.0), as Zalo does: at each session start while no key is stored and the account has a zCloud plan or files in zCloud, and on zCloud's plan events; no phone prompt. See [Login & Logout](Login-&-Logout).
 
 ## JSONL Storage
 

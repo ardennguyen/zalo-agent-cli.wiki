@@ -90,7 +90,7 @@ A Linux server with no desktop keyring and no configured provider **refuses** an
 
 ### The dkey layer (optional, off by default)
 
-With `"dkeyLayer": true` (or `ZALO_STORAGE_DKEY_LAYER=1`) the account's data key is also wrapped under a key derived from the `dkey` Zalo returns at each login (as Zalo's own apps protect their databases). A copied disk, even with the provider's secret, then reads nothing without a live login to Zalo. The price: local data opens only after a login, so a one-shot command that reads the cache logs in first, and says the data is locked when Zalo cannot be reached. The saved login and the device identity stay under the boot key (they must open before the login). The dkey is an account constant held by Zalo: signing a device out does not change it. The setting applies at the next login or `account security migrate`.
+With `"dkeyLayer": true` (or `ZALO_STORAGE_DKEY_LAYER=1`) the account's data key is also wrapped under a key derived from the `dkey` Zalo returns at each login (as Zalo protects its own local data). A copied disk, even with the provider's secret, then reads nothing without a live login to Zalo. The price: local data opens only after a login, so a one-shot command that reads the cache logs in first, and says the data is locked when Zalo cannot be reached. The saved login and the device identity stay under the boot key (they must open before the login). The dkey is an account constant held by Zalo: signing a device out does not change it. The setting applies at the next login or `account security migrate`.
 
 ## Upgrading from 2.5.x: what happens to your files
 
@@ -179,7 +179,7 @@ At-rest encryption protects a stolen disk or laptop image, a leaked backup, a fi
 ## Other protections
 
 - Credentials, the device identity and exported credential files are written at mode **0600**; proxy passwords are always masked in output, and proxy config is stored apart from credentials.
-- **`logout` signs the device out at Zalo** (engine 3.0.0): it makes the calls Zalo's own apps make at sign-out, then tries the saved login once and says "signed out" only when Zalo refuses it, so a copy of the credentials stops working with it. `logout --keep-session` ends only this device's session key (the login keeps working). When credentials may have leaked, use a plain `logout` or remove the session on the phone.
+- **`logout` signs the device out at Zalo** (engine 3.0.0): it makes the calls Zalo makes at sign-out, then tries the saved login once and says "signed out" only when Zalo refuses it, so a copy of the credentials stops working with it. `logout --keep-session` ends only this device's session key (the login keeps working). When credentials may have leaked, use a plain `logout` or remove the session on the phone.
 - The official QR login makes this CLI a trusted companion device (`trusted-device.json`, a secret). `logout` keeps it so the next login keeps the same device id (the phone still lists a new entry and logs the older one out); `logout --purge` and `account remove` delete it.
 - Every `logout` deletes the saved credentials; `logout --purge` / `account remove` also wipe the account's data directory and keyring. All refuse, changing nothing, while a `listen` / `mcp` daemon holds the account.
 - The account registry, credentials and `mcp-config.json` are written atomically under a lock; a registry that cannot be read is an error that changes nothing, never "no accounts" (engine 2.5.6+).

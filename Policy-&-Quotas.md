@@ -242,7 +242,7 @@ The purge is **delete-only** and runs only in the process that holds the account
 
 ## Leaving a group
 
-`groups.onLeave` decides what a group's local history becomes when the account leaves it, is removed or blocked, or the group is disbanded: `purge` (default, as Zalo's own apps do: deleted at once) or `keep` (kept and listed flagged `gone: true`; sends are refused). It is a **live** policy key, read at the moment of each exit (tenant < user < account, above `storage.json` and `ZALO_GROUPS_ON_LEAVE[_<ownId>]`).
+`groups.onLeave` decides what a group's local history becomes when the account leaves it, is removed or blocked, or the group is disbanded: `purge` (default, as Zalo does: deleted at once) or `keep` (kept and listed flagged `gone: true`; sends are refused). It is a **live** policy key, read at the moment of each exit (tenant < user < account, above `storage.json` and `ZALO_GROUPS_ON_LEAVE[_<ownId>]`).
 
 - **`keep` → `purge`** purges the groups kept so far on the next quota/retention pass (or `db purge`, or `fleet purge` for a stopped account).
 - **`purge` → `keep`** changes later exits only: **purged history never comes back.** `policy set` prints a note saying so.

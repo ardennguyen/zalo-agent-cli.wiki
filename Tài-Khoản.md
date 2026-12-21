@@ -21,7 +21,7 @@
 
 Mỗi lần `login` và `account login` đều cho biết đã dùng device id nào:
 
-- `Device: the same device id as this account's last login here, …` — đăng nhập QR lại giữ nguyên device id của tài khoản qua các lần đăng xuất và đăng nhập, như ứng dụng Zalo, nên hàng đợi offline của Zalo cho thiết bị đó được giữ sang lần `listen` / `mcp start` kế tiếp.
+- `Device: the same device id as this account's last login here, …` — đăng nhập QR lại giữ nguyên device id của tài khoản qua các lần đăng xuất và đăng nhập, như Zalo vẫn làm, nên hàng đợi offline của Zalo cho thiết bị đó được giữ sang lần `listen` / `mcp start` kế tiếp.
 - `Device: a new device id for this account (…)` — lần đăng nhập đầu tiên, đăng nhập sau `logout` (lệnh này xóa thông tin đăng nhập đã lưu) hoặc `account remove`, hoặc thông tin đã lưu không đọc được. Zalo giữ hàng đợi offline theo từng thiết bị, nên không có gì từ trước lần đăng nhập này đến được từ đó: lệnh nêu `zalo-agent sync --from <date>` để khôi phục khoảng trống từ điện thoại.
 
 `--json` có `newDevice` và `device` trong `login_success`. Mỗi lần đăng nhập QR cũng thêm (hoặc làm mới) một mục thiết bị trên điện thoại và đăng xuất mục web cũ hơn; điều đó là bình thường. Zalo chỉ giữ **một phiên đăng nhập web cho mỗi tài khoản**: đăng nhập cùng tài khoản vào Zalo trên trình duyệt sẽ đăng xuất CLI, còn điện thoại và ứng dụng Zalo trên máy tính thì dùng song song được. Xem thêm [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất).

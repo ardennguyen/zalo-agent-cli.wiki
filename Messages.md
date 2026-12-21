@@ -5,7 +5,7 @@
 | Command | Description |
 |---------|-------------|
 | `msg send <threadId> <text> [-t 0\|1] [--md\|--markdown] [--style specs...] [--mention specs...] [--quote msgId] [--react icon] [--urgency important\|urgent]` | Send text message |
-| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Send images, with their EXIF and other embedded metadata (location, camera) removed before upload as Zalo's own apps do (engine 3.0.1) (jpg/jpeg/png/webp/gif render inline; other formats arrive as files) |
+| `msg send-image <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Send images, with their EXIF and other embedded metadata (location, camera) removed before upload as Zalo does (engine 3.0.1) (jpg/jpeg/png/webp/gif render inline; other formats arrive as files) |
 | `msg send-file <threadId> <paths...> [-t 0\|1] [-m caption] [--upload-timeout ms]` | Send files (docx, pdf, zip, …). Handed to a running `listen` / `mcp start` daemon when one is up; `--upload-timeout` (default 120000) is the wait for Zalo's upload confirmation |
 | `msg send-card <threadId> <userId> [-t 0\|1] [--phone NUM]` | Send contact card |
 | `msg send-bank <threadId> <accountNum> -b BANK [-n name] [-t 0\|1]` | Send bank card |

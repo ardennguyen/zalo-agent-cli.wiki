@@ -21,7 +21,7 @@
 
 Every `login` and `account login` says which device id it used:
 
-- `Device: the same device id as this account's last login here, …` — a QR re-login keeps the account's device id across logout and login, as Zalo's own apps do, so Zalo's offline queue for it carries over to the next `listen` / `mcp start`.
+- `Device: the same device id as this account's last login here, …` — a QR re-login keeps the account's device id across logout and login, as Zalo does, so Zalo's offline queue for it carries over to the next `listen` / `mcp start`.
 - `Device: a new device id for this account (…)` — a first login, a login after `logout` (it deletes the saved credentials) or `account remove`, or a saved login that could not be read. Zalo keeps its offline queue per device, so nothing from before this login can come from it: the command names the `zalo-agent sync --from <date>` that restores the gap from the phone.
 
 `--json` carries `newDevice` and `device` in `login_success`. Each QR login also adds (or refreshes) a device entry on the phone and logs the older web entry out; that is expected. Zalo keeps **one web login per account**: logging the same account into Zalo in a browser signs the CLI out, while the phone and Zalo's desktop app coexist with it. More on [Login & Logout](Login-&-Logout).

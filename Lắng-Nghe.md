@@ -164,7 +164,8 @@ Khi chạy nền (`-d`), `daemon.log` có dấu thời gian, mức log (các dò
 
   Phần còn chờ được in ra kèm đúng lệnh khôi phục: `zalo-agent sync --from <YYYY-MM-DD>`. Lệnh đó là bản khôi phục từ điện thoại — cần bấm "ĐỒNG BỘ NGAY" trên điện thoại, nên daemon không bao giờ tự chạy nó. **Bạn không cần dừng daemon để chạy lệnh đó**: [`zalo-agent sync`](Bộ-Nhớ-Đệm-&-Đồng-Bộ) chạy ngay trên socket của daemon (đánh thức socket đang tạm nghỉ). `--no-self-heal` tắt việc lấy bù (chỉ với always-on); khi đó khoảng trống chỉ được ghi nhận và báo cáo.
 - **Phát lại những gì đã xảy ra khi vắng mặt** — sau hàng đợi tin nhắn, cùng bước đó phát lại các sự kiện điều khiển bị lỡ (sự kiện nhóm và bạn bè, ghim và dấu "chưa đọc" đặt trên thiết bị khác, tin nhắn thoại đã được chuyển thành chữ, thay đổi biệt danh), như thể chúng vừa mới đến. Nhóm bạn đã rời trong lúc đó sẽ bị xóa lịch sử (hoặc chỉ được đánh dấu, với `groups.onLeave: "keep"`), và một sự kiện nhóm đến muộn hay được phát lại không bao giờ đưa nó trở lại.
-- **Chạy các tác vụ lưu trữ** — là tiến trình giữ lock của tài khoản, nó áp dụng quy tắc lưu giữ và hạn mức dung lượng theo lịch, và trả lời `db purge` qua kênh của nó. Xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
+- **Chạy các tác vụ lưu trữ** — là tiến trình giữ lock của tài khoản, nó áp dụng quy tắc lưu giữ và hạn mức dung lượng theo lịch, và trả lời `db purge` qua kênh của nó; nó đo lại dung lượng của tài khoản khi con số đã cũ hơn 10 phút (engine 3.17.0). Xem [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).
+- **Tự lấy khóa zCloud** (engine 3.17.0), như Zalo: ở mỗi lần bắt đầu phiên khi chưa lưu khóa và tài khoản có gói zCloud hoặc còn tệp trong zCloud, và khi có sự kiện gói zCloud; không hỏi điện thoại. Xem [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất).
 
 ## Lưu Trữ JSONL
 

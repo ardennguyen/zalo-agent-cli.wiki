@@ -6,7 +6,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 
 Engine là của chính dự án và đi theo giao thức Zalo hiện hành (từ 3.0.0 không còn zca-js), nên CLI theo kịp phiên bản Zalo mới nhất mà không phải chờ một thư viện bên thứ ba.
 
-> Tài liệu này được đối chiếu với **engine 3.16.3**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+> Tài liệu này được đối chiếu với **engine 3.17.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
 
 ## Điều cần biết về Zalo
 
@@ -23,7 +23,7 @@ Engine là của chính dự án và đi theo giao thức Zalo hiện hành (t�
 - Lệnh phá hủy cần `--yes` (thiếu thì không gửi gì, thoát mã 2; `--dry-run` để xem trước); thao tác MCP tương ứng cần `confirm: true` theo `confirmMode`.
 - `zalo.db` được mã hóa (SQLCipher): `sqlite3` không mở được nữa — đọc qua MCP tool, `--json` hoặc nhóm lệnh [`db`](Cơ-Sở-Dữ-Liệu).
 - Daemon (`mcp start --http`, `listen --daemon`) chạy **theo nhu cầu**: chỉ giữ socket khi có việc — đặt `presence.mode: "always-on"` để nhận real time. Bị phiên khác chiếm thì daemon **nhường** (`yielded`) thay vì thoát; đăng nhập bị Zalo từ chối thì ở lại `signed_out` thay vì thoát mã 4. Xem [Hiện diện](Hiện-Diện).
-- Rời nhóm (tự rời, bị xóa, bị chặn, nhóm giải tán) **xóa lịch sử cục bộ** của nhóm, như ứng dụng Zalo (`groups.onLeave: "keep"` để giữ). Xem [Nhóm](Nhóm).
+- Rời nhóm (tự rời, bị xóa, bị chặn, nhóm giải tán) **xóa lịch sử cục bộ** của nhóm, như Zalo vẫn làm (`groups.onLeave: "keep"` để giữ). Xem [Nhóm](Nhóm).
 - Mọi output gọi người bằng **biệt danh bạn đặt** trước, rồi tới tên Zalo.
 - MCP tool chỉ dùng `msgId` / `userId`, `threadType` là `"dm"` / `"group"`; mọi id là chuỗi.
 
@@ -140,7 +140,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 
 The engine is the project's own and follows Zalo's current protocol (no zca-js since 3.0.0), so the CLI keeps up with the latest Zalo version without waiting for a third-party library.
 
-> Documented against **engine 3.16.3**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
+> Documented against **engine 3.17.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Zalo facts
 
@@ -157,7 +157,7 @@ The engine is the project's own and follows Zalo's current protocol (no zca-js s
 - Destructive commands need `--yes` (without it they send nothing and exit 2; `--dry-run` previews); the matching MCP actions need `confirm: true` as the server's `confirmMode` decides.
 - `zalo.db` is encrypted (SQLCipher): `sqlite3` no longer opens it — read through the MCP tools, `--json` or the [`db`](Database) commands.
 - Daemons (`mcp start --http`, `listen --daemon`) run **on demand**: they hold the socket only while something needs it — set `presence.mode: "always-on"` for real time. Kicked by another session, a daemon **yields** (`yielded`) instead of exiting; a login Zalo refuses leaves it up `signed_out` instead of exit 4. See [Presence](Presence).
-- Leaving a group (leaving, removed, blocked, disbanded) **deletes the group's local history**, as Zalo's own apps do (`groups.onLeave: "keep"` keeps it). See [Groups](Groups).
+- Leaving a group (leaving, removed, blocked, disbanded) **deletes the group's local history**, as Zalo does (`groups.onLeave: "keep"` keeps it). See [Groups](Groups).
 - Every output names a person by **the alias you set** first, then their Zalo name.
 - The MCP tools use only `msgId` / `userId`, with `threadType` `"dm"` / `"group"`; every id is a string.
 
