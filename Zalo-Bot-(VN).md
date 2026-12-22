@@ -179,6 +179,8 @@ DELETE /zalo/admin/access/<ownId>/bots/shop   gỡ bot (webhook ở Zalo đượ
 | `enabled` | `true` | `false` giữ bot đã gắn nhưng không chạy |
 | `pollTimeout` | `30` | số giây Zalo giữ một lần gọi `getUpdates` (mặc định của chính Zalo), 1-50; giá trị lớn hơn được giữ ở 50 (cổng của Zalo kết thúc lần chờ từ khoảng 60 giây trở lên bằng HTTP 504) |
 | `webhookUrl` | không có | URL https mà `setWebhook` đăng ký (cần ở chế độ webhook) cùng `webhookSecret` của bot |
+| `name` | không có | tên bot mà mọi người thấy (đặt trong Zalo Bot Creator; `getMe` chỉ cho handle `bot.…`), 1-100 ký tự. Trong nhóm, lời nhắc "@<tên>" ở đầu tin được bỏ ra trước khi đọc lời gọi, và tin trả lời của bot lặp lại trong các cuộc trò chuyện của tài khoản được nhận ra nhờ tên này (engine 4.0.0) |
+| `followUpMinutes` | `15` | 0 (tắt) đến 120: tin trong cuộc trò chuyện của bot không gọi ai sẽ quay về agent vừa trả lời người đó ở đó trong chừng ấy phút (`route.by: "followUp"`; Bot API không cho dữ liệu trả lời) (engine 4.0.0) |
 | `pacing.perChat` | `1s` | tối thiểu khoảng này giữa hai lần gửi trong một cuộc trò chuyện (`0`: không) |
 | `pacing.perBot` | `10` | tối đa số lần gửi mỗi giây cho mỗi bot |
 | `quota.monthly` | `3000` | số lần gửi mỗi tháng của bot (Zalo Basic); đặt theo gói Zalo của bạn |

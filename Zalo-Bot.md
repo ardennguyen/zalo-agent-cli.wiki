@@ -179,6 +179,8 @@ DELETE /zalo/admin/access/<ownId>/bots/shop   unlink it (its webhook removed at 
 | `enabled` | `true` | `false` keeps the bot linked but idle |
 | `pollTimeout` | `30` | seconds Zalo holds a `getUpdates` call (Zalo's own default), 1-50; a larger value is held at 50 (Zalo's gateway ends a wait of about 60 s or more with HTTP 504) |
 | `webhookUrl` | none | the https URL `setWebhook` registers (needed in webhook mode) with the bot's `webhookSecret` |
+| `name` | none | the bot's name as people see it (set in Zalo Bot Creator; `getMe` gives only its `bot.…` handle), 1-100 characters. In a group the "@<name>" mention a message starts with is left out before its call is read, and the bot's replies echoed into the account's own chats are known by it (engine 4.0.0) |
+| `followUpMinutes` | `15` | 0 (off) to 120: a message in the bot's chat that calls nobody goes back to the agent that last answered that person there within this many minutes (`route.by: "followUp"`; the Bot API gives no reply data) (engine 4.0.0) |
 | `pacing.perChat` | `1s` | at least this long between two sends in one conversation (`0`: none) |
 | `pacing.perBot` | `10` | at most this many sends a second per bot |
 | `quota.monthly` | `3000` | the bot's sends a month (Zalo Basic); set your Zalo plan's figure |

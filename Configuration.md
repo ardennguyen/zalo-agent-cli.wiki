@@ -2,7 +2,7 @@
 
 > **Status:** verified against `zalo-agent-cli` `3.0.0`. Every file shown here exists, ready to copy, under [`docs/config-samples/`](https://github.com/ardennguyen/zalo-agent-cli/blob/main/docs/config-samples/), and `tests/unit/config-samples.test.js` holds each one to the code: every `mcp-config.json` key is one the loader merges, every environment variable is one a source file reads, and the CRM receiver verifies a signature produced by the real webhook sender. Vietnamese: [Cấu hình](Cấu-Hình).
 
-> This page is the wiki copy of the engine's `docs/configuration.md`. Every runtime-policy key, the `policy` commands, the admin API, storage quotas and retention in depth: [Policy & Quotas](Policy-&-Quotas). On-demand presence: [Presence](Presence). Key providers and encryption at rest: [Security](Security). Many accounts with `fleet`: [Fleet & CRM](Fleet-&-CRM).
+> This page is the wiki copy of the engine's `docs/configuration.md`. Every runtime-policy key, the `policy` commands, the admin API, storage quotas and retention in depth: [Policy & Quotas](Policy-&-Quotas). On-demand presence: [Presence](Presence). Key providers and encryption at rest: [Security](Security). Many accounts with `fleet`: [Fleet & CRM](Fleet-&-CRM). The MCP tools, cursors and the server's endpoints: [MCP Server](MCP-Server).
 
 Two kinds of file configure a server, and they answer different questions:
 
@@ -391,8 +391,8 @@ The levels are the account's Behaviour groups, in order, the first that matches 
 - **Every tool takes an optional `forMsgId`** (engine 3.11.0): the message the tool call answers, decided by its
   sender's rule (above), also on the owner's own key. The engine remembers each message's rule result in memory only,
   else works it out from the cache (after a restart only the account's own message that no agent sent counts as the
-  owner's). **`callId`** (3.9 to 3.10) is deprecated and accepted one release: mapped to its message only when the
-  daemon read a 3.10 routing state holding that call, else ignored (never refused). `zalo_inbox` `whoami` answers
+  owner's). **`callId`** (3.9 to 3.10) is no longer a tool input since engine 4.0.0: send `forMsgId`; only
+  `zalo_inbox` still reads it. `zalo_inbox` `whoami` answers
   `calls: []` and whom a call naming no message acts for (`actsFor`: `owner` on every signed-in connection, `rules` for
   an agent on a server that asks for no token).
 - **The Companion's own work** (engine 3.9.1): a request from the account's Companion (its agent of kind `companion`) on
@@ -409,6 +409,50 @@ The levels are the account's Behaviour groups, in order, the first that matches 
   (version 1) is read: what was routed to whom and the staff inboxes are kept; the permanent conversation grants,
   claims, pauses and focus are dropped. A leftover `owner-proofs.json` is removed.
 - The routing events `callOpened` and `callClosed` are no longer emitted (engine 3.11.0).
+
+### Who calls whom (engine 4.0.0)
+
+With `routing.enabled: true` the engine decides once who answers a message. First the **calls**, then the routes table,
+a Zalo Bot's handler and the default route. Engine 4.0.0 changed the calls:
+
+- **A routed agent is called by its routes' trigger words only** (a route's `word` and `words`: `@word` in call position,
+  `#word` in call position or, when nothing there names a responder, anywhere outside quotes). Its short name (`@dev`,
+  `#dev`) is its MCP address and calls nobody, from the owner either, and names listed for it in `routing.callNames`
+  call nobody. `routing.callNames` and `routing.callForms` apply to the account's Companion only. In My Documents an
+  `agent:<slug>` handler still takes its agent's names. `@agents` lists each agent with its trigger words and the
+  Companion with its call names.
+- **In a group, a typed call needs a real mention of the account first.** From anyone but the account itself (the
+  owner's other accounts included), a trigger, a call name or a `#word` counts only when the message carries a Zalo
+  mention span of this account (`@Account #dev …`); typed on the account itself, the trigger alone calls. A typed call
+  that does not count leaves the message an uncalled one (the table and the default, never `by: "trigger"`). A reply
+  quoting a responder's message needs no mention.
+- **In a DM** no mention is needed and anyone may call: the Companion by its call names (what it may then do is the
+  sender's Behaviour level), an agent when its route trigger's `who` lets the sender use it. The account's own quote of
+  a responder's message in a DM (outside My Documents) is the owner answering the person there, never a call.
+- **`routing.mentionCalls` defaults to `{self: false, all: true}`**: a mention of the account no longer calls the
+  Companion unless `self` is on ("Let my assistant answer"), and another person's @All calls it (it reads the chat and
+  may say nothing). The owner's own @All never calls. A mention still opens a typed call after it. Set
+  `{"self": true, "all": false}` to keep the 3.x behavior.
+- **An agent that is turned off hands its message to the Companion first**: after the route's own `fallback` list, the
+  account's Companion (when on) takes it, before the default route's target. `route.by` stays `fallback` with
+  `route.before`; the Companion's `call.by` is the call the message was (`trigger`, `mention`, `reply`, …) with
+  `call.before` naming the agent.
+- **A connection bound to no agent sees every message** with routing on (the owner's own key, the account's CLI or
+  stdio), routed or not.
+- **A name two owners' assistants share calls neither.** In a group where another owner's assistant goes by a name of
+  one of this account's responders (both Companions are "AI"), a typed `@AI …`, `#AI` or `AI, …` calls nobody here and
+  the message carries `route.ambiguous: {name}`; a real mention, a reply to an agent's message and a route's trigger
+  still call.
+- **Voice per audience: `routing.agents[i].voice` and `routing.access.groups[j].voice`** (`assistant` or `me`). An
+  agent speaks to everyone but the owner in its `voice`: `assistant`, as the owner's assistant, with its mark in front
+  (`🤖 <name>:` or its own `mark`), or `me`, as the owner, with no mark. A Behaviour group's `voice` wins for its
+  senders; the owner always gets `assistant`. Every responder's `call` carries `voice`, and a send answering a message
+  (`forMsgId`) is marked by that sender's voice. An agent with no `voice` keeps what `routing.marks` and `markDisplay`
+  said (both still accepted, mapped on read).
+- **Zalo Bot follow-ups** (`bots.<name>.followUpMinutes`, default 15, 0 off, at most 120): in a bot's chat a message
+  that calls nobody goes back to the agent that last answered that person there within the window
+  (`route.by: "followUp"`), because the Bot API gives no reply data. A bot's display name (`bots.<name>.name`) is left
+  out of a group call ("@Bot Shop #dev …" calls `dev`). See [Zalo Bot](Zalo-Bot).
 
 ### The brand on the browser pages (`pages.brand`) (engine 3.9.0)
 
@@ -618,10 +662,10 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `routing.briefAgents` | unset (none) | accepted and ignored since engine 3.11.0: any agent bound to the account, the Companion aside, whose rules let it read a conversation may read the assistant's Chat history brief of it with `zalo_inbox` `brief` (`threadId`; `forMsgId` when it answers a message, needed only by an agent on a server that asks for no token). Until 3.10 it listed the agents allowed (engine 3.8.0). The answer is kept in memory only, five minutes |
 | `routing.assistant` | unset | the account's policy, or the `routing` block of `mcp-config.json` (engine 3.8.0): `{url}`, where the routed agents' calls of the assistant's shared features go (its scheduled tasks, tasks, reports, workspace files, rules), through `zalo_inbox` `assistant`, open to every MCP connection but the assistant's own (a bound agent, or one bound to none); the receiver decides per call what the caller may do, and the call is signed like the webhook. Each call carries `actingFor`, the engine's own access decision `{owner, callId: null, forMsgId, level, group, callerId, threadId}`: naming a message (`forMsgId`), that sender's rule; naming none, the owner on every signed-in connection, and for an agent on a server that asks for no token only naming no conversation (with a `threadId` refused `FOR_MSG_REQUIRED`) (engine 3.11.0; see [Levels](#levels-what-an-agent-may-do-routingaccess); the owner's proofs of 3.8 and `owner_access` are gone since engine 3.9.0) |
 | `routing.myDocuments` | unset | the account's policy, or the `routing` block of `mcp-config.json` (engine 3.8.0): `{handler: companion \| routes \| agent:<slug>, words}`. With it, the owner's own My Documents message goes to an agent only when tagged (with an agent handler, engine 3.9.0, the call forms that work elsewhere for that agent since engine 3.11.0: `@` in call position and `#` anywhere outside quotes, of its slug, its name (several words too: `@Shop AI …`, `#Shop AI`), its `callNames` or one of `words`, and its name or a call name plain as the whole message or followed by `,` or `:`; case and Vietnamese accents are ignored; the agent's `routing.callForms` apply here too (engine 3.14.0): a form it does not take does not call, the plain name always does; with `routes`, a route's trigger or `@<agent>`); anything else is observed only. `zalo_inbox` `route_test` takes the same path for the account's own thread or `me`. Unset: My Documents is routed like any chat |
-| `routing.callNames` | unset | the account's policy (engine 3.9.2): `{"<agent slug>": ["@AI", "Shop AI", …]}` (at most 50 agents of 20 names), the other names a responder answers to. Each calls it: `@Name`/`#Name` among the first three words, `#Name` anywhere outside quotes when nothing in call position names a responder (engine 3.10.1; before, only at the end), or the plain name as the whole message or followed by "," or ":"; a plain name that only starts a sentence is the sender's own words. From the owner always; from anyone else where a route to that agent lets him use its trigger |
+| `routing.callNames` | unset | the account's policy (engine 3.9.2): `{"<agent slug>": ["@AI", "Shop AI", …]}` (at most 50 agents of 20 names), the other names a responder answers to; since engine 4.0.0 the account's Companion only (names listed for a routed agent call nobody: an agent is called by its routes' trigger words). Each calls it: `@Name`/`#Name` among the first three words, `#Name` anywhere outside quotes when nothing in call position names a responder (engine 3.10.1; before, only at the end), or the plain name as the whole message or followed by "," or ":"; a plain name that only starts a sentence is the sender's own words. From the owner always; from anyone else where a route to that agent lets him use its trigger |
 | `routing.peers` | unset | the account's policy (engine 3.9.2): `{rank, accounts: [{phone, rank, names}]}` (at most 20 accounts of 60 names), the owner's other accounts of the service. A group call several of them would take is answered by exactly one: the account it was sent from, else the one it @mentions, else the first in the order among those in the group; the others route it to `nobody` (`route.by: "peer"`, or `elsewhere: true` with routing off) |
-| `routing.callForms` | unset (both forms) | the account's policy (engine 3.13.0): `{"<agent slug>": ["@", "#"]}` (at most 50 agents), the forms a responder's slug and its `callNames` call in, as a route trigger's `forms`: `@` at the start of a message or within its first three words, `#` anywhere outside quotes, or both. The plain name ("AI, …") always calls. A sign the responder does not take, in call position, names nobody here, so in a group it is addressed elsewhere |
-| `routing.mentionCalls` | unset (`{self: true, all: false}`) | the account's policy (engine 3.13.0): `{self, all}`. Whether a real Zalo mention of the account in a group (a mention span with its own user id, not a typed "@Name") calls its Companion as its name would (`self`), and whether @All does (`all`); `route.by` and `call.by` say `mention`. A reply quoting a message one of the account's agents sent goes to that agent (`by: "reply"`) even when it also mentions the account (engine 3.17.0): an explicit call in it still wins, and only a mention that quotes no agent's message calls the Companion. A mention of the sender's own id never counts. In a group each account then answers only what is addressed to it: a message addressed elsewhere (a leading mention of another user, an `@word` or `#word` in call position naming none of its responders, a name of one of the owner's other accounts in `routing.peers` in `@` or `#` form anywhere, or (engine 3.14.0) a name another user's assistant goes by in that group, in call position, its plain name too: "Bot B, …") goes to `nobody` (`route.by: "elsewhere"`), and any other group message from the owner goes to `nobody` (`route.by: "own"`). A hashtag later in a customer's message (`#order`, `#sale`) still takes the routes and the default. Another user's assistant is known in a group once it has written there and its message is known as an AI's: by the name its mark gives (`🤖 <name>:`) and the Zalo name of the account it wrote from; kept in memory 30 days per group, a name of this account's own responders always wins. Direct messages are unchanged |
+| `routing.callForms` | unset (both forms) | the account's policy (engine 3.13.0; the Companion only since engine 4.0.0): `{"<agent slug>": ["@", "#"]}` (at most 50 agents), the forms a responder's slug and its `callNames` call in, as a route trigger's `forms`: `@` at the start of a message or within its first three words, `#` anywhere outside quotes, or both. The plain name ("AI, …") always calls. A sign the responder does not take, in call position, names nobody here, so in a group it is addressed elsewhere |
+| `routing.mentionCalls` | unset (`{self: false, all: true}`; engine 4.0.0, before `{self: true, all: false}`) | the account's policy (engine 3.13.0): `{self, all}`. The owner's own @All never calls; a mention still opens a typed call after it (`@Account #dev`). Whether a real Zalo mention of the account in a group (a mention span with its own user id, not a typed "@Name") calls its Companion as its name would (`self`), and whether @All does (`all`); `route.by` and `call.by` say `mention`. A reply quoting a message one of the account's agents sent goes to that agent (`by: "reply"`) even when it also mentions the account (engine 3.17.0): an explicit call in it still wins, and only a mention that quotes no agent's message calls the Companion. A mention of the sender's own id never counts. In a group each account then answers only what is addressed to it: a message addressed elsewhere (a leading mention of another user, an `@word` or `#word` in call position naming none of its responders, a name of one of the owner's other accounts in `routing.peers` in `@` or `#` form anywhere, or (engine 3.14.0) a name another user's assistant goes by in that group, in call position, its plain name too: "Bot B, …") goes to `nobody` (`route.by: "elsewhere"`), and any other group message from the owner goes to `nobody` (`route.by: "own"`). A hashtag later in a customer's message (`#order`, `#sale`) still takes the routes and the default. Another user's assistant is known in a group once it has written there and its message is known as an AI's: by the name its mark gives (`🤖 <name>:`) and the Zalo name of the account it wrote from; kept in memory 30 days per group, a name of this account's own responders always wins. Direct messages are unchanged |
 | `routing.aiMarks` | unset | the account's policy (engine 3.9.2): at most 200 marks (1 to 40 characters) the AI agents of the owner's other accounts start their messages with (see [Levels](#levels-what-an-agent-may-do-routingaccess)) |
 | `logging.supportContent` | unset (off) | policy only (account; engine 3.8.0): `{"until": "<ISO-8601 UTC>", "grant": "<32 hex>"}`, `until` at most 31 days ahead: a timed support view of the private content the daemon log otherwise redacts. Each line showing some starts with `[support-content]`; redaction resumes by the clock when `until` passes; `null` turns it off at once. While the grant is in force, the per-message lines of `mcp start` and `listen` (each message and recall handed to the agents or reported) are written at `info` instead of `debug`, so the default log level shows them; `mcp start`'s line carries the message id, kind and sender, and the sender's name and text under the grant; another account's lines keep their level (engine 3.10.0) |
 | `approval.secret` | unset (= `auto`) | `auto`, `pin`, `password` or `none`: what an approve page asks besides a click (see the variable above) |

@@ -6,7 +6,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 
 Engine là của chính dự án và đi theo giao thức Zalo hiện hành (từ 3.0.0 không còn zca-js), nên CLI theo kịp phiên bản Zalo mới nhất mà không phải chờ một thư viện bên thứ ba.
 
-> Tài liệu này được đối chiếu với **engine 3.17.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+> Tài liệu này được đối chiếu với **engine 4.0.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
 
 ## Điều cần biết về Zalo
 
@@ -26,6 +26,15 @@ Engine là của chính dự án và đi theo giao thức Zalo hiện hành (t�
 - Rời nhóm (tự rời, bị xóa, bị chặn, nhóm giải tán) **xóa lịch sử cục bộ** của nhóm, như Zalo vẫn làm (`groups.onLeave: "keep"` để giữ). Xem [Nhóm](Nhóm).
 - Mọi output gọi người bằng **biệt danh bạn đặt** trước, rồi tới tên Zalo.
 - MCP tool chỉ dùng `msgId` / `userId`, `threadType` là `"dm"` / `"group"`; mọi id là chuỗi.
+
+## Nâng cấp từ 3.x lên 4.0
+
+Engine 4.0.0 không đổi gì trên đĩa (không cần sao lưu hay chuyển đổi dữ liệu); những thay đổi không tương thích nằm ở MCP và phân luồng:
+
+- Server MCP chạy trên thư viện MCP 2.x: giao thức 2026-07-28 bên cạnh 2025-11-25 và cũ hơn, trên cùng các endpoint. Client cũ vẫn chạy như trước; client 2026-07-28 còn được hỏi xác nhận ngay trong lời gọi, chạy `zalo_sync` dưới dạng task và đọc skills qua MCP. Xem [MCP Server](MCP-Server-(VN)#giao-thức-2026-07-28-skills-và-task-engine-400).
+- Tool không còn nhận `callId`: agent trả lời một tin gửi `forMsgId`.
+- Trong nhóm, lệnh gọi gõ tay cần nhắc (mention) tài khoản trước (`@TàiKhoản #dev …`); agent chỉ được gọi bằng từ kích hoạt của các luồng tới nó, `routing.callNames` chỉ còn cho Trợ lý; `routing.mentionCalls` mặc định là `{self: false, all: true}`. Xem [Cấu hình](Cấu-Hình#ai-gọi-ai-engine-400).
+- Thư mục `skill/` không còn: tài liệu lệnh nằm trong `skills/zalo-cli/references/`; cài skills cho client AI bằng `zalo-mcp init --skills`.
 
 ## Bắt Đầu Nhanh
 
@@ -140,7 +149,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 
 The engine is the project's own and follows Zalo's current protocol (no zca-js since 3.0.0), so the CLI keeps up with the latest Zalo version without waiting for a third-party library.
 
-> Documented against **engine 3.17.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
+> Documented against **engine 4.0.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Zalo facts
 
@@ -160,6 +169,15 @@ The engine is the project's own and follows Zalo's current protocol (no zca-js s
 - Leaving a group (leaving, removed, blocked, disbanded) **deletes the group's local history**, as Zalo does (`groups.onLeave: "keep"` keeps it). See [Groups](Groups).
 - Every output names a person by **the alias you set** first, then their Zalo name.
 - The MCP tools use only `msgId` / `userId`, with `threadType` `"dm"` / `"group"`; every id is a string.
+
+### Upgrading from 3.x to 4.0
+
+Engine 4.0.0 changes nothing on disk (no backup or data migration needed); its breaking changes are in MCP and routing:
+
+- The MCP server runs on the 2.x MCP library: protocol 2026-07-28 beside 2025-11-25 and older, on the same endpoints. Older clients work as before; a 2026-07-28 client also gets confirmations in the call, `zalo_sync` as a task and skills over MCP. See [MCP Server](MCP-Server#protocol-2026-07-28-skills-and-tasks-engine-400).
+- The tools no longer take `callId`: an agent answering a message sends `forMsgId`.
+- In a group, a typed call needs a mention of the account first (`@Account #dev …`); an agent is called by its routes' trigger words only, and `routing.callNames` is for the Companion only; `routing.mentionCalls` defaults to `{self: false, all: true}`. See [Configuration](Configuration#who-calls-whom-engine-400).
+- The `skill/` folder is gone: the command reference is `skills/zalo-cli/references/`; install the skills for an AI client with `zalo-mcp init --skills`.
 
 ### Quick Start
 
