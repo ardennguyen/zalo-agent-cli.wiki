@@ -14,6 +14,7 @@
 | `msg send-link <threadId> <url> [-m caption] [-t 0\|1]` | Send link with preview |
 | `msg send-video <threadId> <videoUrlOrFile> --thumb <urlOrFile> [-t 0\|1] [-m caption] [-d ms] [-W px] [-H px] [--upload-timeout ms]` | Send a video from a URL or, from engine 3.0.0, a local file: it goes up in chunks (on the running daemon's socket when one is up), a local `--thumb` image goes up as a photo, and it arrives as a video, as Zalo sends one. `-W`/`-H` default to 1280×720 |
 | `msg sticker <threadId> <keyword> [-t 0\|1]` | Search and send sticker |
+| `msg sticker <threadId> --id <stickerId> [-t 0\|1]` | Send one exact sticker (engine 4.1.0) |
 | `msg sticker-list <keyword>` | Search stickers (returns IDs) |
 | `msg sticker-detail <stickerIds...>` | Get sticker details |
 | `msg sticker-category <categoryId>` | Get sticker category |
