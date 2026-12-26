@@ -68,7 +68,7 @@ Each event is one JSON object (with `--json`, one per line on stdout; with `-w`,
 
 | `-e` type | Events |
 |-----------|--------|
-| `message` (default) | `message` (incoming and your own; `catchUp: true` when it came back from the offline queue), `deleted_for_me` (a "delete for me" from another device: `msgId`, `applied`) |
+| `message` (default) | `message` (incoming and your own; `catchUp: true` when it came back from the offline queue), `deleted_for_me` (a "delete for me" from another device: `msgId`, `applied`), `deleted_for_everyone` (deleted for the whole conversation, by a group owner or admin for example: also `removedBy`; engine 4.4.0) |
 | `friend` (default) | `friend_request`, `friend_added`, `friend_removed`, `undo_request`, `reject_request`, `seen_request`, `blocked`, `unblocked` (each with `threadId`, `isSelf`, `name`, `data`, `act`). More names from engine 4.3.0, see [below](#friend-and-group-events-changed-in-430) |
 | `group` (default) | `group_<type>` (`group_join`, `group_leave`, `group_update`, …: `threadId`, `isSelf`, `act`, `data` with members named; more names from engine 4.3.0, see [below](#friend-and-group-events-changed-in-430)), `board_changed` (a note, pin or poll changed: run `sync-boards`) |
 | `reaction` (default) | `reaction` (`removing`, `changed`, `senderName` / `senderAlias` / `senderZaloName`, `data`) |

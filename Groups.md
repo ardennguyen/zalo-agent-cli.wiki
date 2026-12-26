@@ -12,7 +12,7 @@
 | `group info <groupId>` | Group details. A group Zalo answers as disbanded is recorded as gone (see below) |
 | `group members <groupId> [--details]` | List members, with the alias you set beside each uid (engine 3.0.0). `--details` adds each one's names, picture and role: owner, admin or member (engine 4.3.0). A disbanded group is recorded as gone |
 | `group members-info <userIds...>` | Detailed member info |
-| `group add-member <groupId> <userIds...>` | Add members. Whoever could not be added is named, with the reason (engine 4.3.0) |
+| `group add-member <groupId> <userIds...>` | Add members, at most 50 a call (engine 4.4.0). Whoever could not be added is named, with the reason (engine 4.3.0) |
 | `group remove-member <groupId> <userIds...> [-y\|--dry-run]` | Remove members. Asks first |
 | `group rename <groupId> <name>` | Rename. An empty name is refused |
 | `group avatar <groupId> <imagePath>` | Change avatar |
@@ -35,9 +35,9 @@
 | `group pin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Pin a note (the default), poll or reminder to the top of the group; for a message use [`msg pin`](Messages#pinning-messages) (engine 4.3.0) |
 | `group unpin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Unpin it (engine 4.3.0) |
 | `group invite-boxes [-p n]` | List received invitations: every page unless `-p` asks for one (engine 4.3.0) |
-| `group join-invite <groupId>` | Accept invitation |
+| `group join-invite <groupId>` | Accept an invitation. Says whether you are in or an admin still has to approve; `--json`: `{groupId, status}` with `joined` or `waiting_approval` (engine 4.4.0) |
 | `group delete-invite <groupIds...> [--block]` | Delete invitations |
-| `group invite-to <userId> <groupIds...>` | Invite user to groups |
+| `group invite-to <userId> <groupIds...>` | Invite a user to groups, at most 10 a call (engine 4.4.0) |
 | `group upgrade-community <groupId>` | Upgrade to Community |
 | `group leave <groupId> [-s] [--new-owner <userId>\|--random-owner] [-y\|--dry-run]` | Leave group: only you leave (`disperse` deletes it for everyone). `-s/--silent` leaves without the usual notice to ordinary members; the group's owner still sees it. **If you own the group and others are still in it, say who owns it next**, as Zalo asks (engine 3.0.0): `--new-owner <userId>` hands it to that member first, then leaves; `--random-owner` leaves and Zalo picks a member. Without either, nothing is sent. Asks first. The group's local history is deleted on success (see below) |
 | `group join <link>` | Join via link |

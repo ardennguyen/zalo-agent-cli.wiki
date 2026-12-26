@@ -24,7 +24,7 @@
 | `--start <ms>` | hiện tại | Mốc bắt đầu, epoch milliseconds |
 | `--end <ms>` | mốc bắt đầu + 1 năm | Mốc kết thúc, epoch milliseconds; phải sau mốc bắt đầu |
 | `--scope <who>` | `all` (`friends_include` khi chỉ có `--uids`) | Trả lời ai, bằng từ hoặc số của Zalo — xem bảng dưới |
-| `--uids <ids...>` | — | Những người bạn được chọn, cho `friends_include` hoặc `friends_except`; với phạm vi khác thì bị từ chối (engine 4.3.0; trước đây bị bỏ qua) |
+| `--uids <ids...>` | — | Những người bạn được chọn, cho `friends_include` hoặc `friends_except`; với phạm vi khác thì bị từ chối (engine 4.3.0; trước đây bị bỏ qua). Tối đa 50 người (engine 4.4.0) |
 
 > [!IMPORTANT]
 > Zalo coi `startTime`/`endTime` là **khoảng thời gian hiệu lực thật sự**, không phải tham số tùy chọn. Truyền `0` sẽ bị từ chối thẳng với lỗi `Tham số không hợp lệ` — nên `0` không có nghĩa là "luôn luôn", mà là giá trị không hợp lệ. Vì vậy CLI tự điền một khoảng thời gian thật khi bạn bỏ trống flag (hoặc truyền giá trị ≤ 0): `--start` thành thời điểm hiện tại, `--end` thành một năm sau mốc bắt đầu. Quy tắc bạn tạo hôm nay sẽ ngừng trả lời sau đúng một năm, trừ khi bạn tự đặt `--end`.

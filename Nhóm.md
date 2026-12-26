@@ -12,7 +12,7 @@
 | `group info <groupId>` | Thông tin chi tiết nhóm. Nhóm mà Zalo trả lời là đã giải tán được ghi nhận là đã rời (xem bên dưới) |
 | `group members <groupId> [--details]` | Danh sách thành viên, kèm biệt danh bạn đặt bên cạnh mỗi uid (engine 3.0.0). `--details` thêm tên, ảnh đại diện và vai trò của từng người: `owner`, `admin` hoặc `member` (engine 4.3.0). Nhóm đã giải tán được ghi nhận là đã rời |
 | `group members-info <userIds...>` | Thông tin chi tiết thành viên |
-| `group add-member <groupId> <userIds...>` | Thêm thành viên. Ai không thêm được thì lệnh nêu tên kèm lý do (engine 4.3.0) |
+| `group add-member <groupId> <userIds...>` | Thêm thành viên, tối đa 50 người mỗi lần (engine 4.4.0). Ai không thêm được thì lệnh nêu tên kèm lý do (engine 4.3.0) |
 | `group remove-member <groupId> <userIds...> [-y\|--dry-run]` | Xóa thành viên. Hỏi trước |
 | `group rename <groupId> <name>` | Đổi tên nhóm. Tên rỗng bị từ chối |
 | `group avatar <groupId> <imagePath>` | Đổi ảnh đại diện nhóm |
@@ -35,9 +35,9 @@
 | `group pin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Ghim một ghi chú (mặc định), khảo sát hoặc nhắc hẹn lên đầu nhóm; tin nhắn thì dùng [`msg pin`](Tin-Nhắn#ghim-tin-nhắn) (engine 4.3.0) |
 | `group unpin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Bỏ ghim mục đó (engine 4.3.0) |
 | `group invite-boxes [-p n]` | Danh sách lời mời đã nhận: mọi trang trừ khi `-p` chọn một trang (engine 4.3.0) |
-| `group join-invite <groupId>` | Chấp nhận lời mời vào nhóm |
+| `group join-invite <groupId>` | Chấp nhận lời mời vào nhóm. Cho biết đã vào nhóm hay còn chờ quản trị viên duyệt; `--json`: `{groupId, status}` với `joined` hoặc `waiting_approval` (engine 4.4.0) |
 | `group delete-invite <groupIds...> [--block]` | Xóa lời mời |
-| `group invite-to <userId> <groupIds...>` | Mời người dùng vào nhóm |
+| `group invite-to <userId> <groupIds...>` | Mời một người vào nhóm, tối đa 10 nhóm mỗi lần (engine 4.4.0) |
 | `group upgrade-community <groupId>` | Nâng cấp lên cộng đồng |
 | `group leave <groupId> [-s] [--new-owner <userId>\|--random-owner] [-y\|--dry-run]` | Rời nhóm: chỉ mình bạn rời (`disperse` mới xóa nhóm với mọi người). `-s/--silent` rời mà thành viên thường không thấy thông báo; trưởng nhóm vẫn thấy. **Nếu bạn là trưởng nhóm và nhóm còn người khác, hãy chọn trưởng nhóm mới**, như Zalo yêu cầu (engine 3.0.0): `--new-owner <userId>` chuyển quyền cho thành viên đó trước rồi mới rời; `--random-owner` rời và để Zalo chọn ngẫu nhiên. Thiếu cả hai thì không gửi gì. Hỏi trước. Thành công thì lịch sử cục bộ của nhóm bị xóa (xem bên dưới) |
 | `group join <link>` | Tham gia qua link |

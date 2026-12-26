@@ -30,7 +30,7 @@
 | `friend request-status <userId>` | Check request status |
 | `friend close` | List close friends. Retired by Zalo (it answers 404), and the command says so |
 | `friend recommendations` | Friend recommendations & received requests, with `source` in `--json` (engine 4.3.0) |
-| `friend find-phones <phones...>` | Find users by phone numbers |
+| `friend find-phones <phones...>` | Find users by phone numbers, at most 30 a call (engine 4.4.0) |
 | `friend qr <userIds...>` | QR code image URL of one or more users (see Notes) |
 | `friend common-groups <friendIds...>` | Groups you share with each user: a count and each group's name (engine 3.0.0; hidden-chat groups left out) |
 | `friend biz <friendId>` | A user's business account details (category, address, website, email) |

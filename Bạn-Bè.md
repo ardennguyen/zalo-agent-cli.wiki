@@ -30,7 +30,7 @@
 | `friend request-status <userId>` | Kiểm tra trạng thái lời mời |
 | `friend close` | Danh sách bạn thân. Zalo đã ngừng hỗ trợ (trả về 404), và lệnh báo rõ điều đó |
 | `friend recommendations` | Gợi ý kết bạn & lời mời đã nhận, có `source` trong `--json` (engine 4.3.0) |
-| `friend find-phones <phones...>` | Tìm người dùng theo số điện thoại |
+| `friend find-phones <phones...>` | Tìm người dùng theo số điện thoại, tối đa 30 số mỗi lần (engine 4.4.0) |
 | `friend qr <userIds...>` | Ảnh QR (URL) của một hoặc nhiều người (xem Ghi chú) |
 | `friend common-groups <friendIds...>` | Các nhóm chung với từng người: số lượng và tên từng nhóm (engine 3.0.0; bỏ các nhóm trong hội thoại ẩn) |
 | `friend biz <friendId>` | Thông tin tài khoản doanh nghiệp của một người (ngành, địa chỉ, website, email) |

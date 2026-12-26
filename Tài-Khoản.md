@@ -33,6 +33,8 @@ zalo-agent account status          # Gói zBusiness và hạn mức, gói zCloud
 zalo-agent account status --json   # Báo cáo đầy đủ, cho chương trình đọc
 ```
 
+`limits` (engine 4.4.0) cho biết Zalo cho phép tài khoản này những gì: thời gian thu hồi, các mức tự xóa, tin nhắn nhanh, khảo sát, chuyển tiếp, file, ảnh gốc, ghim, lời mời và các con số của gói zBusiness. Mỗi mục là `{value, source}`: `zalo` là con số Zalo cấp cho chính tài khoản, `default` là con số mặc định khi thông tin đăng nhập không có, còn `null` nghĩa là tùy theo gói chưa biết được. Các lệnh kiểm tra theo đúng những con số này trước khi gửi.
+
 - **zBusiness:** gói gắn trên hồ sơ (tên, ngày hết hạn, số ngày còn lại, đã hết hạn hay chưa) và hạn mức của gói đó, đọc từ chính bảng của server.
 - **zCloud:** gói (`free`, `paid`, `grace` — 30 ngày sau khi hết hạn, trước khi dữ liệu bị xóa —, `after-grace`, hoặc `unknown`), với gói trả phí thì thêm thông tin đăng ký (hạng, số tháng, tự gia hạn, các mốc ngày), dung lượng đã dùng và còn trống so với hạn mức, chia theo từng dịch vụ, những gì đang được sao lưu, và chỉ mục zCloud trên máy này chứa bao nhiêu so với số server đếm được.
 - **Máy này** (`storage` trong `--json`): dung lượng cơ sở dữ liệu, media và hàng đợi webhook, hạn mức của tài khoản và trạng thái của nó (`ok`, `warn`, `over`, ngày sẽ dọn), và các quy tắc lưu giữ. Cùng số liệu với [`db usage`](Cơ-Sở-Dữ-Liệu#db-usage-và-db-purge); hạn mức được giải thích ở [Chính sách & Hạn mức](Chính-Sách-&-Hạn-Mức).

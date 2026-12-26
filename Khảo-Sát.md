@@ -4,7 +4,7 @@
 
 | Lệnh | Mô tả |
 |------|-------|
-| `poll create <groupId> <question> <options...>` | Tạo khảo sát với 2 đến 30 lựa chọn; nhiều hơn bị từ chối (engine 4.3.0) |
+| `poll create <groupId> <question> <options...>` | Tạo khảo sát với 2 đến 30 lựa chọn; nhiều hơn bị từ chối (engine 4.3.0). Câu hỏi tối đa 200 ký tự, mỗi lựa chọn tối đa 120 ký tự (engine 4.4.0) |
 | `poll info <pollId> [--details]` | Xem chi tiết và kết quả; `--details` nêu tên ai bầu gì (engine 4.3.0). Khảo sát ẩn danh thì không nêu ai |
 | `poll vote <pollId> <optionIds...>` | Bỏ phiếu (ID lấy từ `poll info`) |
 | `poll unvote <pollId>` | Hủy phiếu bầu |

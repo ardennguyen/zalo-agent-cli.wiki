@@ -24,7 +24,7 @@
 | `--start <ms>` | now | Window start, epoch milliseconds |
 | `--end <ms>` | start + 1 year | Window end, epoch milliseconds; it must be after the start |
 | `--scope <who>` | `all` (`friends_include` when only `--uids` is given) | Who the rule answers, a word or Zalo's number — see below |
-| `--uids <ids...>` | — | The friends chosen, for `friends_include` or `friends_except`; refused with any other scope (engine 4.3.0; before, dropped) |
+| `--uids <ids...>` | — | The friends chosen, for `friends_include` or `friends_except`; refused with any other scope (engine 4.3.0; before, dropped). At most 50 people (engine 4.4.0) |
 
 > [!IMPORTANT]
 > Zalo treats `startTime`/`endTime` as a **real active window**, not an optional hint. It rejects `0` outright with `Tham số không hợp lệ`, so `0` is not "always" — it is invalid. The CLI therefore substitutes a live window whenever you omit the flag (or pass anything ≤ 0): `--start` becomes now, and `--end` becomes one year after the start. A rule you create today stops replying a year from today unless you set `--end` yourself.

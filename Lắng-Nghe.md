@@ -68,7 +68,7 @@ Mỗi sự kiện là một đối tượng JSON (với `--json`, mỗi dòng st
 
 | Loại `-e` | Sự kiện |
 |-----------|---------|
-| `message` (mặc định) | `message` (tin đến và tin của chính bạn; có `catchUp: true` khi được lấy lại từ hàng đợi offline), `deleted_for_me` ("xóa ở phía tôi" từ thiết bị khác: `msgId`, `applied`) |
+| `message` (mặc định) | `message` (tin đến và tin của chính bạn; có `catchUp: true` khi được lấy lại từ hàng đợi offline), `deleted_for_me` ("xóa ở phía tôi" từ thiết bị khác: `msgId`, `applied`), `deleted_for_everyone` (tin bị xóa cho cả cuộc trò chuyện, ví dụ do trưởng hoặc phó nhóm: có thêm `removedBy`; engine 4.4.0) |
 | `friend` (mặc định) | `friend_request`, `friend_added`, `friend_removed`, `undo_request`, `reject_request`, `seen_request`, `blocked`, `unblocked` (mỗi sự kiện có `threadId`, `isSelf`, `name`, `data`, `act`). Thêm nhiều tên từ engine 4.3.0, xem [bên dưới](#sự-kiện-bạn-bè-và-nhóm-đổi-ở-430) |
 | `group` (mặc định) | `group_<type>` (`group_join`, `group_leave`, `group_update`, …: `threadId`, `isSelf`, `act`, `data` có tên thành viên; thêm nhiều tên từ engine 4.3.0, xem [bên dưới](#sự-kiện-bạn-bè-và-nhóm-đổi-ở-430)), `board_changed` (ghi chú, ghim hoặc bình chọn thay đổi: chạy `sync-boards`) |
 | `reaction` (mặc định) | `reaction` (`removing`, `changed`, `senderName` / `senderAlias` / `senderZaloName`, `data`) |

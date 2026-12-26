@@ -5,7 +5,7 @@
 | Command | Description |
 |---------|-------------|
 | `quick-msg list` | List saved messages |
-| `quick-msg add <keyword> <title> [--photo path]` | Add; `--photo` saves a picture with it (engine 4.3.0) |
+| `quick-msg add <keyword> <title> [--photo path]` | Add; `--photo` saves a picture with it (engine 4.3.0). The shortcut takes at most 20 characters and the text 2,800 (engine 4.4.0; before, 50 and 2,000), or what Zalo gives your account |
 | `quick-msg update <itemId> [keyword] [title] [--photo path] [--remove-photo]` | Change what you give; the rest stays, its picture too (engine 4.3.0). `--photo` replaces the picture, `--remove-photo` takes it away |
 | `quick-msg remove <itemIds...> [-y\|--dry-run]` | Remove. Asks first |
 | `quick-msg enable` | Turn quick messages on for the account, as Zalo's switch does (engine 3.0.0). `--json`: `{success, enabled}` |

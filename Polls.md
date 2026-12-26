@@ -4,11 +4,11 @@
 
 | Command | Description |
 |---------|-------------|
-| `poll create <groupId> <question> <options...>` | Create a poll with 2 to 30 options; more are refused (engine 4.3.0) |
+| `poll create <groupId> <question> <options...>` | Create a poll with 2 to 30 options; more are refused (engine 4.3.0). The question takes at most 200 characters, an option 120 (engine 4.4.0) |
 | `poll info <pollId> [--details]` | View details and results; `--details` names who voted for what (engine 4.3.0). An anonymous poll names nobody |
 | `poll vote <pollId> <optionIds...>` | Vote (IDs from `poll info`) |
 | `poll unvote <pollId>` | Remove your vote |
-| `poll add-option <pollId> <options...> [--vote]` | Add options; your existing votes are kept (engine 3.0.0). `--vote` also votes for them, and on a single-choice poll replaces your earlier vote |
+| `poll add-option <pollId> <options...> [--vote]` | Add options; your existing votes are kept (engine 3.0.0). An option takes at most 120 characters (engine 4.4.0). `--vote` also votes for them, and on a single-choice poll replaces your earlier vote |
 | `poll lock <pollId> [-y\|--dry-run]` | Close poll (no further votes). Asks first |
 | `poll share <pollId>` | Share poll |
 

@@ -33,6 +33,8 @@ zalo-agent account status          # zBusiness package and limits, zCloud plan, 
 zalo-agent account status --json   # the full report, for a program
 ```
 
+`limits` (engine 4.4.0) says what Zalo allows this account: recall time, auto-delete times, quick messages, polls, forwards, files, original photos, pins, invitations and the numbers of the zBusiness package. Each is `{value, source}`: `zalo` is Zalo's own number for the account, `default` the one assumed when the login does not carry it, and `null` means it depends on a plan that is not known. The commands check the same numbers before they send anything.
+
 - **zBusiness:** the package on the profile (name, expiry, days left, whether it has lapsed) and that package's limits, read from the server's own table.
 - **zCloud:** the plan (`free`, `paid`, `grace` — the 30 days after expiry before the data is deleted —, `after-grace`, or `unknown`), on a paid plan the subscription (tier, months, auto-renew, dates), used and free space against the quota split by service, what is backed up, and what this machine's zCloud index holds against what the server counts.
 - **This machine** (`storage` in `--json`): the database, media and webhook outbox sizes, the account's quota and its state (`ok`, `warn`, `over`, the purge date), and the retention rules. The same figures as [`db usage`](Database#db-usage-and-db-purge); quotas are explained on [Policy & Quotas](Policy-&-Quotas).
