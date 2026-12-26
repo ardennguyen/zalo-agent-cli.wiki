@@ -6,11 +6,14 @@
 |---------|-------------|
 | `label list` | List all labels |
 | `label create <text> [--color <hex>] [--emoji <emoji>]` | Create one label (1 to 30 characters). A name another label already has, ignoring case and diacritics, is refused. Default color: the first palette color no label uses |
-| `label rename <idOrText> <newText>` | Rename a label given by id or name; its color and conversations stay |
+| `label rename <idOrText> [newText] [--color <hex>] [--emoji <emoji>]` | Change a label given by id or name: its name, and from engine 4.3.0 its color and emoji (`--emoji ''` for none). What you do not give stays, and so do its conversations |
+| `label assign <idOrText> <threadIds...> [-t 0\|1]` | Put a label on one or more conversations, all of the same type (engine 4.3.0) |
+| `label unassign <idOrText> <threadIds...> [-t 0\|1]` | Take it off (engine 4.3.0) |
+| `label reorder <idsOrTexts...>` | Put the labels in this order (engine 4.3.0) |
 | `label delete <idOrText> [-y\|--dry-run]` | Delete a label given by id or name; its conversations stay, untagged. Asks first |
 | `label update <json> [-y\|--dry-run]` | Replace labels with a raw JSON payload. Asks first when a label would be removed |
 
-**5 commands.** From an AI agent: the MCP tool `zalo_label`, with the actions `create` (`labelText`, `color`, `emoji`), `rename` (`labelId` or `labelText`, `newText`) and `delete` (`labelId` or `labelText`; `confirm`, `dryRun`), and `assign` / `unassign` put a label on a conversation and take an optional `threadType` (`"dm"` or `"group"`) per thread (engine 3.0.0).
+**8 commands.** From an AI agent: the MCP tool `zalo_label`, with the actions `create` (`labelText`, `color`, `emoji`), `rename` (`labelId` or `labelText`; `newText`, and from engine 4.3.0 `color`, `emoji`) and `delete` (`labelId` or `labelText`; `confirm`, `dryRun`), and `assign` / `unassign` put a label on a conversation and take an optional `threadType` (`"dm"` or `"group"`) per thread (engine 3.0.0).
 
 **`create`, `rename` and `delete` change one label** (engine 3.6.3) and leave the rest of the list as it is: each reads the list and its version, changes that one entry and sends the list back with that version. When the list changed meanwhile (another device), it reads again and retries once, then fails with a clear message. `--json` replies with the label (`labelId`, `text`, `color`, `emoji`) and the new version.
 

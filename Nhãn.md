@@ -6,11 +6,14 @@
 |------|-------|
 | `label list` | Danh sách tất cả nhãn |
 | `label create <text> [--color <hex>] [--emoji <emoji>]` | Tạo một nhãn (1 đến 30 ký tự). Tên đã có ở nhãn khác (không phân biệt hoa/thường và dấu) bị từ chối. Màu mặc định: màu đầu tiên trong bảng màu chưa nhãn nào dùng |
-| `label rename <idOrText> <newText>` | Đổi tên nhãn theo id hoặc tên; màu và các hội thoại giữ nguyên |
+| `label rename <idOrText> [newText] [--color <hex>] [--emoji <emoji>]` | Sửa nhãn theo id hoặc tên: đổi tên, và từ engine 4.3.0 đổi cả màu và emoji (`--emoji ''` là bỏ emoji). Phần không truyền thì giữ nguyên, các hội thoại cũng vậy |
+| `label assign <idOrText> <threadIds...> [-t 0\|1]` | Gắn nhãn cho một hoặc nhiều hội thoại cùng loại (engine 4.3.0) |
+| `label unassign <idOrText> <threadIds...> [-t 0\|1]` | Gỡ nhãn (engine 4.3.0) |
+| `label reorder <idsOrTexts...>` | Xếp các nhãn theo thứ tự này (engine 4.3.0) |
 | `label delete <idOrText> [-y\|--dry-run]` | Xóa nhãn theo id hoặc tên; các hội thoại vẫn còn, chỉ không còn gắn nhãn. Hỏi trước |
 | `label update <json> [-y\|--dry-run]` | Thay toàn bộ nhãn bằng payload JSON. Hỏi trước khi có nhãn bị xóa |
 
-**5 lệnh.** Từ AI agent: MCP tool `zalo_label`, với các thao tác `create` (`labelText`, `color`, `emoji`), `rename` (`labelId` hoặc `labelText`, `newText`) và `delete` (`labelId` hoặc `labelText`; `confirm`, `dryRun`), cùng `assign` / `unassign` để gắn nhãn cho hội thoại, nhận thêm `threadType` (`"dm"` hoặc `"group"`) tùy chọn cho mỗi thread (engine 3.0.0).
+**8 lệnh.** Từ AI agent: MCP tool `zalo_label`, với các thao tác `create` (`labelText`, `color`, `emoji`), `rename` (`labelId` hoặc `labelText`; `newText`, và từ engine 4.3.0 `color`, `emoji`) và `delete` (`labelId` hoặc `labelText`; `confirm`, `dryRun`), cùng `assign` / `unassign` để gắn nhãn cho hội thoại, nhận thêm `threadType` (`"dm"` hoặc `"group"`) tùy chọn cho mỗi thread (engine 3.0.0).
 
 **`create`, `rename` và `delete` chỉ đổi một nhãn** (engine 3.6.3), phần còn lại của danh sách giữ nguyên: mỗi lệnh đọc danh sách và version, sửa đúng nhãn đó rồi gửi lại với version vừa đọc. Nếu danh sách đã đổi trong lúc đó (từ thiết bị khác), lệnh đọc lại và thử thêm một lần, rồi báo lỗi rõ ràng. `--json` trả về nhãn (`labelId`, `text`, `color`, `emoji`) và version mới.
 

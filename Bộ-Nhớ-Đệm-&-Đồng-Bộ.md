@@ -36,12 +36,20 @@ Các bảng trong `zalo.db`:
 | `user_aliases` | Biệt danh bạn đặt cho từng người (`userId`, `alias`), được daemon đang chạy cập nhật liên tục, và các lệnh chạy một lần dùng nó để gọi tên theo biệt danh trước |
 | `user_contact_names` | Tên Zalo hiển thị cho bạn về từng người khi nó khác tên Zalo của họ (`userId`, tên liên hệ), lấy từ danh sách bạn bè và các lần đọc hồ sơ, dùng sau biệt danh (engine 3.4.2) |
 | `last_online` | Thời điểm online gần nhất mà daemon đang chạy nghe được, cho `friend last-online --cached` |
-| `conv_state` | Theo từng hội thoại: dấu ghim, dấu chưa đọc, và chính tài khoản đã đọc tới đâu trên Zalo |
+| `conv_state` | Theo từng hội thoại: dấu ghim, dấu chưa đọc, chính tài khoản đã đọc tới đâu trên Zalo, và từ engine 4.3.0 có lưu trữ không, tắt thông báo đến khi nào, thời gian tự động xóa (ba cột này tự được thêm vào) |
+| `receipts` | Mỗi người đã xem và đã nhận từng hội thoại tới đâu (engine 4.3.0) |
 | `sync_state` | Sổ sách dạng key/value: `lastConnectedAt`, `lastDisconnectedAt`, `lastFullSyncAt`, con trỏ hàng đợi, mốc lưu giữ, … |
 | `sync_gaps` | Các khoảng thời gian có thể đã bỏ sót tin nhắn (`fromTs`, `toTs`, `reason`, `status`) |
 | `sync_ranges` | Những gì bản khôi phục từ điện thoại đã hoàn tất cho từng hội thoại, để lần chạy bị dừng có thể làm tiếp |
 
 `reactions`, `board_items`, `reminders` và `cloud_items` chứa cảm xúc, ghi chú/tin ghim/bình chọn, nhắc hẹn và chỉ mục zCloud, do listener và các giai đoạn `sync` khác ghi vào.
+
+Từ engine 4.3.0, daemon đang chạy tự giữ đúng nhiều thứ hơn:
+
+- Sau khi kết nối, nó đọc lại các mục ghim, lưu trữ, tắt thông báo, nhãn và thời gian tự động xóa (nhiều nhất 10 phút một lần), rồi theo dõi thay đổi từ thiết bị khác. [`conv recent --state`](Hội-Thoại) hiện các mục này.
+- Tin mà người kia đã xem hiện đúng là đã xem, và các tin trước đó của bạn trong hội thoại cũng vậy.
+- Khi Zalo bỏ một phần hàng đợi, những gì bạn đã đọc trên điện thoại trong lúc đó được hỏi lại, nên các hội thoại ấy không còn bị treo ở trạng thái chưa đọc.
+- Việc có người vào nhóm, được thêm, rời nhóm, bị xóa, bị chặn, được lên hay thôi làm phó nhóm được lưu bằng đúng câu Zalo hiển thị, thay cho `[group_event join]`. Dấu này chỉ còn khi Zalo không hiện dòng nào hoặc thiếu tên.
 
 ## Cái gì ghi vào cache
 

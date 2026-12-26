@@ -43,14 +43,14 @@ zalo-agent listen --account <ownId> -w https://hooks.example.com/zalo
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--account <id>` | active account | Pin an exact registered numeric account ID (or set `ZALO_ACCOUNT`) |
-| `-e, --events <types>` | `message,friend,group,reaction,read` | Comma list of event types to print and forward. See [Events](#events) for what each type covers and the opt-in ones (`typing`, `upload`, `catalog`, `reminder`, `devices`, `online`, `settings`, `conversation`, `quick-message`) |
+| `-e, --events <types>` | `message,friend,group,reaction,read` | Comma list of event types to print and forward. See [Events](#events) for what each type covers and the opt-in ones (`typing`, `upload`, `catalog`, `reminder`, `devices`, `online`, `settings`, `conversation`, `quick-message`, `auto-reply`, `receipt`) |
 | `-f, --filter <type>` | `all` | Message filter: `user` (DM only), `group`, `all` |
 | `-w, --webhook <url>` | — | POST each event as JSON to this URL (durable queue, below) |
 | `--webhook-secret <secret>` | — | Sign webhook POSTs (`Authorization: Bearer <secret>` + `X-Zalo-Signature: sha256=<hmac>`). Prefer `ZALO_WEBHOOK_SECRET[_<ownId>]`: a flag is visible in the process list. The flag wins; an empty flag is refused |
 | `--save <dir>` | — | Save events as JSONL (one file per thread) |
 | `--no-self` | — | Hide your own messages from the output (they are still cached) |
 | `--auto-accept` | — | Auto-accept incoming friend requests |
-| `--no-delivered-receipts` | — | Do not acknowledge received messages as delivered |
+| `--no-delivered-receipts` | — | Do not acknowledge received messages, or reactions (engine 4.3.0), as delivered |
 | `--no-self-heal` | — | Do not catch up on what a dropped or parked socket missed. **Refused with on-demand presence** (a background daemon's default): run it in the foreground or always-on |
 | `--log-level <level>` | `info` | `error`, `warn`, `info` or `debug` for `daemon.log` (and stderr in the foreground). Or `ZALO_LOG_LEVEL[_<ownId>]`; `ZALO_LOG_FORMAT=json`, `ZALO_LOG_MAX_SIZE` (default `50m`) and `ZALO_LOG_KEEP` (default 3) for rotation |
 | `--include-hidden` | — | Show events of hidden conversations too: asks for the hidden-chat PIN at start, at a prompt that does not echo. **Foreground only** (a background daemon cannot ask) |
@@ -69,21 +69,35 @@ Each event is one JSON object (with `--json`, one per line on stdout; with `-w`,
 | `-e` type | Events |
 |-----------|--------|
 | `message` (default) | `message` (incoming and your own; `catchUp: true` when it came back from the offline queue), `deleted_for_me` (a "delete for me" from another device: `msgId`, `applied`) |
-| `friend` (default) | `friend_request`, `friend_added`, `friend_removed`, `undo_request`, `reject_request`, `seen_request`, `blocked`, `unblocked` (each with `threadId`, `isSelf`, `name`, `data`) |
-| `group` (default) | `group_<type>` (`group_join`, `group_leave`, `group_update`, …: `threadId`, `isSelf`, `data` with members named), `board_changed` (a note, pin or poll changed: run `sync-boards`) |
+| `friend` (default) | `friend_request`, `friend_added`, `friend_removed`, `undo_request`, `reject_request`, `seen_request`, `blocked`, `unblocked` (each with `threadId`, `isSelf`, `name`, `data`, `act`). More names from engine 4.3.0, see [below](#friend-and-group-events-changed-in-430) |
+| `group` (default) | `group_<type>` (`group_join`, `group_leave`, `group_update`, …: `threadId`, `isSelf`, `act`, `data` with members named; more names from engine 4.3.0, see [below](#friend-and-group-events-changed-in-430)), `board_changed` (a note, pin or poll changed: run `sync-boards`) |
 | `reaction` (default) | `reaction` (`removing`, `changed`, `senderName` / `senderAlias` / `senderZaloName`, `data`) |
 | `read` (default) | `read` and `unread_mark`: a conversation read, or its unread mark set or cleared, on any device, with the socket `cmd` that brought it |
 | `typing` | `typing` (`action` is `typing`, or `fsending` when the peer is sending a file; your own devices' typing never shows, as in Zalo). Not stored |
 | `upload` | `upload_attachment` (Zalo finished processing a video or file you uploaded: `fileId`, `fileUrl`). Only an extra output line; sends do not need it. Not stored |
 | `catalog` | `catalog_changed` (a product or catalog added, edited or deleted on another device; nothing is cached) |
-| `reminder` | `reminder_created`, `reminder_updated`, `reminder_removed` (a DM reminder made, edited or deleted elsewhere; the cache follows whatever `-e` says) |
+| `reminder` | `reminder_created`, `reminder_updated`, `reminder_removed` (a DM reminder made, edited or deleted elsewhere; the cache follows whatever `-e` says), and `reminder_due` when one falls due, in a 1-1 or a group: `when` is `in_1_day`, `in_30_minutes` or `now` (engine 4.3.0) |
 | `devices` | `devices_changed` (the linked-device list changed: see `account devices`; a stderr line is logged every time) |
 | `online` | `online_status` (a user's last-online time as Zalo pushes it; kept for `friend last-online --cached` whatever `-e` says) |
-| `settings` | `settings_changed` (your own settings changed on another device: which setting and its new value) |
-| `conversation` | Changed on another device: `mute_changed` (`threadId`, `muted`, `until`), `archived_changed` (moved to or back from Other: `archived`, `threads`), `auto_delete_changed` (`threadId`, `ttl` in ms, `0` = off), `labels_changed` (see `label list`) |
+| `settings` | `settings_changed` (your own settings changed on another device: which setting and its new value); from engine 4.3.0 also `bank_accounts_changed`, `oa_block_changed` (`blocked`, `userIds`) and `stickers_changed` |
+| `conversation` | Changed on another device: `mute_changed` (`threadId`, `muted`, `until`), `archived_changed` (moved to or back from Other: `archived`, `threads`), `auto_delete_changed` (`threadId`, `ttl` in ms, `0` = off), `labels_changed` (see `label list`); from engine 4.3.0 also `block_sharing_changed` (`threadId`, `blocked`) and `poll_changed` |
 | `quick-message` | `quick_messages_changed` (a quick message created, edited or deleted on another device: `act`, `quickMessageIds`; see `quick-msg list`) |
+| `auto-reply` | `auto_reply_changed` (the rules changed on another device; read them with `auto-reply list`; engine 4.3.0) |
+| `receipt` | `receipt`: how far a person read, or was sent, a conversation: `threadId`, `isGroup`, `userId`, `status` (`delivered`, `seen`), `upToMsgId` (engine 4.3.0) |
 
 `catalog_changed`, `reminder_*`, `devices_changed` and `settings_changed` carry the control's own data as `control`.
+
+> **Not yet seen on a live account** (engine 4.3.0): `bank_accounts_changed`, `oa_block_changed`, `stickers_changed`, `block_sharing_changed` and `poll_changed`. Their fields are the ones Zalo names; treat them as best effort.
+
+### Friend and group events: changed in 4.3.0
+
+**Check scripts that read these events.**
+
+- **`threadId` of `friend_request`, `undo_request` and `reject_request` is now always the other person**, and `isSelf` says who acted. Before, a request you received carried your own account's id there.
+- **Friend events that used to print as `friend_unknown` have names**: `request_sent`, `call_blocked`, `call_unblocked`, `close_friend_added`, `close_friend_removed`, `friend_list_changed`, `pinned`, `unpinned`, `pins_reordered`, `pins_changed`, `phone_number_searched`, `phone_number_search_reminder`.
+- **Group events that used to print as `group_unknown` have names**: `group_join_accept`, `group_invite_multi`, `group_remove_multi`, `group_group_type`, `group_update_status`, `group_new_group_invitation`, `group_update_group_invitation`, `group_remove_group_invitation`, `group_add_media`, `group_remove_media`, `group_suggest_groupboard`, `group_force_sync`.
+- Friend and group events carry `act`, Zalo's own name of the change, so one that is still unknown can be told apart.
+- Friend, group and control events read back after a reconnect carry `catchUp: true`, as messages do.
 
 **Always reported, whatever `-e` says** (to stdout, JSONL and the webhook):
 
@@ -152,7 +166,7 @@ As a background daemon (`-d`) its `daemon.log` has timestamps, a level (the per-
 - **Writes to the local cache** — every received message goes into `~/.zalo-agent-cli/accounts/<ownId>/zalo.db`, an encrypted (SQLCipher) database since engine 3.0.0. Read it with [`msg history`](Messages), `msg search`, the MCP tools or [`db query`](Database), never with `sqlite3`. See [Local Cache & Sync](Local-Cache-&-Sync).
 - **Auto-downloads media** — images, audio and video land in `accounts/<ownId>/media/<threadId>/`, one folder per conversation (named by thread ID, never its name), **encrypted** since engine 3.0.0: open them with `zalo-agent msg media <msgId>` or `zalo_view_media`. A photo Zalo serves as JPEG XL is fetched as its JPEG twin, and a photo that has only an HD or a thumbnail link is fetched from that link. Media downloaded by 2.x is sealed in the background (50 files every 30 s), in small steps that never block the socket.
 - **Holds an exclusive lock** — `daemon.lock`, shared with `mcp start`. A second `listen` (or an `mcp start`) for the same account is refused, and `logout` (every form) and `account remove` fail while it is held, reporting the PID. A stale lock from a killed process is reclaimed automatically.
-- **Acknowledges messages as delivered** — every received message Zalo can identify, your own echoes included, is acknowledged as delivered (`deliveredv2`), as Zalo does, batched per conversation. Best-effort: a failure goes to stderr and never affects storage or output. `--no-delivered-receipts` turns it off. **Seen receipts are never sent automatically** — only [`conv read`](Conversations) and `msg seen` send one.
+- **Acknowledges messages as delivered** — every received message Zalo can identify, your own echoes included, is acknowledged as delivered (`deliveredv2`), as Zalo does, batched per conversation. Best-effort: a failure goes to stderr and never affects storage or output. Reactions received are acknowledged too, every half hour (engine 4.3.0); if Zalo refuses that, it stops until the next start. `--no-delivered-receipts` turns both off. **Seen receipts are never sent automatically** — only [`conv read`](Conversations) and `msg seen` send one.
 - **Keeps up with what you read elsewhere** — when the account reads a conversation anywhere (the phone, another device, `conv read`), the listener stores how far that conversation has been read; the mark only moves forward. An unread mark set or cleared on another device is stored too. [`conv recent`](Conversations) shows this in its READ column, and the [MCP server](MCP-Server) as `readState` / `readOnZalo`.
 - **Keeps your aliases and own name current** — see [Names](#names-the-owners-alias-first-engine-300).
 - **Follows other devices** — DM reminders created, edited or deleted elsewhere are written to (or removed from) the cache at once; hidden-chat changes update the hidden list; last-online pushes are kept for `friend last-online --cached`.

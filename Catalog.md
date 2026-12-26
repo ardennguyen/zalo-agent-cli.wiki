@@ -13,7 +13,7 @@
 |---------|-------------|
 | `catalog list [-l limit] [-p page]` | List catalogs: every page unless `-l` or `-p` asks for one |
 | `catalog create <name>` | Create catalog |
-| `catalog rename <catalogId> <name>` | Rename |
+| `catalog rename <catalogId> <name>` | Rename; its cover picture stays (engine 4.3.0) |
 | `catalog delete <catalogId> [-y, --yes] [--dry-run]` | Delete; acts only with `--yes` ([confirmation guard](Home#confirmation-before-destructive-actions), engine 3.0.0) |
 
 ## Products
@@ -23,7 +23,7 @@
 | `catalog products <catalogId> [-l limit] [-p page]` | List products: every page unless `-l` or `-p` asks for one |
 | `catalog product <productId>` | Show one product (engine 3.0.0) |
 | `catalog add-product <catalogId> <name> <price> <desc> [--photos urls...]` | Add product (up to 5 photos; more is refused before any upload, engine 3.0.0) |
-| `catalog update-product <catalogId> <productId> <name> <price> <desc> [--photos urls...]` | Update (up to 5 photos) |
+| `catalog update-product <catalogId> <productId> [name] [price] [desc] [--name text] [--price text] [--description text] [--photos urls...\|--no-photos]` | Change what you give, as an argument or a flag; the product is read first and the rest stays, its photos too (engine 4.3.0). `--photos` sets its photos (up to 5), `--no-photos` takes them away |
 | `catalog delete-product <catalogId> <productIds...> [-y, --yes] [--dry-run]` | Delete; acts only with `--yes` (engine 3.0.0) |
 | `catalog upload-photo <filePath>` | Upload photo (returns URL) |
 

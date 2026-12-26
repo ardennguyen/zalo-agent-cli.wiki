@@ -8,14 +8,14 @@
 
 | Lệnh | Mô tả |
 |------|-------|
-| `conv recent [-n limit] [--friends-only] [--groups-only] [--include-hidden] [--pin-stdin]` | Danh sách hội thoại gần đây: mọi hội thoại trong cache trừ khi `-n` giới hạn (tính cho mỗi loại), kèm cột READ — xem bên dưới. Hội thoại ẩn bị bỏ ra trừ khi có `--include-hidden` |
-| `conv pinned` | Danh sách hội thoại đã ghim (bỏ hội thoại ẩn) |
-| `conv pin <threadId> [-t 0\|1]` | Ghim hội thoại lên đầu danh sách |
+| `conv recent [-n limit] [--friends-only] [--groups-only] [--state] [--include-hidden] [--pin-stdin]` | Danh sách hội thoại gần đây: mọi hội thoại trong cache trừ khi `-n` giới hạn (tính cho mỗi loại), kèm cột READ — xem bên dưới. `--state` thêm những gì đã đặt cho từng hội thoại (engine 4.3.0). Hội thoại ẩn bị bỏ ra trừ khi có `--include-hidden` |
+| `conv pinned` | Danh sách hội thoại đã ghim ở cả hai tab (bỏ hội thoại ẩn). Với `--json`, các hội thoại ở tab "Khác" còn nằm trong `otherTabConvs` (engine 4.3.0) |
+| `conv pin <threadId> [-t 0\|1]` | Ghim hội thoại lên đầu tab của nó: hội thoại đã lưu trữ được ghim trong tab "Khác". Tab đã đủ số ghim (5, hoặc mức tài khoản cho phép) thì bị từ chối và không gửi gì (engine 4.3.0) |
 | `conv unpin <threadId> [-t 0\|1]` | Bỏ ghim |
 | `conv archived [--include-hidden] [--pin-stdin]` | Danh sách hội thoại đã lưu trữ (`{"items": []}` khi rỗng). Hội thoại ẩn bị bỏ ra trừ khi có `--include-hidden` |
-| `conv archive <threadId> [-t 0\|1]` | Chuyển hội thoại sang tab "Khác" của Zalo |
+| `conv archive <threadId> [-t 0\|1]` | Chuyển hội thoại sang tab "Khác" của Zalo. `--json` có `needSync` khi danh sách đã bị đổi trên thiết bị khác, và `archived` đúng như danh sách lúc đó (engine 4.3.0; trước đây là `needResync`) |
 | `conv unarchive <threadId> [-t 0\|1]` | Chuyển về lại tab "Ưu tiên" |
-| `conv mute <threadId> [-t 0\|1] [-d secs]` | Tắt thông báo (-1 = vĩnh viễn, mặc định) |
+| `conv mute <threadId> [-t 0\|1] [-d time]` | Tắt thông báo: `1h`, `4h`, `8am` (đến 8 giờ sáng kế tiếp; ba giá trị này từ engine 4.3.0), một số giây, hoặc `-1` là đến khi bật lại (mặc định) |
 | `conv unmute <threadId> [-t 0\|1]` | Bật lại thông báo |
 | `conv read <threadId> [-t 0\|1] [--read] [--mark-only]` | Cần `--read` (engine 3.8.0). Đánh dấu đã đọc, giống "Đánh dấu đã đọc" của Zalo — xem bên dưới |
 | `conv unread <threadId> [-t 0\|1]` | Đánh dấu chưa đọc, tại tin mới nhất trong cache, giống Zalo |
@@ -29,7 +29,7 @@
 | `conv auto-delete <threadId> <ttl> [-t 0\|1]` | Đặt thời gian tự động xóa |
 | `conv delete <threadId> [-t 0\|1] [--owner-id id] [--cli-msg-id id] [--global-msg-id id] [-y\|--dry-run]` | Xóa lịch sử hội thoại của tài khoản này ở phía Zalo — xem bên dưới. Hỏi trước |
 | `conv forget [threadId] [--orphans] [--dry-run] [-y]` | Xóa bản sao cục bộ của một hội thoại trên máy này — xem bên dưới. Hỏi trước |
-| `conv muted [--include-hidden] [--pin-stdin]` | Liệt kê các hội thoại và nhóm bạn đã tắt thông báo (`{"chatEntries": [], "groupChatEntries": []}` khi rỗng). Hội thoại ẩn bị bỏ ra trừ khi có `--include-hidden` |
+| `conv muted [--include-hidden] [--pin-stdin]` | Liệt kê các hội thoại và nhóm bạn đã tắt thông báo (`{"chatEntries": [], "groupChatEntries": []}` khi rỗng). Mỗi mục cho biết tắt đến khi nào (`mutedUntil`) và, nếu có đặt, cả nhắc tên và nhắc hẹn có bị tắt không (`mentionsMuted`, `remindersMuted`; engine 4.3.0). Hội thoại ẩn bị bỏ ra trừ khi có `--include-hidden` |
 
 Loại thread khác 0 hoặc 1 bị từ chối trước khi gửi bất cứ thứ gì (`Thread type is invalid`) ở `mute`, `unmute`, `unread`, `hide`, `unhide`, `auto-delete` và `delete`.
 
@@ -48,6 +48,21 @@ Từ cache cục bộ, `conv recent` cho biết **chính tài khoản** đã đ�
 Với `--json`, mỗi hội thoại có `readState: {lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`, hoặc `null`. `unreadAfter` chỉ đếm các tin **có trong cache**, nên đó là con số tối thiểu. Khi cache trống, `conv recent` chuyển sang lấy danh sách trực tiếp từ Zalo, và danh sách đó không có trạng thái đã đọc.
 
 Hội thoại 1-1 được đặt tiêu đề theo biệt danh bạn đặt cho người đó (engine 3.0.0, xem [Bạn bè](Bạn-Bè#tên-biệt-danh-trước-engine-300)). Nhóm mà tài khoản đã rời, bị mời ra hay bị chặn, hoặc đã giải tán, bị bỏ khỏi danh sách khi lịch sử đã bị xóa; nếu giữ lại (`groups.onLeave: "keep"`) thì nhóm được liệt kê kèm `[gone: <lý do>]` và, với `--json`, `gone: true, leftAt, goneReason` (xem [Nhóm](Nhóm#rời-nhóm-thì-lịch-sử-cục-bộ-bị-xóa-engine-300)).
+
+### Những gì đã đặt cho từng hội thoại (`--state`, engine 4.3.0)
+
+`conv recent --state` lấy từ cache và thêm những gì chủ tài khoản đã đặt cho từng hội thoại. Với `--json`:
+
+| Trường | Ý nghĩa |
+|--------|---------|
+| `archived` | Đang ở tab "Khác" |
+| `mutedUntil` | Epoch ms; `-1` là đến khi bật lại, `null` là không tắt thông báo |
+| `labels` | `[{id, name, color, emoji}]` |
+| `markedUnread` | Được đánh dấu chưa đọc bằng tay |
+| `autoDeleteTtl` | Thời gian tự động xóa tính bằng ms, `0` là tắt |
+| `mention` | `{msgId, kind}`: tin chưa đọc mới nhất nhắc tên tài khoản (`me`) hoặc mọi người (`all`) |
+
+`listen` hoặc `mcp start` đang chạy đọc các danh sách này sau khi kết nối (nhiều nhất 10 phút một lần) và theo dõi thay đổi từ thiết bị khác. Trường nào mà danh sách chưa từng được đọc thì bị bỏ ra, nên "không có" nghĩa là "chưa biết", không phải "đang tắt".
 
 ## Đánh dấu đã đọc (engine 3.0.0)
 
@@ -107,6 +122,7 @@ Qua MCP, chủ tài khoản nhập PIN trên một trang bảo mật dùng một
 | Giá trị | Thời gian |
 |---------|-----------|
 | `off` | Tắt |
+| `1h` | 1 giờ (engine 4.3.0) |
 | `1d` | 1 ngày |
 | `7d` | 7 ngày |
 | `14d` | 14 ngày |
@@ -114,6 +130,8 @@ Qua MCP, chủ tài khoản nhập PIN trên một trang bảo mật dùng một
 ```bash
 zalo-agent conv auto-delete <threadId> 7d
 ```
+
+Tin do engine gửi cũng theo thời gian này của hội thoại (engine 4.3.0, xem [Tin nhắn](Tin-Nhắn)). Khi Zalo của người kia quá cũ, chưa có tự động xóa, lệnh nói rõ và không thay đổi gì.
 
 ## ID theo từng tài khoản (engine 3.5.1)
 

@@ -4,9 +4,9 @@ Zalo có nhiều lời gọi chưa có lệnh riêng ở đây: danh mục stick
 
 | Lệnh | Mô tả |
 |------|-------|
-| `read list [-v, --verified]` | Liệt kê 41 read, tham số của từng cái (`[x]` là tùy chọn) và việc nó đã được đánh dấu đã kiểm chứng chưa (`✓`; `-v` chỉ liệt kê những cái đó). Đọc một bảng cục bộ: không cần đăng nhập |
-| `read run <name> [--args <json>] [-a, --arg <key=value>…] [--include-hidden] [--pin-stdin]` | Hỏi Zalo một read và in câu trả lời dạng JSON. **Không thay đổi gì trên tài khoản**. Read nêu tên một hội thoại ẩn bị từ chối (thoát mã 2) trừ khi có `--include-hidden` và mã PIN. Read theo trang (`blocklist`, `aliases`, `important-messages`) được đọc tới hết, trừ khi tham số chọn một trang (engine 3.0.0) |
-| `write list [-r, --risk private\|visible\|destructive]` | Liệt kê 27 write, mỗi cái chạm tới gì và cần tham số gì. Đọc một bảng cục bộ: không cần đăng nhập |
+| `read list [-v, --verified]` | Liệt kê 48 read, tham số của từng cái (`[x]` là tùy chọn) và việc nó đã được đánh dấu đã kiểm chứng chưa (`✓`; `-v` chỉ liệt kê những cái đó). Đọc một bảng cục bộ: không cần đăng nhập |
+| `read run <name> [--args <json>] [-a, --arg <key=value>…] [--include-hidden] [--pin-stdin]` | Hỏi Zalo một read và in câu trả lời dạng JSON. **Không thay đổi gì trên tài khoản**. Read nêu tên một hội thoại ẩn bị từ chối (thoát mã 2) trừ khi có `--include-hidden` và mã PIN. Read theo trang (`blocklist`, `aliases`, `important-messages`; từ engine 4.3.0 có thêm `group-media`, `mydocs-media` và `emoji-status-friends`) được đọc tới hết, trừ khi tham số chọn một trang (engine 3.0.0) |
+| `write list [-r, --risk private\|visible\|destructive]` | Liệt kê 28 write, mỗi cái chạm tới gì và cần tham số gì. Đọc một bảng cục bộ: không cần đăng nhập |
 | `write run <name> [--args <json>] [-a, --arg <key=value>…] [--dry-run] [-y, --yes]` | Xem hoặc gửi một write. `--dry-run` in yêu cầu và không gửi gì; **lời gọi thật cần `--yes`** |
 
 ## Read
@@ -18,7 +18,14 @@ zalo-agent read run profile-rank --args '{"id":"<userId>"}'
 zalo-agent read run account-status                       # cùng báo cáo với `account status --json`
 ```
 
-Có 41 read, trong đó có danh mục sticker và GIF, tìm GIF, hạng và các trường phụ của hồ sơ, danh sách chặn, danh sách biệt danh, lịch sử tìm kiếm mà Zalo giữ, trạng thái đã nhận và đã xem, hạn mức nhóm và vai trò của tài khoản trong nhóm, trạng thái emoji của bạn bè, danh sách ghim của nhóm và cài đặt phía máy chủ. `read list` là nguồn chính xác cho tham số của từng read.
+Có 48 read, trong đó có danh mục sticker và GIF, tìm GIF, hạng và các trường phụ của hồ sơ, danh sách chặn, danh sách biệt danh, lịch sử tìm kiếm mà Zalo giữ, trạng thái đã nhận và đã xem, hạn mức nhóm và vai trò của tài khoản trong nhóm, trạng thái emoji của bạn bè, danh sách ghim của nhóm và cài đặt phía máy chủ. `read list` là nguồn chính xác cho tham số của từng read.
+
+Mới ở engine 4.3.0:
+
+- `group-media` và `mydocs-media`: kho ảnh, file và link mà Zalo giữ cho một nhóm hoặc cho My Documents, mới nhất trước (`kind`: `media`, `file` hoặc `link`), kể cả từ trước lần đăng nhập này; `group-media-recent` và `mydocs-media-recent`: các mục mới nhất thuộc mọi loại trong một lần trả lời.
+- `sticker-categories`, `sticker-effect` và `sticker-ai`: các bộ sticker tài khoản dùng được, một hiệu ứng sticker, và sticker AI của tài khoản.
+
+**Cả bảy read này chưa được thấy trả lời trên tài khoản thật**, và `emoji-status-friends` ở dạng mới, đọc hết mọi trang, cũng vậy. `read list` đánh dấu chúng bằng `?`. Với ảnh và file đã có trong cache, [`msg search --type media`](Tin-Nhắn#tìm-trong-cache-msg-search) không cần gọi Zalo.
 
 - Tham số truyền dưới dạng một object JSON (`--args`) và/hoặc nhiều lần `--arg key=value`, mỗi cái được hiểu theo kiểu mà read khai báo. Id Zalo luôn là chuỗi (19 chữ số là nhiều hơn mức một số giữ được chính xác).
 - Read không tồn tại, tham số lạ hoặc sai dạng, hay thiếu tham số bắt buộc đều bị từ chối trước khi liên hệ Zalo (thoát mã 1).
@@ -49,4 +56,5 @@ MCP tool `zalo_read` và `zalo_write` chạy đúng các read và write này; b�
 
 ## Giới hạn đã biết
 
-- `blocksharing-update` cần zBusiness Max: tài khoản cá nhân nhận lỗi 829. `write list` đánh dấu đây là write duy nhất chưa được kiểm chứng.
+- `blocksharing-update` cần zBusiness Max: tài khoản cá nhân nhận lỗi 829. `write list` đánh dấu là chưa được kiểm chứng.
+- `sticker-sets-update` (engine 4.3.0: thêm, bỏ hoặc xếp lại các bộ sticker của tài khoản) chưa từng chạy trên tài khoản thật và cũng được đánh dấu như vậy. Nó thay toàn bộ danh sách: hãy đọc trước bằng `read run sticker-personalized`, rồi gửi mọi bộ bạn muốn giữ kèm `version` của câu trả lời đó.

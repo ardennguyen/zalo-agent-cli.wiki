@@ -365,9 +365,9 @@ The levels are the account's Behaviour groups, in order, the first that matches 
 - **What a tool call needs**: reading `read`; sending, forwarding, reacting, recalling, typing and marking read
   `reply`; anything that changes the account or a conversation `full`. A conversation's board goes action by action
   (engine 3.16.3): `zalo_reminder` `list`, `info`, `responses`, `zalo_note` `list` and `zalo_poll` `info` read;
-  `zalo_reminder` `create` (in a DM or a group), `zalo_note` `create` and `zalo_poll` `create`, `vote`, `unvote`,
-  `add_options`, `share` are `reply`; `zalo_reminder` `edit`, `remove`, `zalo_note` `edit`, `pin_message`,
-  `unpin_message` and `zalo_poll` `lock` are `full` (`remove` and `lock` are also asked about first). Every tool and
+  `zalo_reminder` `create` (in a DM or a group) and `answer` (engine 4.3.0), `zalo_note` `create` and `zalo_poll` `create`, `vote`, `unvote`,
+  `add_options`, `share` are `reply`; `zalo_reminder` `edit`, `remove`, `zalo_note` `edit`, `remove`,
+  `pin_item`, `unpin_item` (these three from engine 4.3.0), `pin_message`, `unpin_message` and `zalo_poll` `lock` are `full` (`remove` and `lock` are also asked about first). Every tool and
   list uses the one decision: a
   conversation the call names is checked there (a message, a poll or a reminder named without it, in the one the cache
   knows; one the cache does not know is refused unless the caller has the owner's rights: `OUTSIDE_SENDER_RULE`,
@@ -560,7 +560,7 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `ZALO_MCP_OWN_MY_DOCUMENTS` | yes | `true` passes the account's own messages in its own My Documents (the self-chat, `me`) to the agents: `zalo_get_messages`, `zalo_wait_for_message`, the notifier and the webhook, each marked `isSelf: true`, so the owner can talk to an assistant there. Every other message the account sends itself stays out, and the agent's own `zalo_send_message` replies are not handed back to it. Default `false`: no self-sent message reaches the agents (engine 3.3.1) | | `ownMyDocuments` |
 | `ZALO_MCP_READ_MARKS` | yes | whether the agents and add-ons working on the account may mark its chats read on Zalo on their own: `off` (default) leaves every chat unread for the account owner on his phone and computers, `on` is for a fully automatic account. Nothing in the engine marks a chat read by itself either way: `zalo_conversation` `read` and `seen` mark only when called, and say the setting (`readMarks`, `readMarksSource`). `zalo_mark_read` is a local cursor and never marks anything on Zalo. The CLI does not read it (`conv read` and `msg seen` need `--read`; engine 3.8.0) | | `readMarks` |
 | `ZALO_MCP_APPROVAL_SECRET` | yes | what an approve page (`confirmMode: "human"`) asks besides a click, so an agent that can open the link cannot approve its own action: `pin` (the hidden-chat PIN, with its lockout), `password` (the confirmation password set with `zalo-agent mcp approver set`, stored only as a salted scrypt hash), `none` (a click approves: weaker) or `auto` (default: the confirmation password when one is set and the link reaches the agent, else nothing, and the reply says `approverSecret: false`) | | `approval.secret` |
-| `ZALO_MCP_CLIENT_EVENTS` | yes | (engine 4.1.0) `true` adds what a chat client needs to the live buffer: the messages the account sends itself (`isSelf: true`) and the events `reaction` and `read_state`, ids only. They go only to the owner's own connection bound to no agent and to `mcp wait --client-events`; agents, the Companion and the webhook get what they got before. Default `false` | | `clientEvents` |
+| `ZALO_MCP_CLIENT_EVENTS` | yes | (engine 4.1.0) `true` adds what a chat client needs to the live buffer: the messages the account sends itself (`isSelf: true`) and the events `reaction` and `read_state`; from engine 4.3.0 also who is typing and what changed on another device, see [Client events](#client-events-clientevents-engine-430). They go only to the owner's own connection bound to no agent and to `mcp wait --client-events`; agents, the Companion and the webhook get what they got before. Default `false` | | `clientEvents` |
 | `ZALO_MCP_PREAPPROVE_VOICE_TO_TEXT` | yes | (engine 4.1.0) `true` lets `zalo_write` `voice-to-text`, and no other write, run on the call's own `confirm: true` without asking a person. Default `false` | | `preapproveVoiceToText` |
 | `ZALO_MCP_APPROVAL_DELIVER` | yes | where the link of an approve or PIN page goes: `result` (default: in the tool result), `webhook` (only to the MCP webhook, as an `approval_requested` event; the tool result carries no link) or `both` | | `approval.deliver` |
 | `ZALO_MCP_MEDIA_DELIVER` | yes | how `zalo_view_media` returns cached media, for every kind (`link`) or per kind (`photo=inline,video=link`): `inline` (MCP image/audio content), `link` (`<publicUrl>/zalo/media/<token>`) or `tempfile` (a private decrypted copy on this machine). Overrides `media.deliver` kind by kind; a call's own `deliver` beats it | | `media.deliver` |
@@ -607,6 +607,29 @@ restart; a `signed_out` or `yielded` daemon comes back, a parked one keeps it fo
 | `ZALO_DPAPI_SCOPE`, `ZALO_SYSTEMD_CREDS_WITH_KEY`, `ZALO_KMS_BACKEND`, `ZALO_KMS_KEY`, `ZALO_STORAGE_PASSPHRASE_FILE`, `ZALO_STORAGE_KEY` |  | the chosen provider's options (`ZALO_STORAGE_KEY`: the `env` provider's key, weak by design) | | |
 
 `oa listen` takes its port from `--port` (default 3000). There is no `ZALO_OA_WEBHOOK_PORT` variable. Its OA secret key for the signature check comes from `--secret` or the `ZALO_OA_SECRET` environment variable; prefer the variable for a service, since a flag is visible in the process list.
+
+### Client events (`clientEvents`, engine 4.3.0)
+
+With `clientEvents` on, a chat client also hears what happens on the account's other devices and at the other side. Each is a [system event](MCP-Server#system-events-in-the-buffer-engine-300) of one shape: `{system: true, forClient: true, type, threadId, threadType, …, text, timestamp}`, with ids as text and `threadId` null when it is about the account and not one conversation.
+
+- `catchUp: true` marks a change that happened while the server was away: show it, ring no bell.
+- A hidden chat's events come only with `hiddenChats: "include"`.
+- `reaction` now has the `icon`, and `count`, how many reactions the message has. `typing` (`userId`, `action`: `typing`, or `fsending` for sending a file) is gone after 10 seconds, or 20 for a file.
+
+| `type` | Fields | When |
+|---|---|---|
+| `receipt` | `userId`, `status` (`delivered`, `seen`), `upToMsgId` | Someone was sent, or read, the conversation up to that message. Only the latest per person and status is kept |
+| `recall` | `msgIds`, `cliMsgId`, `isSelf: true` | The account recalled its own message, on any device (another person's comes as `undo`, to every reader) |
+| `message_deleted` | `msgIds` | Messages deleted for this account only |
+| `conversation_deleted` | `upToMsgId` | The conversation deleted for this account, up to that message |
+| `friend` | `action`, `userId`, `userIds`, `name`, `message`, `source`, `isSelf` | `action`: `added`, `removed`, `request`, `request_undone`, `request_rejected`, `requests_seen`, `blocked`, `unblocked`, `call_blocked`, `call_unblocked`, `close_added`, `close_removed`, `list_changed`. `isSelf`: the account did it |
+| `group` | `action`, `actorId`, `memberIds`, `isSelf`, and `name`, `avatar`, `settings`, `link` or `pending` with the change | `action`: `joined`, `left`, `removed`, `blocked`, `admin_added`, `admin_removed`, `renamed`, `avatar`, `settings`, `link`, `join_request`, `type`, `invitations` |
+| `board` | `action`, `kind`, `itemId`, `title`, `userId`, `isSelf` | `action`: `created`, `updated`, `removed`, `pinned`, `unpinned`, `reordered`, `changed` (read the board again), `accepted`, `declined`; `kind`: `note`, `link`, `pinned_message`, `poll`, `reminder` or null |
+| `reminder_due` | `reminderId`, `when` (`now`, `in_30_minutes`, `in_1_day`), `title`, `startTime` | A reminder falls due |
+| `conversation_state` | only the fields that changed: `pinned` and `pinnedAt`, `archived`, `mutedUntil` (epoch ms, -1 until unmuted, null not muted), `labels`, `markedUnread`, `autoDeleteTtl` (ms, 0 off), `blockSharing` | A conversation pinned, muted, archived, labeled, given an auto-delete time, or its copying and forwarding blocked. An unread mark set on another device comes as `read_state` |
+| `account_state_changed` | `what`, and `changed` (`[{setting, value}]`) for `settings` | Read that list again. `what`: `settings`, `labels`, `quick_messages`, `auto_reply`, `catalog`, `devices`, `aliases`, `profile`, `bank_accounts`, `blocked_official_accounts`, `stickers`, `hidden_chats` (only with `hiddenChats: "include"`) |
+| `presence` | `userId`, `lastOnline` | A person's last-online time, at most once a minute each; never while the account hides its own |
+| `resync` | | The changes made while the server was away could not all be read: read friends, groups, labels and settings again |
 
 ### `mcp-config.json` keys
 

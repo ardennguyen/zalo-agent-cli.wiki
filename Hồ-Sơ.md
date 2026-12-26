@@ -11,7 +11,7 @@
 | `profile me` | Xem hồ sơ của bạn |
 | `profile avatar <imagePath>` | Đổi ảnh đại diện (tải lên ở cỡ 160 px, đúng cỡ Zalo dùng) |
 | `profile bio [text]` | Xem hoặc cập nhật tiểu sử; khi cập nhật, lệnh đọc lại và báo nếu không khớp |
-| `profile update [-n name] [-d YYYY-MM-DD] [-g 0\|1]` | Cập nhật tên, ngày sinh, giới tính (ít nhất một mục; các mục còn lại giữ giá trị hiện tại) |
+| `profile update [-n name] [-d YYYY-MM-DD] [-g 0\|1]` | Cập nhật tên, ngày sinh, giới tính (ít nhất một mục; các mục còn lại giữ giá trị hiện tại, kể cả thông tin của tài khoản doanh nghiệp). Khi hồ sơ chưa có ngày sinh hoặc giới tính, lệnh yêu cầu bạn truyền vào chứ không tự điền (engine 4.3.0) |
 | `profile avatars [-c count] [-p page]` | Danh sách bộ sưu tập ảnh đại diện: mọi trang trừ khi `-c` hoặc `-p` chọn một trang (danh sách rỗng khi có `--json`) |
 | `profile full-avatar <friendId>` | Lấy URL ảnh đại diện đầy đủ |
 | `profile avatar-url <friendIds...>` | Lấy URL ảnh đại diện (160 px, đúng cỡ Zalo yêu cầu) |

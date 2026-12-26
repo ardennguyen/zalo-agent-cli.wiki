@@ -6,7 +6,7 @@ Công cụ CLI tự động hóa Zalo — đa tài khoản, proxy, chuyển kho�
 
 Engine là của chính dự án và đi theo giao thức Zalo hiện hành (từ 3.0.0 không còn zca-js), nên CLI theo kịp phiên bản Zalo mới nhất mà không phải chờ một thư viện bên thứ ba.
 
-> Tài liệu này được đối chiếu với **engine 4.2.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
+> Tài liệu này được đối chiếu với **engine 4.3.0**. Ghi chú `(engine X.Y.Z)` trên một dòng tính năng là phiên bản tính năng đó xuất hiện.
 
 ## Điều cần biết về Zalo
 
@@ -48,22 +48,22 @@ zalo-agent msg send <THREAD_ID> "Xin chào!"  # 4. Gửi tin nhắn
 
 ## Danh Sách Lệnh
 
-Tổng cộng **349 lệnh** (240 lệnh tài khoản cá nhân + 109 lệnh Official Account, ZBS, Social API và Zalo Bot) trong 45 nhóm, cộng thêm **39 MCP tool**.
+Tổng cộng **358 lệnh** (249 lệnh tài khoản cá nhân + 109 lệnh Official Account, ZBS, Social API và Zalo Bot) trong 45 nhóm, cộng thêm **39 MCP tool**.
 
 | Nhóm | Số lệnh | Mô tả |
 |------|---------|-------|
 | [Đăng nhập & Đăng xuất](Đăng-Nhập-&-Đăng-Xuất) | 7 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile`, `session renew` (gia hạn đăng nhập từ server đang chạy) |
-| [Tin nhắn](Tin-Nhắn) | 27 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR, thu hồi, ghim, đã xem, lịch sử, tìm kiếm trong cache, lấy media đã mã hóa (`msg media`) |
-| [Bạn bè](Bạn-Bè) | 26 | Danh sách, tìm, thêm, xóa, chặn, biệt danh, lần online cuối, gợi ý |
-| [Nhóm](Nhóm) | 35 | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời, rời nhóm (xóa lịch sử cục bộ) |
+| [Tin nhắn](Tin-Nhắn) | 28 | Văn bản, hình ảnh, file, thoại, video, nhãn dán, link, thẻ chuyển khoản, QR, thu hồi, ghim, đã xem, lịch sử, tìm kiếm trong cache, lấy media đã mã hóa (`msg media`) |
+| [Bạn bè](Bạn-Bè) | 27 | Danh sách, tìm, thêm, xóa, chặn, biệt danh, lần online cuối, gợi ý |
+| [Nhóm](Nhóm) | 38 | Tạo, đổi tên, thành viên, cài đặt, link, ghi chú, lời mời, rời nhóm (xóa lịch sử cục bộ) |
 | [Hội thoại](Hội-Thoại) | 22 | Tắt thông báo, ghim, lưu trữ, đánh dấu đã đọc, hội thoại ẩn có PIN, tự xóa, chặn chia sẻ, xóa bản sao cục bộ |
 | [Tài khoản](Tài-Khoản) | 12 | Đa tài khoản & proxy, thiết bị liên kết, gói dịch vụ (zBusiness, zCloud), dung lượng, mã hóa (`account security`), xuất, xóa tài khoản |
 | [Hồ sơ](Hồ-Sơ) | 14 | Xem/cập nhật hồ sơ, bộ sưu tập ảnh đại diện, quyền riêng tư, cài đặt |
 | [Khảo sát](Khảo-Sát) | 7 | Tạo, bỏ phiếu, đóng khảo sát |
-| [Nhắc nhở](Nhắc-Nhở) | 6 | Tạo, sửa, xóa nhắc nhở |
+| [Nhắc nhở](Nhắc-Nhở) | 7 | Tạo, sửa, xóa nhắc nhở |
 | [Trả lời tự động](Trả-Lời-Tự-Động) | 4 | Quy tắc trả lời tự động |
 | [Tin nhắn nhanh](Tin-Nhắn-Nhanh) | 6 | Tin nhắn nhanh đã lưu, bật/tắt |
-| [Nhãn](Nhãn) | 5 | Nhãn hội thoại |
+| [Nhãn](Nhãn) | 8 | Nhãn hội thoại |
 | [zBusiness](zBusiness) | 11 | Danh mục sản phẩm & cửa hàng zBusiness |
 | [Ngân hàng](Ngân-Hàng) | 5 | Tài khoản ngân hàng đã lưu, danh sách ngân hàng được hỗ trợ |
 | [Lắng nghe](Lắng-Nghe) | 1 | Lắng nghe real-time với webhook, ghi vào cache cục bộ, tự lấp khoảng trống khi mất kết nối |
@@ -121,7 +121,7 @@ Tổng cộng **349 lệnh** (240 lệnh tài khoản cá nhân + 109 lệnh Off
 
 ## Xác nhận trước thao tác phá hủy
 
-Từ engine 3.0.0, các lệnh mà Zalo hỏi trước khi làm chỉ thực hiện khi có **`-y, --yes`**: `msg undo`/`delete`, `group leave`/`remove-member`/`remove-admin`/`transfer-owner`/`block-member`/`disable-link`/`disperse`, `group settings --no-join-appr`, `friend remove`/`block`/`reject`/`undo-request`, `conv delete`/`hidden-pin-reset`/`unhide`/`forget`, `poll lock`, `reminder remove`, `label update` khi xóa một nhãn, `catalog delete`/`delete-product`, `bank remove`, `auto-reply delete`, `quick-msg remove`, `profile delete-avatar`, `cloud apply`, `write run`, `logout`, `account remove`, `account export`, `db export --plaintext`, `db purge`, `fleet purge`, `presence resume` và `mcp webhook purge`.
+Từ engine 3.0.0, các lệnh mà Zalo hỏi trước khi làm chỉ thực hiện khi có **`-y, --yes`**: `msg undo`/`delete`, `group leave`/`remove-member`/`remove-admin`/`transfer-owner`/`block-member`/`disable-link`/`disperse`/`note-remove` (engine 4.3.0), `group settings --no-join-appr`, `friend remove`/`block`/`reject`/`undo-request`, `conv delete`/`hidden-pin-reset`/`unhide`/`forget`, `poll lock`, `reminder remove`, `label update` khi xóa một nhãn, `catalog delete`/`delete-product`, `bank remove`, `auto-reply delete`, `quick-msg remove`, `profile delete-avatar`, `cloud apply`, `write run`, `logout`, `account remove`, `account export`, `db export --plaintext`, `db purge`, `fleet purge`, `presence resume` và `mcp webhook purge`.
 
 | Cách chạy | Kết quả |
 |-----------|---------|
@@ -149,7 +149,7 @@ CLI tool for Zalo automation — multi-account, proxy support, bank transfers, Q
 
 The engine is the project's own and follows Zalo's current protocol (no zca-js since 3.0.0), so the CLI keeps up with the latest Zalo version without waiting for a third-party library.
 
-> Documented against **engine 4.2.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
+> Documented against **engine 4.3.0**. An `(engine X.Y.Z)` note on a feature line is the version that feature appeared in.
 
 ### Zalo facts
 
@@ -191,22 +191,22 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Command Reference
 
-**349 commands** (240 personal-account + 109 Official Account, ZBS, Social API and Zalo Bot) in 45 groups, plus **39 MCP tools**.
+**358 commands** (249 personal-account + 109 Official Account, ZBS, Social API and Zalo Bot) in 45 groups, plus **39 MCP tools**.
 
 | Group | Commands | Description |
 |-------|----------|-------------|
 | [Login & Logout](Login-&-Logout) | 7 | `login`, `logout`, `status`, `whoami`, `update`, `sync-mobile`, `session renew` (renew the login from the running server) |
-| [Messages](Messages) | 27 | Text, images, files, voice, video, stickers, links, bank cards, QR, recall, pin, seen, history, cache search, encrypted media (`msg media`) |
-| [Friends](Friends) | 26 | List, find, add, remove, block, alias, last online, recommendations |
-| [Groups](Groups) | 35 | Create, rename, members, settings, links, notes, invites, leave (deletes the local history) |
+| [Messages](Messages) | 28 | Text, images, files, voice, video, stickers, links, bank cards, QR, recall, pin, seen, history, cache search, encrypted media (`msg media`) |
+| [Friends](Friends) | 27 | List, find, add, remove, block, alias, last online, recommendations |
+| [Groups](Groups) | 38 | Create, rename, members, settings, links, notes, invites, leave (deletes the local history) |
 | [Conversations](Conversations) | 22 | Mute, pin, archive, mark read, PIN-protected hidden chats, auto-delete, block sharing, forget the local copy |
 | [Accounts](Accounts) | 12 | Multi-account & proxy, linked devices, plans (zBusiness, zCloud), storage, encryption (`account security`), export, removal |
 | [Profile](Profile) | 14 | View/update profile, avatar gallery, privacy, settings |
 | [Polls](Polls) | 7 | Create, vote, lock polls |
-| [Reminders](Reminders) | 6 | Create, edit, remove reminders |
+| [Reminders](Reminders) | 7 | Create, edit, remove reminders |
 | [Auto-Reply](Auto-Reply) | 4 | Auto-reply rules |
 | [Quick Messages](Quick-Messages) | 6 | Saved quick messages, on/off |
-| [Labels](Labels) | 5 | Conversation labels |
+| [Labels](Labels) | 8 | Conversation labels |
 | [Catalog](Catalog) | 11 | Zalo Shop catalogs & products |
 | [Bank](Bank) | 5 | Saved bank accounts, supported banks |
 | [Listener](Listener) | 1 | Real-time listener with webhook, writes to the local cache, heals its own gaps |
@@ -264,7 +264,7 @@ zalo-agent msg send <THREAD_ID> "Hello!"   # 4. Send a message
 
 ### Confirmation before destructive actions
 
-From engine 3.0.0, the commands Zalo asks about first act only with **`-y, --yes`**: `msg undo`/`delete`, `group leave`/`remove-member`/`remove-admin`/`transfer-owner`/`block-member`/`disable-link`/`disperse`, `group settings --no-join-appr`, `friend remove`/`block`/`reject`/`undo-request`, `conv delete`/`hidden-pin-reset`/`unhide`/`forget`, `poll lock`, `reminder remove`, a `label update` that removes a label, `catalog delete`/`delete-product`, `bank remove`, `auto-reply delete`, `quick-msg remove`, `profile delete-avatar`, `cloud apply`, `write run`, `logout`, `account remove`, `account export`, `db export --plaintext`, `db purge`, `fleet purge`, `presence resume` and `mcp webhook purge`.
+From engine 3.0.0, the commands Zalo asks about first act only with **`-y, --yes`**: `msg undo`/`delete`, `group leave`/`remove-member`/`remove-admin`/`transfer-owner`/`block-member`/`disable-link`/`disperse`/`note-remove` (engine 4.3.0), `group settings --no-join-appr`, `friend remove`/`block`/`reject`/`undo-request`, `conv delete`/`hidden-pin-reset`/`unhide`/`forget`, `poll lock`, `reminder remove`, a `label update` that removes a label, `catalog delete`/`delete-product`, `bank remove`, `auto-reply delete`, `quick-msg remove`, `profile delete-avatar`, `cloud apply`, `write run`, `logout`, `account remove`, `account export`, `db export --plaintext`, `db purge`, `fleet purge`, `presence resume` and `mcp webhook purge`.
 
 | Run with | Result |
 |----------|--------|

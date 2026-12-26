@@ -11,7 +11,7 @@
 | `profile me` | Show your profile |
 | `profile avatar <imagePath>` | Change avatar (uploaded at 160 px, the size Zalo uses) |
 | `profile bio [text]` | View or update bio; an update is read back and a mismatch reported |
-| `profile update [-n name] [-d YYYY-MM-DD] [-g 0\|1]` | Update name, birthday, gender (at least one; the others keep their current values) |
+| `profile update [-n name] [-d YYYY-MM-DD] [-g 0\|1]` | Update name, birthday, gender (at least one; the others keep their current values, a business account's details too). When your profile says no birthday or no gender, the command asks for it instead of making one up (engine 4.3.0) |
 | `profile avatars [-c count] [-p page]` | List avatar gallery: every page unless `-c` or `-p` asks for one (an empty gallery gives empty lists with `--json`) |
 | `profile full-avatar <friendId>` | Get full-size avatar URL |
 | `profile avatar-url <friendIds...>` | Get avatar URLs (160 px, as Zalo asks) |

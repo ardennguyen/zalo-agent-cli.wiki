@@ -36,12 +36,20 @@
 | `user_aliases` | The alias you gave each person (`userId`, `alias`), kept current by a running daemon and used by one-shot commands to name people alias-first |
 | `user_contact_names` | The name Zalo shows you for each person when it differs from their Zalo name (`userId`, contact name), from friend lists and profile reads, used after the alias (engine 3.4.2) |
 | `last_online` | Last-online times a running daemon heard, for `friend last-online --cached` |
-| `conv_state` | Per conversation: pinned and unread marks, and how far the account itself has read it on Zalo |
+| `conv_state` | Per conversation: pinned and unread marks, how far the account itself has read it on Zalo, and from engine 4.3.0 whether it is archived, muted until when, and its auto-delete time (the three columns are added by themselves) |
+| `receipts` | How far each person has read, and been sent, each conversation (engine 4.3.0) |
 | `sync_state` | Key/value bookkeeping: `lastConnectedAt`, `lastDisconnectedAt`, `lastFullSyncAt`, queue cursors, the retention floor, … |
 | `sync_gaps` | Time windows where messages may have been missed (`fromTs`, `toTs`, `reason`, `status`) |
 | `sync_ranges` | What the phone-backed restore has settled per conversation, so a stopped run carries on |
 
 `reactions`, `board_items`, `reminders` and `cloud_items` hold reactions, notes/pinned messages/polls, reminders and the zCloud index, filled by the listener and the other `sync` stages.
+
+From engine 4.3.0 a running daemon keeps more of this right by itself:
+
+- After it connects it reads the pins, archived chats, mutes, labels and auto-delete times again (at most every 10 minutes), then follows changes made on other devices. [`conv recent --state`](Conversations) shows them.
+- A message the other side read shows as read, and so do your earlier messages in that conversation.
+- When Zalo drops part of a queue, what you read meanwhile on the phone is asked for again, so those chats do not stay unread here.
+- Someone joining, being added, leaving, being removed or blocked, or becoming or ceasing to be a deputy is stored as the sentence Zalo shows, instead of `[group_event join]`. The marker stays where Zalo shows no line or a name is missing.
 
 ## What fills the cache
 

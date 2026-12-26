@@ -13,7 +13,7 @@
 |------|-------|
 | `catalog list [-l limit] [-p page]` | Danh sách danh mục: mọi trang trừ khi `-l` hoặc `-p` chọn một trang |
 | `catalog create <name>` | Tạo danh mục |
-| `catalog rename <catalogId> <name>` | Đổi tên danh mục |
+| `catalog rename <catalogId> <name>` | Đổi tên danh mục; ảnh bìa giữ nguyên (engine 4.3.0) |
 | `catalog delete <catalogId> [-y, --yes] [--dry-run]` | Xóa danh mục; chỉ thực hiện khi có `--yes` ([xác nhận trước thao tác phá hủy](Home#xác-nhận-trước-thao-tác-phá-hủy), engine 3.0.0) |
 
 ## Sản Phẩm
@@ -23,7 +23,7 @@
 | `catalog products <catalogId> [-l limit] [-p page]` | Danh sách sản phẩm: mọi trang trừ khi `-l` hoặc `-p` chọn một trang |
 | `catalog product <productId>` | Xem một sản phẩm (engine 3.0.0) |
 | `catalog add-product <catalogId> <name> <price> <desc> [--photos urls...]` | Thêm sản phẩm (tối đa 5 ảnh; nhiều hơn bị từ chối trước khi tải lên, engine 3.0.0) |
-| `catalog update-product <catalogId> <productId> <name> <price> <desc> [--photos urls...]` | Cập nhật sản phẩm (tối đa 5 ảnh) |
+| `catalog update-product <catalogId> <productId> [name] [price] [desc] [--name text] [--price text] [--description text] [--photos urls...\|--no-photos]` | Chỉ đổi phần bạn truyền vào, bằng tham số hoặc flag; sản phẩm được đọc trước và phần còn lại giữ nguyên, kể cả ảnh (engine 4.3.0). `--photos` đặt lại ảnh (tối đa 5), `--no-photos` bỏ hết ảnh |
 | `catalog delete-product <catalogId> <productIds...> [-y, --yes] [--dry-run]` | Xóa sản phẩm; chỉ thực hiện khi có `--yes` (engine 3.0.0) |
 | `catalog upload-photo <filePath>` | Tải ảnh lên (trả về URL) |
 

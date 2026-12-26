@@ -1,18 +1,18 @@
 # Groups (`group`)
 
-> **Asks first (engine 3.0.0):** `group leave`, `remove-member`, `remove-admin`, `transfer-owner`, `block-member`, `disable-link`, `disperse` and `group settings --no-join-appr`. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
+> **Asks first (engine 3.0.0):** `group leave`, `remove-member`, `remove-admin`, `transfer-owner`, `block-member`, `disable-link`, `disperse`, `note-remove` (engine 4.3.0) and `group settings --no-join-appr`. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
 
 > **From an AI agent:** every command on this page is an action of the MCP tool `zalo_group`, named after the subcommand with `_` for `-` (from engine 3.0.0 the whole `group` group: admins, owner, blocked members, settings, join requests, invite links and invitations, `disperse`, `avatar`, `members_info`); `zalo_get_group_members` lists members, and `zalo_note` / `zalo_poll` cover notes and polls. See [MCP Server](MCP-Server).
 
 | Command | Description |
 |---------|-------------|
 | `group list [-q text]` | List all groups; `-q/--query` filters by name (case- and accent-insensitive) |
-| `group create <name> <memberIds...>` | Create group. An empty name is refused (`A group name must not be empty`), and your own id is left out of the member list |
+| `group create <name> <memberIds...>` | Create group. An empty name is refused (`A group name must not be empty`), and your own id is left out of the member list. Whoever could not be added is named, with the reason (engine 4.3.0) |
 | `group history <groupId> [-n count]` | Recent messages, newest first — only those since this login (see below) |
 | `group info <groupId>` | Group details. A group Zalo answers as disbanded is recorded as gone (see below) |
-| `group members <groupId>` | List members, with the alias you set beside each uid (engine 3.0.0). A disbanded group is recorded as gone |
+| `group members <groupId> [--details]` | List members, with the alias you set beside each uid (engine 3.0.0). `--details` adds each one's names, picture and role: owner, admin or member (engine 4.3.0). A disbanded group is recorded as gone |
 | `group members-info <userIds...>` | Detailed member info |
-| `group add-member <groupId> <userIds...>` | Add members |
+| `group add-member <groupId> <userIds...>` | Add members. Whoever could not be added is named, with the reason (engine 4.3.0) |
 | `group remove-member <groupId> <userIds...> [-y\|--dry-run]` | Remove members. Asks first |
 | `group rename <groupId> <name>` | Rename. An empty name is refused |
 | `group avatar <groupId> <imagePath>` | Change avatar |
@@ -31,7 +31,10 @@
 | `group link-info <groupId>` | Get invite link details |
 | `group note-create <groupId> <title> [--pin]` | Create note |
 | `group note-edit <groupId> <noteId> <title> [--pin]` | Edit note |
-| `group invite-boxes` | List received invitations |
+| `group note-remove <groupId> <noteId> [-y\|--dry-run]` | Delete a note for everyone in the group. Asks first (engine 4.3.0) |
+| `group pin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Pin a note (the default), poll or reminder to the top of the group; for a message use [`msg pin`](Messages#pinning-messages) (engine 4.3.0) |
+| `group unpin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Unpin it (engine 4.3.0) |
+| `group invite-boxes [-p n]` | List received invitations: every page unless `-p` asks for one (engine 4.3.0) |
 | `group join-invite <groupId>` | Accept invitation |
 | `group delete-invite <groupIds...> [--block]` | Delete invitations |
 | `group invite-to <userId> <groupIds...>` | Invite user to groups |
@@ -42,7 +45,7 @@
 | `group link-preview <link> [-p, --member-page n]` | A group's details from its invite link, before joining, with every member page unless `-p` names one (does not join; `link-info` is your own group's link) |
 | `group invite-info <groupId> [--member-page n] [--member-count n]` | A pending invitation: the group, who invited you, when it expires (see `invite-boxes`); every member page unless `--member-page` names one |
 
-**35 commands.** Member and group lookups go in batches, so a long id list no longer risks an overlong request; avatars come at 160 px, the size Zalo asks for (engine 3.0.0).
+**38 commands.** Member and group lookups go in batches, so a long id list no longer risks an overlong request; avatars come at 160 px, the size Zalo asks for (engine 3.0.0).
 
 ## Leaving a group deletes its local history (engine 3.0.0)
 

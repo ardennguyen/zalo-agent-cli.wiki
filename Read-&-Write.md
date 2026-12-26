@@ -4,9 +4,9 @@ Zalo has many calls that have no command of their own here: the sticker and GIF 
 
 | Command | Description |
 |---------|-------------|
-| `read list [-v, --verified]` | List the 41 reads, what each takes (`[x]` is optional) and whether it is marked verified (`✓`; `-v` lists only those). Reads a local table: no login needed |
-| `read run <name> [--args <json>] [-a, --arg <key=value>…] [--include-hidden] [--pin-stdin]` | Ask Zalo one read and print the answer as JSON. **Nothing on the account changes**. A read naming a hidden chat is refused (exit 2) unless `--include-hidden` and the PIN. A paged read (`blocklist`, `aliases`, `important-messages`) is read to its end unless its arguments choose a page (engine 3.0.0) |
-| `write list [-r, --risk private\|visible\|destructive]` | List the 27 writes, what each touches and what it takes. Reads a local table: no login needed |
+| `read list [-v, --verified]` | List the 48 reads, what each takes (`[x]` is optional) and whether it is marked verified (`✓`; `-v` lists only those). Reads a local table: no login needed |
+| `read run <name> [--args <json>] [-a, --arg <key=value>…] [--include-hidden] [--pin-stdin]` | Ask Zalo one read and print the answer as JSON. **Nothing on the account changes**. A read naming a hidden chat is refused (exit 2) unless `--include-hidden` and the PIN. A paged read (`blocklist`, `aliases`, `important-messages`; from engine 4.3.0 also `group-media`, `mydocs-media` and `emoji-status-friends`) is read to its end unless its arguments choose a page (engine 3.0.0) |
+| `write list [-r, --risk private\|visible\|destructive]` | List the 28 writes, what each touches and what it takes. Reads a local table: no login needed |
 | `write run <name> [--args <json>] [-a, --arg <key=value>…] [--dry-run] [-y, --yes]` | Show or send one write. `--dry-run` prints the request and sends nothing; **a real call needs `--yes`** |
 
 ## Reads
@@ -18,7 +18,14 @@ zalo-agent read run profile-rank --args '{"id":"<userId>"}'
 zalo-agent read run account-status                       # the same report as `account status --json`
 ```
 
-There are 41 reads, among them the sticker and GIF catalogs and GIF search, a profile's rank and extra fields, the block list, the nickname list, the search history Zalo keeps, delivery and seen status, group quotas and the account's role in a group, friends' emoji statuses, a group's pin list and the server's client settings. `read list` is the source of truth for each one's arguments.
+There are 48 reads, among them the sticker and GIF catalogs and GIF search, a profile's rank and extra fields, the block list, the nickname list, the search history Zalo keeps, delivery and seen status, group quotas and the account's role in a group, friends' emoji statuses, a group's pin list and the server's client settings. `read list` is the source of truth for each one's arguments.
+
+New in engine 4.3.0:
+
+- `group-media` and `mydocs-media`: the gallery Zalo keeps of a group or of My Documents, newest first (`kind`: `media`, `file` or `link`), also from before this login; `group-media-recent` and `mydocs-media-recent`: the newest items of every kind in one answer.
+- `sticker-categories`, `sticker-effect` and `sticker-ai`: the sticker packs the account can use, one sticker effect, and its AI stickers.
+
+**None of these seven has been seen answering on a live account yet**, nor has `emoji-status-friends` in its new form that reads every page. `read list` marks them `?`. For the photos and files already in the cache, [`msg search --type media`](Messages#searching-the-cache-msg-search) needs no call at all.
 
 - Arguments come as a JSON object (`--args`) and/or repeated `--arg key=value`, each typed by what the read declares. A Zalo id stays a string (19 digits are more than a number keeps exactly).
 - An unknown read, an unknown or malformed argument, or a missing required one is refused before Zalo is contacted (exit 1).
@@ -49,4 +56,5 @@ The MCP tools `zalo_read` and `zalo_write` run the same reads and writes; omit `
 
 ## Known limits
 
-- `blocksharing-update` needs zBusiness Max: a personal account gets error 829. `write list` marks it as the one write not verified.
+- `blocksharing-update` needs zBusiness Max: a personal account gets error 829. `write list` marks it as not verified.
+- `sticker-sets-update` (engine 4.3.0: add, remove or reorder the account's sticker packs) has not been run on a live account yet and is marked too. It replaces the whole list: read it first with `read run sticker-personalized`, and send every pack you want to keep with that reply's `version`.

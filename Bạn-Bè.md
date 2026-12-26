@@ -2,9 +2,9 @@
 
 > **Hỏi trước (engine 3.0.0):** `friend remove`, `block`, `reject` và `undo-request`. Mỗi lệnh chỉ thực hiện khi có `-y, --yes`; `--dry-run` để xem trước, thiếu cả hai thì không gửi gì và lệnh thoát với mã 2. Xem [Xác nhận trước thao tác phá hủy](Home#xác-nhận-trước-thao-tác-phá-hủy).
 
-> **Từ AI agent:** mọi lệnh trên trang này là một action của MCP tool `zalo_friend`, đặt tên theo lệnh con với `_` thay cho `-` (trạng thái kết bạn, lời mời, danh sách bạn bè và biệt danh; từ engine 3.0.0 thêm `online`, `close`, `last_online`, `remove`, `block`, `unblock`, `block_feed`, `find_phones`, `qr`, `common_groups` và `biz`). Xem [MCP Server](MCP-Server-(VN)).
+> **Từ AI agent:** mọi lệnh trên trang này là một action của MCP tool `zalo_friend`, đặt tên theo lệnh con với `_` thay cho `-` (trạng thái kết bạn, lời mời, danh sách bạn bè và biệt danh; từ engine 3.0.0 thêm `online`, `close`, `last_online`, `remove`, `block`, `unblock`, `block_feed`, `find_phones`, `qr`, `common_groups` và `biz`; từ engine 4.3.0 thêm `blocked` và `suggestions`). Xem [MCP Server](MCP-Server-(VN)).
 
-**26 lệnh.**
+**27 lệnh.**
 
 | Lệnh | Mô tả |
 |------|-------|
@@ -13,11 +13,12 @@
 | `friend online` | Danh sách bạn đang online, chuyển sang máy chủ hồ sơ tiếp theo khi gặp lỗi HTTP (engine 3.0.0). Khi Zalo không trả lời, lệnh báo rõ rồi chỉ sang `last-online` và `listen --events online` |
 | `friend find <query>` | Tìm theo số điện thoại hoặc ID (không giới hạn trong bạn bè). Số `0` đầu số điện thoại được đổi thành `84` dù phiên dùng ngôn ngữ nào (engine 3.0.0); lần tìm bị từ chối vì giới hạn tìm kiếm của Zalo thì lệnh nói rõ |
 | `friend info <userId>` | Xem hồ sơ người dùng, kèm **nhóm chung** (số lượng và tên nhóm, như Zalo hiển thị; bạn bè hay người lạ đều được; bỏ các nhóm trong hội thoại ẩn; engine 3.0.0) |
-| `friend add <userId> [-m msg]` | Gửi lời mời kết bạn |
+| `friend add <userId> [-m msg] [--source where] [--group groupId]` | Gửi lời mời kết bạn. `--source` cho biết gặp người đó ở đâu: `chat` (mặc định), `group`, `card`, `phone`, `phonebook`, `username`, `qr` hoặc `suggestion`; `--group` nêu nhóm (engine 4.3.0). Người đã gửi lời mời cho bạn từ trước thì thành bạn bè ngay, và `--json` báo `nowFriends: true` |
 | `friend accept <userId>` | Chấp nhận lời mời |
 | `friend remove <userId> [-y\|--dry-run]` | Xóa bạn bè. Hỏi trước |
 | `friend block <userId> [-y\|--dry-run]` | Chặn người dùng. Hỏi trước |
 | `friend unblock <userId>` | Bỏ chặn người dùng |
+| `friend blocked [--details]` | Danh sách những người bạn đã chặn; `--details` kèm ảnh đại diện (engine 4.3.0) |
 | `friend last-online <userId> [--ask-anyway] [--cached] [--oa]` | Lần cuối một người online, đọc như Zalo (engine 3.0.0, xem bên dưới) |
 | `friend find-username <username>` | Tìm theo username Zalo |
 | `friend alias <friendId> <alias>` | Đặt biệt danh |
@@ -25,15 +26,15 @@
 | `friend alias-remove <friendId>` | Xóa biệt danh |
 | `friend reject <userId> [-y\|--dry-run]` | Từ chối lời mời kết bạn. Hỏi trước |
 | `friend undo-request <userId> [-y\|--dry-run]` | Hủy lời mời bạn đã gửi. Quá giới hạn rút lời mời của Zalo thì lệnh bảo thử lại sau 24 giờ. Hỏi trước |
-| `friend sent-requests` | Danh sách lời mời đã gửi còn chờ; không còn lời mời nào thì in `No sent friend requests` (`{}` khi có `--json`) |
+| `friend sent-requests` | Danh sách lời mời đã gửi còn chờ; không còn lời mời nào thì in `No sent friend requests` (`{}` khi có `--json`). `--json` cho `source` của từng lời mời: lời mời đến từ đâu (engine 4.3.0) |
 | `friend request-status <userId>` | Kiểm tra trạng thái lời mời |
 | `friend close` | Danh sách bạn thân. Zalo đã ngừng hỗ trợ (trả về 404), và lệnh báo rõ điều đó |
-| `friend recommendations` | Gợi ý kết bạn & lời mời đã nhận |
+| `friend recommendations` | Gợi ý kết bạn & lời mời đã nhận, có `source` trong `--json` (engine 4.3.0) |
 | `friend find-phones <phones...>` | Tìm người dùng theo số điện thoại |
 | `friend qr <userIds...>` | Ảnh QR (URL) của một hoặc nhiều người (xem Ghi chú) |
 | `friend common-groups <friendIds...>` | Các nhóm chung với từng người: số lượng và tên từng nhóm (engine 3.0.0; bỏ các nhóm trong hội thoại ẩn) |
 | `friend biz <friendId>` | Thông tin tài khoản doanh nghiệp của một người (ngành, địa chỉ, website, email) |
-| `friend block-feed <userId> [--unblock]` | Ẩn bài đăng của một người khỏi bảng tin; `--unblock` hiện lại |
+| `friend block-feed <userId> [--unblock]` | Không cho một người xem bài đăng của **bạn**; `--unblock` cho xem lại. Bài của họ vẫn hiện trong bảng tin của bạn (trước engine 4.3.0 trang này viết ngược lại; bản thân lệnh không đổi) |
 
 ## Tên: biệt danh trước (engine 3.0.0)
 

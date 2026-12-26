@@ -4,8 +4,8 @@
 
 | Lệnh | Mô tả |
 |------|-------|
-| `poll create <groupId> <question> <options...>` | Tạo khảo sát |
-| `poll info <pollId>` | Xem chi tiết và kết quả |
+| `poll create <groupId> <question> <options...>` | Tạo khảo sát với 2 đến 30 lựa chọn; nhiều hơn bị từ chối (engine 4.3.0) |
+| `poll info <pollId> [--details]` | Xem chi tiết và kết quả; `--details` nêu tên ai bầu gì (engine 4.3.0). Khảo sát ẩn danh thì không nêu ai |
 | `poll vote <pollId> <optionIds...>` | Bỏ phiếu (ID lấy từ `poll info`) |
 | `poll unvote <pollId>` | Hủy phiếu bầu |
 | `poll add-option <pollId> <options...> [--vote]` | Thêm lựa chọn; phiếu bạn đã bầu được giữ nguyên (engine 3.0.0). `--vote` bầu luôn cho các lựa chọn mới, và với khảo sát chỉ chọn một thì thay phiếu cũ của bạn |
@@ -22,6 +22,7 @@
 | `--add-options` | Thành viên có thể thêm lựa chọn |
 | `--anonymous` | Ẩn danh người bỏ phiếu |
 | `--hide-preview` | Ẩn kết quả cho đến khi bỏ phiếu |
+| `--pin` | Ghim khảo sát lên đầu nhóm (engine 4.3.0). Nếu chỉ việc ghim thất bại thì khảo sát vẫn được tạo và lệnh nói rõ |
 | `--expire <minutes>` | Tự đóng sau N phút |
 
 ```bash

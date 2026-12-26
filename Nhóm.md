@@ -1,18 +1,18 @@
 # Nhóm (`group`)
 
-> **Hỏi trước (engine 3.0.0):** `group leave`, `remove-member`, `remove-admin`, `transfer-owner`, `block-member`, `disable-link`, `disperse` và `group settings --no-join-appr`. Mỗi lệnh chỉ thực hiện khi có `-y, --yes`; `--dry-run` để xem trước, thiếu cả hai thì không gửi gì và lệnh thoát với mã 2. Xem [Xác nhận trước thao tác phá hủy](Home#xác-nhận-trước-thao-tác-phá-hủy).
+> **Hỏi trước (engine 3.0.0):** `group leave`, `remove-member`, `remove-admin`, `transfer-owner`, `block-member`, `disable-link`, `disperse`, `note-remove` (engine 4.3.0) và `group settings --no-join-appr`. Mỗi lệnh chỉ thực hiện khi có `-y, --yes`; `--dry-run` để xem trước, thiếu cả hai thì không gửi gì và lệnh thoát với mã 2. Xem [Xác nhận trước thao tác phá hủy](Home#xác-nhận-trước-thao-tác-phá-hủy).
 
 > **Từ AI agent:** mọi lệnh trên trang này là một action của MCP tool `zalo_group`, đặt tên theo lệnh con với `_` thay cho `-` (từ engine 3.0.0 là toàn bộ nhóm lệnh `group`: quản trị viên, trưởng nhóm, thành viên bị chặn, cài đặt, yêu cầu tham gia, link mời và lời mời, `disperse`, `avatar`, `members_info`); `zalo_get_group_members` liệt kê thành viên, `zalo_note` / `zalo_poll` lo ghi chú và bình chọn. Xem [MCP Server](MCP-Server-(VN)).
 
 | Lệnh | Mô tả |
 |------|-------|
 | `group list [-q text]` | Danh sách tất cả nhóm; `-q/--query` lọc theo tên (không phân biệt hoa/thường và dấu) |
-| `group create <name> <memberIds...>` | Tạo nhóm. Tên rỗng bị từ chối (`A group name must not be empty`), và id của chính bạn được bỏ ra khỏi danh sách thành viên |
+| `group create <name> <memberIds...>` | Tạo nhóm. Tên rỗng bị từ chối (`A group name must not be empty`), và id của chính bạn được bỏ ra khỏi danh sách thành viên. Ai không thêm được thì lệnh nêu tên kèm lý do (engine 4.3.0) |
 | `group history <groupId> [-n count]` | Tin nhắn gần đây, mới nhất trước — chỉ các tin kể từ lần đăng nhập này (xem bên dưới) |
 | `group info <groupId>` | Thông tin chi tiết nhóm. Nhóm mà Zalo trả lời là đã giải tán được ghi nhận là đã rời (xem bên dưới) |
-| `group members <groupId>` | Danh sách thành viên, kèm biệt danh bạn đặt bên cạnh mỗi uid (engine 3.0.0). Nhóm đã giải tán được ghi nhận là đã rời |
+| `group members <groupId> [--details]` | Danh sách thành viên, kèm biệt danh bạn đặt bên cạnh mỗi uid (engine 3.0.0). `--details` thêm tên, ảnh đại diện và vai trò của từng người: `owner`, `admin` hoặc `member` (engine 4.3.0). Nhóm đã giải tán được ghi nhận là đã rời |
 | `group members-info <userIds...>` | Thông tin chi tiết thành viên |
-| `group add-member <groupId> <userIds...>` | Thêm thành viên |
+| `group add-member <groupId> <userIds...>` | Thêm thành viên. Ai không thêm được thì lệnh nêu tên kèm lý do (engine 4.3.0) |
 | `group remove-member <groupId> <userIds...> [-y\|--dry-run]` | Xóa thành viên. Hỏi trước |
 | `group rename <groupId> <name>` | Đổi tên nhóm. Tên rỗng bị từ chối |
 | `group avatar <groupId> <imagePath>` | Đổi ảnh đại diện nhóm |
@@ -31,7 +31,10 @@
 | `group link-info <groupId>` | Xem thông tin link mời |
 | `group note-create <groupId> <title> [--pin]` | Tạo ghi chú nhóm |
 | `group note-edit <groupId> <noteId> <title> [--pin]` | Sửa ghi chú nhóm |
-| `group invite-boxes` | Danh sách lời mời đã nhận |
+| `group note-remove <groupId> <noteId> [-y\|--dry-run]` | Xóa ghi chú với mọi người trong nhóm. Hỏi trước (engine 4.3.0) |
+| `group pin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Ghim một ghi chú (mặc định), khảo sát hoặc nhắc hẹn lên đầu nhóm; tin nhắn thì dùng [`msg pin`](Tin-Nhắn#ghim-tin-nhắn) (engine 4.3.0) |
+| `group unpin-item <groupId> <itemId> [-k note\|poll\|reminder]` | Bỏ ghim mục đó (engine 4.3.0) |
+| `group invite-boxes [-p n]` | Danh sách lời mời đã nhận: mọi trang trừ khi `-p` chọn một trang (engine 4.3.0) |
 | `group join-invite <groupId>` | Chấp nhận lời mời vào nhóm |
 | `group delete-invite <groupIds...> [--block]` | Xóa lời mời |
 | `group invite-to <userId> <groupIds...>` | Mời người dùng vào nhóm |
@@ -42,7 +45,7 @@
 | `group link-preview <link> [-p, --member-page n]` | Thông tin nhóm từ link mời, trước khi vào, kèm mọi trang thành viên trừ khi `-p` chọn một trang (không tham gia; `link-info` là link của nhóm của bạn) |
 | `group invite-info <groupId> [--member-page n] [--member-count n]` | Một lời mời đang chờ: nhóm, người mời, thời hạn (xem `invite-boxes`); mọi trang thành viên trừ khi `--member-page` chọn một trang |
 
-**35 lệnh.** Việc tra cứu thành viên và nhóm được chia theo lô, nên danh sách id dài không còn có nguy cơ tạo request quá dài; ảnh đại diện lấy ở cỡ 160 px, đúng cỡ Zalo yêu cầu (engine 3.0.0).
+**38 lệnh.** Việc tra cứu thành viên và nhóm được chia theo lô, nên danh sách id dài không còn có nguy cơ tạo request quá dài; ảnh đại diện lấy ở cỡ 160 px, đúng cỡ Zalo yêu cầu (engine 3.0.0).
 
 ## Rời nhóm thì lịch sử cục bộ bị xóa (engine 3.0.0)
 

@@ -2,9 +2,9 @@
 
 > **Asks first (engine 3.0.0):** `friend remove`, `block`, `reject` and `undo-request`. Each acts only with `-y, --yes`; `--dry-run` previews, and with neither nothing is sent and the command exits 2. See [Confirmation before destructive actions](Home#confirmation-before-destructive-actions).
 
-> **From an AI agent:** every command on this page is an action of the MCP tool `zalo_friend`, named after the subcommand with `_` for `-` (status, requests, the friend list and nicknames; from engine 3.0.0 also `online`, `close`, `last_online`, `remove`, `block`, `unblock`, `block_feed`, `find_phones`, `qr`, `common_groups` and `biz`). See [MCP Server](MCP-Server).
+> **From an AI agent:** every command on this page is an action of the MCP tool `zalo_friend`, named after the subcommand with `_` for `-` (status, requests, the friend list and nicknames; from engine 3.0.0 also `online`, `close`, `last_online`, `remove`, `block`, `unblock`, `block_feed`, `find_phones`, `qr`, `common_groups` and `biz`; from engine 4.3.0 `blocked` and `suggestions`). See [MCP Server](MCP-Server).
 
-**26 commands.**
+**27 commands.**
 
 | Command | Description |
 |---------|-------------|
@@ -13,11 +13,12 @@
 | `friend online` | List online friends, moving on to the next profile host after an HTTP error (engine 3.0.0). When Zalo does not answer, the command says so and points at `last-online` and `listen --events online` |
 | `friend find <query>` | Find by phone or ID (not limited to friends). A leading `0` in a phone number becomes `84` whatever the session language (engine 3.0.0); a search refused for Zalo's search limit says so |
 | `friend info <userId>` | Get user profile, with the **mutual groups** (count and names, as Zalo shows them; friends and strangers alike; groups in hidden chats left out; engine 3.0.0) |
-| `friend add <userId> [-m msg]` | Send friend request |
+| `friend add <userId> [-m msg] [--source where] [--group groupId]` | Send friend request. `--source` says where you met them: `chat` (the default), `group`, `card`, `phone`, `phonebook`, `username`, `qr` or `suggestion`; `--group` names the group (engine 4.3.0). Someone who had already asked you becomes a friend at once, and `--json` says `nowFriends: true` |
 | `friend accept <userId>` | Accept request |
 | `friend remove <userId> [-y\|--dry-run]` | Remove friend. Asks first |
 | `friend block <userId> [-y\|--dry-run]` | Block user. Asks first |
 | `friend unblock <userId>` | Unblock user |
+| `friend blocked [--details]` | List the people you blocked; `--details` adds their picture (engine 4.3.0) |
 | `friend last-online <userId> [--ask-anyway] [--cached] [--oa]` | When a user was last online, as Zalo reads it (engine 3.0.0, see below) |
 | `friend find-username <username>` | Find by Zalo username |
 | `friend alias <friendId> <alias>` | Set nickname |
@@ -25,15 +26,15 @@
 | `friend alias-remove <friendId>` | Remove alias |
 | `friend reject <userId> [-y\|--dry-run]` | Reject friend request. Asks first |
 | `friend undo-request <userId> [-y\|--dry-run]` | Cancel a request you sent. Past Zalo's limit on taking requests back it says to try again in 24 hours. Asks first |
-| `friend sent-requests` | List sent requests still pending; `No sent friend requests` (`{}` with `--json`) when none are open |
+| `friend sent-requests` | List sent requests still pending; `No sent friend requests` (`{}` with `--json`) when none are open. `--json` gives each one's `source`: where the request came from (engine 4.3.0) |
 | `friend request-status <userId>` | Check request status |
 | `friend close` | List close friends. Retired by Zalo (it answers 404), and the command says so |
-| `friend recommendations` | Friend recommendations & received requests |
+| `friend recommendations` | Friend recommendations & received requests, with `source` in `--json` (engine 4.3.0) |
 | `friend find-phones <phones...>` | Find users by phone numbers |
 | `friend qr <userIds...>` | QR code image URL of one or more users (see Notes) |
 | `friend common-groups <friendIds...>` | Groups you share with each user: a count and each group's name (engine 3.0.0; hidden-chat groups left out) |
 | `friend biz <friendId>` | A user's business account details (category, address, website, email) |
-| `friend block-feed <userId> [--unblock]` | Hide a user's posts from your feed; `--unblock` shows them again |
+| `friend block-feed <userId> [--unblock]` | Stop a user from seeing **your** posts; `--unblock` lets them again. Their posts stay in your feed (this page said the opposite before engine 4.3.0; the command itself did not change) |
 
 ## Names: alias first (engine 3.0.0)
 

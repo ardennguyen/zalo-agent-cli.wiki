@@ -8,14 +8,14 @@
 
 | Command | Description |
 |---------|-------------|
-| `conv recent [-n limit] [--friends-only] [--groups-only] [--include-hidden] [--pin-stdin]` | List recent conversations: every cached one unless `-n` caps it (per type), with a READ column — see below. Hidden chats are left out unless `--include-hidden` |
-| `conv pinned` | List pinned (hidden chats left out) |
-| `conv pin <threadId> [-t 0\|1]` | Pin a conversation to the top of the list |
+| `conv recent [-n limit] [--friends-only] [--groups-only] [--state] [--include-hidden] [--pin-stdin]` | List recent conversations: every cached one unless `-n` caps it (per type), with a READ column — see below. `--state` adds what is set on each one (engine 4.3.0). Hidden chats are left out unless `--include-hidden` |
+| `conv pinned` | List pinned, in both tabs (hidden chats left out). With `--json`, those of the Other tab are also in `otherTabConvs` (engine 4.3.0) |
+| `conv pin <threadId> [-t 0\|1]` | Pin a conversation to the top of its tab: an archived one is pinned in the Other tab. A tab that is full (5, or what the account allows) is refused and nothing is sent (engine 4.3.0) |
 | `conv unpin <threadId> [-t 0\|1]` | Unpin |
 | `conv archived [--include-hidden] [--pin-stdin]` | List archived (`{"items": []}` when empty). Hidden chats are left out unless `--include-hidden` |
-| `conv archive <threadId> [-t 0\|1]` | Move a conversation to Zalo's Other tab ("Khác") |
+| `conv archive <threadId> [-t 0\|1]` | Move a conversation to Zalo's Other tab ("Khác"). `--json` says `needSync` when the list had changed on another device, and `archived` as the list then reads (engine 4.3.0; it was `needResync`) |
 | `conv unarchive <threadId> [-t 0\|1]` | Move it back to Focused ("Ưu tiên") |
-| `conv mute <threadId> [-t 0\|1] [-d secs]` | Mute (-1 = forever, the default) |
+| `conv mute <threadId> [-t 0\|1] [-d time]` | Mute: `1h`, `4h`, `8am` (until the next 8:00; the three from engine 4.3.0), a number of seconds, or `-1` until you unmute (the default) |
 | `conv unmute <threadId> [-t 0\|1]` | Unmute |
 | `conv read <threadId> [-t 0\|1] [--read] [--mark-only]` | Needs `--read` (engine 3.8.0). Mark as read, as Zalo's "Mark as read" does — see below |
 | `conv unread <threadId> [-t 0\|1]` | Mark as unread, at the newest cached message, as Zalo does |
@@ -29,7 +29,7 @@
 | `conv auto-delete <threadId> <ttl> [-t 0\|1]` | Set auto-delete |
 | `conv delete <threadId> [-t 0\|1] [--owner-id id] [--cli-msg-id id] [--global-msg-id id] [-y\|--dry-run]` | Delete the conversation's history for this account at Zalo — see below. Asks first |
 | `conv forget [threadId] [--orphans] [--dry-run] [-y]` | Delete this machine's local copy of a conversation — see below. Asks first |
-| `conv muted [--include-hidden] [--pin-stdin]` | List the conversations and groups you have muted (`{"chatEntries": [], "groupChatEntries": []}` when empty). Hidden chats are left out unless `--include-hidden` |
+| `conv muted [--include-hidden] [--pin-stdin]` | List the conversations and groups you have muted (`{"chatEntries": [], "groupChatEntries": []}` when empty). Each says until when (`mutedUntil`) and, where set, whether mentions and reminders are silent too (`mentionsMuted`, `remindersMuted`; engine 4.3.0). Hidden chats are left out unless `--include-hidden` |
 
 A thread type other than 0 or 1 is refused before anything is sent (`Thread type is invalid`) by `mute`, `unmute`, `unread`, `hide`, `unhide`, `auto-delete` and `delete`.
 
@@ -48,6 +48,21 @@ From the local cache, `conv recent` shows how far **the account itself** has rea
 With `--json`, each conversation carries `readState: {lastReadMsgId, lastReadAt, unreadAfter, markedUnread}`, or `null`. `unreadAfter` counts only **cached** messages, so it is a floor. When the cache is empty, `conv recent` falls back to a live list from Zalo, which has no read state.
 
 A 1-1 is titled by the alias you set for the person (engine 3.0.0, see [Friends](Friends#names-alias-first-engine-300)). A group the account left, was removed or blocked from, or that was disbanded is left out once its history was purged; kept (`groups.onLeave: "keep"`), it is listed with `[gone: <reason>]` and, with `--json`, `gone: true, leftAt, goneReason` (see [Groups](Groups#leaving-a-group-deletes-its-local-history-engine-300)).
+
+### What is set on each conversation (`--state`, engine 4.3.0)
+
+`conv recent --state` adds, from the cache, what the owner set on each conversation. With `--json`:
+
+| Field | Meaning |
+|-------|---------|
+| `archived` | In the Other tab |
+| `mutedUntil` | Epoch ms; `-1` until unmuted, `null` not muted |
+| `labels` | `[{id, name, color, emoji}]` |
+| `markedUnread` | Marked unread by hand |
+| `autoDeleteTtl` | Auto-delete time in ms, `0` off |
+| `mention` | `{msgId, kind}`: the newest unread message that names the account (`me`) or everyone (`all`) |
+
+A running `listen` or `mcp start` reads these lists after it connects (at most every 10 minutes) and follows changes made on other devices. A field whose list was never read is left out, so "missing" means "not known", not "off".
 
 ## Marking read (engine 3.0.0)
 
@@ -107,6 +122,7 @@ Over MCP the PIN is typed by the owner on a one-time secure page, never sent thr
 | Value | Duration |
 |-------|----------|
 | `off` | Disabled |
+| `1h` | 1 hour (engine 4.3.0) |
 | `1d` | 1 day |
 | `7d` | 7 days |
 | `14d` | 14 days |
@@ -114,6 +130,8 @@ Over MCP the PIN is typed by the owner on a one-time secure page, never sent thr
 ```bash
 zalo-agent conv auto-delete <threadId> 7d
 ```
+
+A message the engine sends carries the conversation's time too (engine 4.3.0, see [Messages](Messages)). When the other person's Zalo is too old for auto-delete, the command says so and nothing changes.
 
 ## Ids per account (engine 3.5.1)
 

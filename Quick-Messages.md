@@ -5,8 +5,8 @@
 | Command | Description |
 |---------|-------------|
 | `quick-msg list` | List saved messages |
-| `quick-msg add <keyword> <title>` | Add |
-| `quick-msg update <itemId> <keyword> <title>` | Update |
+| `quick-msg add <keyword> <title> [--photo path]` | Add; `--photo` saves a picture with it (engine 4.3.0) |
+| `quick-msg update <itemId> [keyword] [title] [--photo path] [--remove-photo]` | Change what you give; the rest stays, its picture too (engine 4.3.0). `--photo` replaces the picture, `--remove-photo` takes it away |
 | `quick-msg remove <itemIds...> [-y\|--dry-run]` | Remove. Asks first |
 | `quick-msg enable` | Turn quick messages on for the account, as Zalo's switch does (engine 3.0.0). `--json`: `{success, enabled}` |
 | `quick-msg disable` | Turn them off |

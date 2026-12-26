@@ -366,9 +366,9 @@ Các mức là các nhóm Hành vi của tài khoản, theo thứ tự, nhóm đ
 - **Một lệnh tool cần gì**: đọc cần `read`; gửi, chuyển tiếp, thả cảm xúc, thu hồi, đang gõ và đánh dấu đã đọc cần
   `reply`; mọi thứ thay đổi tài khoản hay cuộc trò chuyện cần `full`. Bảng tin của một cuộc trò chuyện xét theo từng
   action (engine 3.16.3): `zalo_reminder` `list`, `info`, `responses`, `zalo_note` `list` và `zalo_poll` `info` cần
-  `read`; `zalo_reminder` `create` (trong tin nhắn riêng hay nhóm), `zalo_note` `create` và `zalo_poll` `create`,
+  `read`; `zalo_reminder` `create` (trong tin nhắn riêng hay nhóm) và `answer` (engine 4.3.0), `zalo_note` `create` và `zalo_poll` `create`,
   `vote`, `unvote`, `add_options`, `share` cần `reply`; `zalo_reminder` `edit`, `remove`, `zalo_note` `edit`,
-  `pin_message`, `unpin_message` và `zalo_poll` `lock` cần `full` (`remove` và `lock` còn được hỏi lại trước). Mọi tool
+  `remove`, `pin_item`, `unpin_item` (ba action này từ engine 4.3.0), `pin_message`, `unpin_message` và `zalo_poll` `lock` cần `full` (`remove` và `lock` còn được hỏi lại trước). Mọi tool
   và danh sách dùng cùng một quyết định: cuộc
   trò chuyện mà lệnh nêu được kiểm ở đó (tin nhắn, bình chọn hay nhắc hẹn nêu không kèm cuộc trò chuyện thì theo cuộc bộ
   nhớ đệm biết; cuộc bộ nhớ đệm không biết bị từ chối trừ khi bên gọi có quyền của chủ: `OUTSIDE_SENDER_RULE`,
@@ -560,7 +560,7 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `ZALO_MCP_OWN_MY_DOCUMENTS` | có | `true` chuyển tin nhắn chính tài khoản gửi trong My Documents của mình (Cloud của tôi, `me`) tới agent: `zalo_get_messages`, `zalo_wait_for_message`, notifier và webhook, mỗi tin có `isSelf: true`, để chủ tài khoản trò chuyện với trợ lý ở đó. Mọi tin tự gửi khác vẫn bị bỏ, và tin trả lời của chính agent qua `zalo_send_message` không quay lại agent. Mặc định `false`: không tin tự gửi nào tới agent (engine 3.3.1) | | `ownMyDocuments` |
 | `ZALO_MCP_READ_MARKS` | có | agent và add-on làm việc trên tài khoản có được tự đánh dấu đã đọc các cuộc trò chuyện trên Zalo không: `off` (mặc định) để mọi cuộc vẫn chưa đọc cho chủ tài khoản trên điện thoại và máy tính, `on` cho tài khoản tự động hoàn toàn. Dù thế nào engine cũng không tự đánh dấu đã đọc: `zalo_conversation` `read` và `seen` chỉ đánh dấu khi được gọi, và cho biết thiết lập (`readMarks`, `readMarksSource`). `zalo_mark_read` là con trỏ cục bộ, không đánh dấu gì trên Zalo. CLI không đọc biến này (`conv read` và `msg seen` cần `--read`; engine 3.8.0) | | `readMarks` |
 | `ZALO_MCP_APPROVAL_SECRET` | có | trang duyệt (`confirmMode: "human"`) hỏi thêm gì ngoài một cú bấm, để một agent mở được link cũng không tự duyệt được hành động của chính nó: `pin` (mã PIN trò chuyện ẩn, có khóa tạm khi sai), `password` (mật khẩu xác nhận đặt bằng `zalo-agent mcp approver set`, chỉ lưu dạng băm scrypt có salt), `none` (bấm là duyệt: yếu hơn) hoặc `auto` (mặc định: mật khẩu xác nhận khi đã đặt và link đi qua agent, nếu không thì không hỏi gì và kết quả ghi `approverSecret: false`) | | `approval.secret` |
-| `ZALO_MCP_CLIENT_EVENTS` | có | (engine 4.1.0) `true` thêm vào bộ đệm trực tiếp những gì một ứng dụng chat cần: các tin chính tài khoản gửi (`isSelf: true`) và các sự kiện `reaction`, `read_state`, chỉ có id. Chúng chỉ tới kết nối của chính chủ tài khoản không gắn với agent nào và `mcp wait --client-events`; agent, Trợ lý và webhook nhận đúng như trước. Mặc định `false` | | `clientEvents` |
+| `ZALO_MCP_CLIENT_EVENTS` | có | (engine 4.1.0) `true` thêm vào bộ đệm trực tiếp những gì một ứng dụng chat cần: các tin chính tài khoản gửi (`isSelf: true`) và các sự kiện `reaction`, `read_state`; từ engine 4.3.0 có thêm ai đang soạn tin và những gì đổi trên thiết bị khác, xem [Sự kiện cho ứng dụng chat](#sự-kiện-cho-ứng-dụng-chat-clientevents-engine-430). Chúng chỉ tới kết nối của chính chủ tài khoản không gắn với agent nào và `mcp wait --client-events`; agent, Trợ lý và webhook nhận đúng như trước. Mặc định `false` | | `clientEvents` |
 | `ZALO_MCP_PREAPPROVE_VOICE_TO_TEXT` | có | (engine 4.1.0) `true` cho `zalo_write` `voice-to-text`, và không lệnh ghi nào khác, chạy với `confirm: true` của chính lệnh gọi mà không hỏi người. Mặc định `false` | | `preapproveVoiceToText` |
 | `ZALO_MCP_APPROVAL_DELIVER` | có | link của trang duyệt hoặc trang PIN được gửi đi đâu: `result` (mặc định: trong kết quả của tool), `webhook` (chỉ gửi tới webhook MCP, dạng sự kiện `approval_requested`; kết quả của tool không có link) hoặc `both` | | `approval.deliver` |
 | `ZALO_MCP_MEDIA_DELIVER` | có | cách `zalo_view_media` trả media đã lưu, cho mọi loại (`link`) hoặc theo từng loại (`photo=inline,video=link`): `inline` (nội dung image/audio của MCP), `link` (`<publicUrl>/zalo/media/<token>`) hoặc `tempfile` (bản giải mã riêng tư trên máy này). Ghi đè `media.deliver` theo từng loại; `deliver` của chính lời gọi được ưu tiên hơn | | `media.deliver` |
@@ -607,6 +607,29 @@ Dấu "có" ở cột `_<ownId>` nghĩa là tên đó còn tồn tại với id 
 | `ZALO_DPAPI_SCOPE`, `ZALO_SYSTEMD_CREDS_WITH_KEY`, `ZALO_KMS_BACKEND`, `ZALO_KMS_KEY`, `ZALO_STORAGE_PASSPHRASE_FILE`, `ZALO_STORAGE_KEY` |  | tùy chọn của bộ cung cấp khóa đã chọn (`ZALO_STORAGE_KEY`: khóa của bộ `env`, yếu theo thiết kế) | | |
 
 `oa listen` lấy port từ `--port` (mặc định 3000). Không có biến `ZALO_OA_WEBHOOK_PORT`. OA secret key dùng để kiểm tra chữ ký lấy từ `--secret` hoặc biến môi trường `ZALO_OA_SECRET`; với một dịch vụ nên dùng biến môi trường, vì cờ hiện ra trong danh sách tiến trình.
+
+### Sự kiện cho ứng dụng chat (`clientEvents`, engine 4.3.0)
+
+Khi bật `clientEvents`, ứng dụng chat còn biết những gì xảy ra trên các thiết bị khác của tài khoản và ở phía người kia. Mỗi mục là một [sự kiện hệ thống](MCP-Server-(VN)#sự-kiện-hệ-thống-trong-buffer-engine-300) cùng một dạng: `{system: true, forClient: true, type, threadId, threadType, …, text, timestamp}`, id là chuỗi, `threadId` là null khi sự kiện thuộc về tài khoản chứ không thuộc một cuộc trò chuyện.
+
+- `catchUp: true` là thay đổi xảy ra khi máy chủ vắng mặt: hiện ra, đừng báo chuông.
+- Sự kiện của chat ẩn chỉ có khi `hiddenChats: "include"`.
+- `reaction` nay có `icon`, và `count` là số cảm xúc tin đó đang có. `typing` (`userId`, `action`: `typing`, hoặc `fsending` khi đang gửi file) tự hết sau 10 giây, hoặc 20 giây với file.
+
+| `type` | Trường | Khi nào |
+|---|---|---|
+| `receipt` | `userId`, `status` (`delivered`, `seen`), `upToMsgId` | Ai đó đã nhận hoặc đã xem cuộc trò chuyện đến tin đó. Chỉ giữ mục mới nhất của mỗi người và trạng thái |
+| `recall` | `msgIds`, `cliMsgId`, `isSelf: true` | Tài khoản thu hồi tin của mình, trên bất kỳ thiết bị nào (tin của người khác đến dạng `undo`, cho mọi bên đọc) |
+| `message_deleted` | `msgIds` | Tin bị xóa chỉ ở phía tài khoản này |
+| `conversation_deleted` | `upToMsgId` | Cuộc trò chuyện bị xóa ở phía tài khoản này, đến tin đó |
+| `friend` | `action`, `userId`, `userIds`, `name`, `message`, `source`, `isSelf` | `action`: `added`, `removed`, `request`, `request_undone`, `request_rejected`, `requests_seen`, `blocked`, `unblocked`, `call_blocked`, `call_unblocked`, `close_added`, `close_removed`, `list_changed`. `isSelf`: chính tài khoản làm |
+| `group` | `action`, `actorId`, `memberIds`, `isSelf`, và `name`, `avatar`, `settings`, `link` hoặc `pending` theo thay đổi | `action`: `joined`, `left`, `removed`, `blocked`, `admin_added`, `admin_removed`, `renamed`, `avatar`, `settings`, `link`, `join_request`, `type`, `invitations` |
+| `board` | `action`, `kind`, `itemId`, `title`, `userId`, `isSelf` | `action`: `created`, `updated`, `removed`, `pinned`, `unpinned`, `reordered`, `changed` (đọc lại bảng tin), `accepted`, `declined`; `kind`: `note`, `link`, `pinned_message`, `poll`, `reminder` hoặc null |
+| `reminder_due` | `reminderId`, `when` (`now`, `in_30_minutes`, `in_1_day`), `title`, `startTime` | Nhắc hẹn đến giờ |
+| `conversation_state` | chỉ các trường đã đổi: `pinned` và `pinnedAt`, `archived`, `mutedUntil` (epoch ms, -1 là đến khi bật lại, null là không tắt), `labels`, `markedUnread`, `autoDeleteTtl` (ms, 0 là tắt), `blockSharing` | Cuộc trò chuyện được ghim, tắt thông báo, lưu trữ, gắn nhãn, đặt tự xóa, hoặc chặn sao chép và chuyển tiếp. Đánh dấu chưa đọc từ thiết bị khác đến qua `read_state` |
+| `account_state_changed` | `what`, và `changed` (`[{setting, value}]`) với `settings` | Đọc lại danh sách đó. `what`: `settings`, `labels`, `quick_messages`, `auto_reply`, `catalog`, `devices`, `aliases`, `profile`, `bank_accounts`, `blocked_official_accounts`, `stickers`, `hidden_chats` (chỉ khi `hiddenChats: "include"`) |
+| `presence` | `userId`, `lastOnline` | Lần cuối trực tuyến của một người, mỗi người tối đa một lần mỗi phút; không có khi tài khoản ẩn trạng thái của mình |
+| `resync` | | Không đọc lại được hết các thay đổi lúc máy chủ vắng mặt: đọc lại bạn bè, nhóm, nhãn và cài đặt |
 
 ### Các khóa của `mcp-config.json`
 

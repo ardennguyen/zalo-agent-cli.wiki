@@ -43,14 +43,14 @@ zalo-agent listen --account <ownId> -w https://hooks.example.com/zalo
 | Flag | Mặc định | Mô tả |
 |----|----------|-------|
 | `--account <id>` | tài khoản đang dùng | Ghim đúng một account ID số đã đăng ký (hoặc đặt biến môi trường `ZALO_ACCOUNT`) |
-| `-e, --events <types>` | `message,friend,group,reaction,read` | Danh sách loại sự kiện (phân tách bằng dấu phẩy) được in và chuyển tiếp. Xem [Sự kiện](#sự-kiện) để biết mỗi loại gồm gì và các loại tùy chọn (`typing`, `upload`, `catalog`, `reminder`, `devices`, `online`, `settings`, `conversation`, `quick-message`) |
+| `-e, --events <types>` | `message,friend,group,reaction,read` | Danh sách loại sự kiện (phân tách bằng dấu phẩy) được in và chuyển tiếp. Xem [Sự kiện](#sự-kiện) để biết mỗi loại gồm gì và các loại tùy chọn (`typing`, `upload`, `catalog`, `reminder`, `devices`, `online`, `settings`, `conversation`, `quick-message`, `auto-reply`, `receipt`) |
 | `-f, --filter <type>` | `all` | Lọc tin nhắn: `user` (cá nhân), `group` (nhóm), `all` |
 | `-w, --webhook <url>` | — | POST mỗi sự kiện dạng JSON tới URL này (hàng đợi bền vững, xem bên dưới) |
 | `--webhook-secret <secret>` | — | Ký mỗi webhook POST (`Authorization: Bearer <secret>` + `X-Zalo-Signature: sha256=<hmac>`). Nên dùng `ZALO_WEBHOOK_SECRET[_<ownId>]`: flag lộ trong danh sách tiến trình. Flag được ưu tiên; flag để trống bị từ chối |
 | `--save <dir>` | — | Lưu sự kiện dạng JSONL (mỗi thread một file) |
 | `--no-self` | — | Ẩn tin nhắn của chính mình khỏi output (vẫn được ghi vào cache) |
 | `--auto-accept` | — | Tự động chấp nhận lời mời kết bạn |
-| `--no-delivered-receipts` | — | Không báo "đã nhận" cho tin nhắn đến |
+| `--no-delivered-receipts` | — | Không báo "đã nhận" cho tin nhắn đến và cảm xúc nhận được (engine 4.3.0) |
 | `--no-self-heal` | — | Không lấy bù những gì socket bị rớt hoặc đang tạm nghỉ đã lỡ. **Bị từ chối khi chạy hiện diện theo nhu cầu** (mặc định của daemon chạy nền): hãy chạy trên terminal hoặc always-on |
 | `--log-level <level>` | `info` | `error`, `warn`, `info` hoặc `debug` cho `daemon.log` (và stderr khi chạy trên terminal). Hoặc `ZALO_LOG_LEVEL[_<ownId>]`; `ZALO_LOG_FORMAT=json`, `ZALO_LOG_MAX_SIZE` (mặc định `50m`) và `ZALO_LOG_KEEP` (mặc định 3) để xoay vòng log |
 | `--include-hidden` | — | Hiện cả sự kiện của hội thoại ẩn: hỏi mã PIN hội thoại ẩn lúc khởi động, ở dấu nhắc không hiện ký tự. **Chỉ khi chạy trên terminal** (daemon chạy nền không hỏi được) |
@@ -69,21 +69,35 @@ Mỗi sự kiện là một đối tượng JSON (với `--json`, mỗi dòng st
 | Loại `-e` | Sự kiện |
 |-----------|---------|
 | `message` (mặc định) | `message` (tin đến và tin của chính bạn; có `catchUp: true` khi được lấy lại từ hàng đợi offline), `deleted_for_me` ("xóa ở phía tôi" từ thiết bị khác: `msgId`, `applied`) |
-| `friend` (mặc định) | `friend_request`, `friend_added`, `friend_removed`, `undo_request`, `reject_request`, `seen_request`, `blocked`, `unblocked` (mỗi sự kiện có `threadId`, `isSelf`, `name`, `data`) |
-| `group` (mặc định) | `group_<type>` (`group_join`, `group_leave`, `group_update`, …: `threadId`, `isSelf`, `data` có tên thành viên), `board_changed` (ghi chú, ghim hoặc bình chọn thay đổi: chạy `sync-boards`) |
+| `friend` (mặc định) | `friend_request`, `friend_added`, `friend_removed`, `undo_request`, `reject_request`, `seen_request`, `blocked`, `unblocked` (mỗi sự kiện có `threadId`, `isSelf`, `name`, `data`, `act`). Thêm nhiều tên từ engine 4.3.0, xem [bên dưới](#sự-kiện-bạn-bè-và-nhóm-đổi-ở-430) |
+| `group` (mặc định) | `group_<type>` (`group_join`, `group_leave`, `group_update`, …: `threadId`, `isSelf`, `act`, `data` có tên thành viên; thêm nhiều tên từ engine 4.3.0, xem [bên dưới](#sự-kiện-bạn-bè-và-nhóm-đổi-ở-430)), `board_changed` (ghi chú, ghim hoặc bình chọn thay đổi: chạy `sync-boards`) |
 | `reaction` (mặc định) | `reaction` (`removing`, `changed`, `senderName` / `senderAlias` / `senderZaloName`, `data`) |
 | `read` (mặc định) | `read` và `unread_mark`: một hội thoại được đọc, hoặc dấu "chưa đọc" được bật/tắt, trên bất kỳ thiết bị nào, kèm `cmd` của socket đã mang nó tới |
 | `typing` | `typing` (`action` là `typing`, hoặc `fsending` khi bên kia đang gửi tệp; việc soạn tin trên các thiết bị của chính bạn không bao giờ hiện, giống Zalo). Không lưu |
 | `upload` | `upload_attachment` (Zalo đã xử lý xong video hoặc tệp bạn tải lên: `fileId`, `fileUrl`). Chỉ thêm một dòng output; việc gửi không cần nó. Không lưu |
 | `catalog` | `catalog_changed` (sản phẩm hoặc danh mục được thêm, sửa, xóa trên thiết bị khác; không lưu cache) |
-| `reminder` | `reminder_created`, `reminder_updated`, `reminder_removed` (nhắc hẹn 1-1 được tạo, sửa hoặc xóa ở nơi khác; cache luôn cập nhật theo, bất kể `-e`) |
+| `reminder` | `reminder_created`, `reminder_updated`, `reminder_removed` (nhắc hẹn 1-1 được tạo, sửa hoặc xóa ở nơi khác; cache luôn cập nhật theo, bất kể `-e`), và `reminder_due` khi một nhắc hẹn đến giờ, trong hội thoại 1-1 hoặc nhóm: `when` là `in_1_day`, `in_30_minutes` hoặc `now` (engine 4.3.0) |
 | `devices` | `devices_changed` (danh sách thiết bị liên kết thay đổi: xem `account devices`; mỗi lần đều ghi một dòng ra stderr) |
 | `online` | `online_status` (thời điểm online gần nhất của một người, như Zalo đẩy về; luôn được giữ cho `friend last-online --cached` bất kể `-e`) |
-| `settings` | `settings_changed` (cài đặt của chính bạn đổi trên thiết bị khác: cài đặt nào và giá trị mới) |
-| `conversation` | Thay đổi trên thiết bị khác: `mute_changed` (`threadId`, `muted`, `until`), `archived_changed` (chuyển vào hoặc ra khỏi mục Khác: `archived`, `threads`), `auto_delete_changed` (`threadId`, `ttl` tính bằng ms, `0` = tắt), `labels_changed` (xem `label list`) |
+| `settings` | `settings_changed` (cài đặt của chính bạn đổi trên thiết bị khác: cài đặt nào và giá trị mới); từ engine 4.3.0 có thêm `bank_accounts_changed`, `oa_block_changed` (`blocked`, `userIds`) và `stickers_changed` |
+| `conversation` | Thay đổi trên thiết bị khác: `mute_changed` (`threadId`, `muted`, `until`), `archived_changed` (chuyển vào hoặc ra khỏi mục Khác: `archived`, `threads`), `auto_delete_changed` (`threadId`, `ttl` tính bằng ms, `0` = tắt), `labels_changed` (xem `label list`); từ engine 4.3.0 có thêm `block_sharing_changed` (`threadId`, `blocked`) và `poll_changed` |
 | `quick-message` | `quick_messages_changed` (tin nhắn nhanh được tạo, sửa hoặc xóa trên thiết bị khác: `act`, `quickMessageIds`; xem `quick-msg list`) |
+| `auto-reply` | `auto_reply_changed` (quy tắc trả lời tự động đổi trên thiết bị khác; đọc lại bằng `auto-reply list`; engine 4.3.0) |
+| `receipt` | `receipt`: một người đã xem, hoặc đã nhận, hội thoại tới đâu: `threadId`, `isGroup`, `userId`, `status` (`delivered`, `seen`), `upToMsgId` (engine 4.3.0) |
 
 `catalog_changed`, `reminder_*`, `devices_changed` và `settings_changed` mang dữ liệu gốc của control trong `control`.
+
+> **Chưa thấy trên tài khoản thật** (engine 4.3.0): `bank_accounts_changed`, `oa_block_changed`, `stickers_changed`, `block_sharing_changed` và `poll_changed`. Các trường của chúng lấy theo tên Zalo đặt; đừng coi là chắc chắn.
+
+### Sự kiện bạn bè và nhóm: đổi ở 4.3.0
+
+**Hãy kiểm tra các script đang đọc những sự kiện này.**
+
+- **`threadId` của `friend_request`, `undo_request` và `reject_request` giờ luôn là người kia**, còn `isSelf` cho biết ai là người thực hiện. Trước đây, với lời mời bạn nhận được, trường này lại là id của chính tài khoản bạn.
+- **Các sự kiện bạn bè trước đây in ra là `friend_unknown` nay có tên**: `request_sent`, `call_blocked`, `call_unblocked`, `close_friend_added`, `close_friend_removed`, `friend_list_changed`, `pinned`, `unpinned`, `pins_reordered`, `pins_changed`, `phone_number_searched`, `phone_number_search_reminder`.
+- **Các sự kiện nhóm trước đây in ra là `group_unknown` nay có tên**: `group_join_accept`, `group_invite_multi`, `group_remove_multi`, `group_group_type`, `group_update_status`, `group_new_group_invitation`, `group_update_group_invitation`, `group_remove_group_invitation`, `group_add_media`, `group_remove_media`, `group_suggest_groupboard`, `group_force_sync`.
+- Sự kiện bạn bè và nhóm có thêm `act`, tên mà chính Zalo đặt cho thay đổi đó, để phân biệt được những sự kiện vẫn chưa có tên.
+- Sự kiện bạn bè, nhóm và điều khiển được đọc bù sau khi kết nối lại mang `catchUp: true`, giống tin nhắn.
 
 **Luôn được báo, bất kể `-e`** (ra stdout, JSONL và webhook):
 
@@ -152,7 +166,7 @@ Khi chạy nền (`-d`), `daemon.log` có dấu thời gian, mức log (các dò
 - **Ghi vào cache cục bộ** — mọi tin nhắn nhận được đều vào `~/.zalo-agent-cli/accounts/<ownId>/zalo.db`, cơ sở dữ liệu đã mã hóa (SQLCipher) từ engine 3.0.0. Đọc nó bằng [`msg history`](Tin-Nhắn), `msg search`, các MCP tool hoặc [`db query`](Cơ-Sở-Dữ-Liệu), không bao giờ bằng `sqlite3`. Xem [Bộ nhớ đệm & Đồng bộ](Bộ-Nhớ-Đệm-&-Đồng-Bộ).
 - **Tự tải media** — ảnh, audio, video về `accounts/<ownId>/media/<threadId>/`, mỗi hội thoại một thư mục (đặt theo ID của thread, không theo tên), **được mã hóa** từ engine 3.0.0: mở bằng `zalo-agent msg media <msgId>` hoặc `zalo_view_media`. Ảnh Zalo phục vụ dạng JPEG XL được tải về bản JPEG tương ứng, còn ảnh chỉ có link HD hoặc link ảnh thu nhỏ thì được tải từ link đó. Media do 2.x tải về được mã hóa dần trong nền (50 file mỗi 30 giây), từng bước nhỏ không bao giờ làm nghẽn socket.
 - **Giữ lock độc quyền** — `daemon.lock`, dùng chung với `mcp start`. Chạy `listen` lần hai (hoặc `mcp start`) cho cùng tài khoản sẽ bị từ chối; `logout` (mọi dạng) và `account remove` thất bại khi lock còn giữ (báo kèm PID). Lock cũ do tiến trình bị kill để lại sẽ tự được thu hồi.
-- **Báo "đã nhận" cho tin nhắn đến** — mọi tin nhắn đến mà Zalo nhận diện được, kể cả bản sao tin của chính bạn, đều được báo đã nhận (`deliveredv2`) giống Zalo, gộp theo từng hội thoại. Nếu gửi thất bại, lỗi chỉ được in ra stderr và không bao giờ ảnh hưởng tới việc lưu hay output. Tắt bằng `--no-delivered-receipts`. **Xác nhận "đã xem" không bao giờ được gửi tự động** — chỉ [`conv read`](Hội-Thoại) và `msg seen` mới gửi.
+- **Báo "đã nhận" cho tin nhắn đến** — mọi tin nhắn đến mà Zalo nhận diện được, kể cả bản sao tin của chính bạn, đều được báo đã nhận (`deliveredv2`) giống Zalo, gộp theo từng hội thoại. Nếu gửi thất bại, lỗi chỉ được in ra stderr và không bao giờ ảnh hưởng tới việc lưu hay output. Cảm xúc nhận được cũng được báo đã nhận, mỗi nửa giờ một lần (engine 4.3.0); nếu Zalo từ chối thì việc này dừng tới lần khởi động sau. `--no-delivered-receipts` tắt cả hai. **Xác nhận "đã xem" không bao giờ được gửi tự động** — chỉ [`conv read`](Hội-Thoại) và `msg seen` mới gửi.
 - **Cập nhật những gì bạn đã đọc ở nơi khác** — khi tài khoản đọc một hội thoại ở bất kỳ đâu (điện thoại, thiết bị khác, `conv read`), listener lưu lại hội thoại đó đã được đọc tới đâu; mốc này chỉ tiến chứ không lùi. Dấu "chưa đọc" được bật hay tắt trên thiết bị khác cũng được lưu. [`conv recent`](Hội-Thoại) hiển thị ở cột READ, còn [MCP server](MCP-Server-(VN)) trả về dưới dạng `readState` / `readOnZalo`.
 - **Cập nhật biệt danh và tên của chính bạn** — xem [Tên](#tên-ưu-tiên-biệt-danh-của-chủ-tài-khoản-engine-300).
 - **Theo kịp các thiết bị khác** — nhắc hẹn 1-1 được tạo, sửa hoặc xóa ở nơi khác được ghi vào (hoặc xóa khỏi) cache ngay; thay đổi về hội thoại ẩn cập nhật danh sách ẩn; thời điểm online được giữ cho `friend last-online --cached`.

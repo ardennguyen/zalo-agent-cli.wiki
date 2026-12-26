@@ -5,8 +5,8 @@
 | Lệnh | Mô tả |
 |------|-------|
 | `quick-msg list` | Danh sách tin nhắn đã lưu |
-| `quick-msg add <keyword> <title>` | Thêm tin nhắn nhanh |
-| `quick-msg update <itemId> <keyword> <title>` | Cập nhật tin nhắn nhanh |
+| `quick-msg add <keyword> <title> [--photo path]` | Thêm tin nhắn nhanh; `--photo` lưu kèm một ảnh (engine 4.3.0) |
+| `quick-msg update <itemId> [keyword] [title] [--photo path] [--remove-photo]` | Chỉ đổi phần bạn truyền vào; phần còn lại giữ nguyên, kể cả ảnh (engine 4.3.0). `--photo` thay ảnh, `--remove-photo` bỏ ảnh |
 | `quick-msg remove <itemIds...> [-y\|--dry-run]` | Xóa tin nhắn nhanh. Hỏi trước |
 | `quick-msg enable` | Bật tính năng tin nhắn nhanh cho tài khoản, giống công tắc của Zalo (engine 3.0.0). `--json`: `{success, enabled}` |
 | `quick-msg disable` | Tắt tính năng này |
